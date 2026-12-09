@@ -1,0 +1,13 @@
+name: venue-proof (one-off)
+on:
+  push:
+    branches: [claude/project-thread-zz0b3w]
+    paths: [".github/workflows/venue-proof.yml", "scripts/venue_proof.py"]
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/venue_proof.py | tee proof.txt
+      - run: (echo '```'; cat proof.txt; echo '```') >> "$GITHUB_STEP_SUMMARY"
