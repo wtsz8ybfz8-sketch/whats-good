@@ -1,0 +1,12 @@
+name: chain-proof (one-off)
+on:
+  push:
+    branches: [claude/project-thread-zz0b3w]
+    paths: [".github/workflows/chain-proof.yml", "scripts/chain_proof.py"]
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/chain_proof.py | tee chain.txt
