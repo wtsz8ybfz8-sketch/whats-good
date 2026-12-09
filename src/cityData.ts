@@ -208,6 +208,24 @@ function km(a: [number, number], lat: number, lon: number): number {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
+/** OpenStreetMap tags, said in plain words. Only affirmative, locally maintained answers are
+ *  shown: an absent tag means unknown, never "no". */
+function goodToKnow(o?: Record<string, string>): string[] | undefined {
+  if (!o) return undefined;
+  const yes = (k: string) => o[k] === 'yes';
+  const out: string[] = [];
+  if (yes('outdoor_seating')) out.push('Outdoor seating');
+  if (yes('diet:vegan') || o['diet:vegan'] === 'only') out.push('Vegan options');
+  else if (yes('diet:vegetarian') || o['diet:vegetarian'] === 'only') out.push('Vegetarian options');
+  if (yes('diet:halal')) out.push('Halal');
+  if (o.wheelchair === 'yes') out.push('Step-free access');
+  if (yes('takeaway') || o.takeaway === 'only') out.push('Takeaway');
+  if (yes('delivery')) out.push('Delivery');
+  if (['yes', 'recommended', 'required'].includes(o.reservation)) out.push(o.reservation === 'required' ? 'Booking required' : 'Takes bookings');
+  if (['wlan', 'yes', 'wifi'].includes(o.internet_access)) out.push('Wi-Fi');
+  return out.length ? out : undefined;
+}
+
 export async function fetchCityVenues(
   query: string,
   city: string,
@@ -287,6 +305,7 @@ export async function fetchCityVenues(
     about: ownWords(v),
     aboutSource: ownWords(v) && v.website ? hostOf(v.website) : undefined,
     menuUrl: v.menu,
+    goodToKnow: goodToKnow(v.osm),
     bookable: v.bookings || v.osm?.reservation === 'yes' || v.osm?.reservation === 'recommended'
       || v.osm?.reservation === 'required' || undefined,
     hoursSource: specFor(v) ? (v.osm?.opening_hours ? 'OpenStreetMap' : hostOf(v.website || '')) : undefined,

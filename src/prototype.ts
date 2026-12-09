@@ -1401,6 +1401,8 @@ function venue(idx: number) {
          venue speaking, not us vouching. */
       + (v.about ? '<div class="words"><h4>In their words</h4><blockquote>' + esc(v.about) + '</blockquote>'
         + (v.aboutSource ? '<p class="src">From ' + esc(v.aboutSource) + '</p>' : '') + '</div>' : '')
+      + (v.goodToKnow && v.goodToKnow.length ? '<div class="know"><h4>Good to know</h4><ul>'
+        + v.goodToKnow.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul><p class="src">From OpenStreetMap contributors</p></div>' : '')
       + '<h4>Find them</h4><div class="socials">' + soc.filter(([n]) => n !== 'Directions').map(([n, path, href]) => (href
           ? '<a class="soc" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" aria-label="' + n + '">'
             + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg><span>' + esc(n) + '</span></a>'

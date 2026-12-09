@@ -85,6 +85,8 @@ export interface Venue {
   about?: string;
   /** The domain `about` was read from, shown beside it as provenance. */
   aboutSource?: string;
+  /** Plain-words facts from the venue's OpenStreetMap entry (outdoor seating, vegan options…). */
+  goodToKnow?: string[];
   /** A menu link the venue published in its schema.org markup. */
   menuUrl?: string;
   /** True when the venue says it takes bookings (its own markup or OpenStreetMap). */
