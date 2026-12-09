@@ -6,7 +6,7 @@ Runs in GitHub Actions (open internet). No key, no account, no bill:
   twitter:image) — the picture it chose to represent itself in link previews. Logos and
   favicons are refused. Hotlinked, never re-hosted; a venue that asks is removed.
 """
-import concurrent.futures as cf, html, json, os, re, subprocess, sys, time, urllib.parse, urllib.request
+import concurrent.futures as cf, html, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, urllib.robotparser
 import duckdb
 
 CITIES = {  # name: (xmin, ymin, xmax, ymax)
@@ -64,6 +64,9 @@ def _hours_from_spec(specs) -> str | None:
         days = sp.get("dayOfWeek")
         days = days if isinstance(days, list) else [days]
         o, c = str(sp.get("opens") or "")[:5], str(sp.get("closes") or "")[:5]
+        if re.fullmatch(r"24 ?h(ours?)?", str(sp.get("opens") or "").strip(), re.I) or \
+                re.fullmatch(r"24 ?h(ours?)?", str(sp.get("closes") or "").strip(), re.I):
+            o, c = "00:00", "24:00"  # "24 Hours" is how several chains publish round-the-clock
         if not re.fullmatch(r"\d{2}:\d{2}", o) or not re.fullmatch(r"\d{2}:\d{2}", c):
             continue
         for d in days:
@@ -73,20 +76,78 @@ def _hours_from_spec(specs) -> str | None:
     return "; ".join(rules) or None
 
 
+BOT_UA = "Mozilla/5.0 (compatible; WhatsGoodBot/0.1; +https://github.com/wtsz8ybfz8-sketch/whats-good)"
+_robots: dict = {}
+_robots_lock = threading.Lock()
+_host_last: dict = {}
+_host_lock = threading.Lock()
+LOCATOR_HOST = re.compile(r"^(locations?|stores?|ourcafes|restaurants|find-us|branches)[.-]|\.(nandos|bootlegger)", re.I)
+
+
+def allowed_by_robots(url: str) -> bool:
+    """Respect the venue's robots.txt. Missing file (404/410) = allowed; any other failure = not."""
+    u = urllib.parse.urlsplit(url)
+    host = f"{u.scheme}://{u.netloc}"
+    with _robots_lock:
+        rp = _robots.get(host)
+    if rp is None:
+        rp = urllib.robotparser.RobotFileParser()
+        try:
+            req = urllib.request.Request(host + "/robots.txt", headers={"User-Agent": BOT_UA})
+            with urllib.request.urlopen(req, timeout=7) as r:
+                rp.parse(r.read(300_000).decode("utf-8", "ignore").splitlines())
+        except urllib.error.HTTPError as e:
+            rp = "open" if e.code in (404, 410) else "closed"
+        except Exception:
+            rp = "closed"
+        with _robots_lock:
+            _robots[host] = rp
+    if rp == "open":
+        return True
+    if rp == "closed":
+        return False
+    return rp.can_fetch("WhatsGoodBot", url)
+
+
+def fetch_page(url: str):
+    """(page, final_url) or None. Locator hosts (one subdomain serving hundreds of branches)
+    get one request a second and up to three tries; everything else one try, as before."""
+    if not allowed_by_robots(url):
+        return None
+    host = urllib.parse.urlsplit(url).netloc
+    slow = bool(LOCATOR_HOST.search(host))
+    for attempt in range(3 if slow else 1):
+        if slow:
+            with _host_lock:
+                wait = _host_last.get(host, 0) + 1.0 - time.time()
+                _host_last[host] = max(time.time(), _host_last.get(host, 0) + 1.0)
+            if wait > 0:
+                time.sleep(wait)
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": BOT_UA})
+            with urllib.request.urlopen(req, timeout=12 if slow else 7) as r:
+                if "html" not in (r.headers.get("Content-Type") or ""):
+                    return None
+                return r.read(600_000).decode("utf-8", "ignore"), r.geturl()
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410, 401, 403):
+                return None
+        except Exception:
+            pass
+        if slow:
+            time.sleep(3 * (attempt + 1))
+    return None
+
+
 def page_facts(url: str) -> dict:
     """What the venue says about itself on its own website: share photo, one-line description,
     and — when it publishes schema.org markup — hours, price range, cuisine, menu link and
     whether it takes bookings. Self-published ratings are ignored: a venue grading itself is
     not evidence."""
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; whats-good/1.0)"})
-        with urllib.request.urlopen(req, timeout=7) as r:
-            if "html" not in (r.headers.get("Content-Type") or ""):
-                return {}
-            page = r.read(600_000).decode("utf-8", "ignore")
-            final = r.geturl()
-    except Exception:
+    got = fetch_page(url)
+    if not got:
         return {}
+    page, final = got
     facts: dict = {}
 
     def meta(*props):
@@ -149,13 +210,32 @@ OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private
 
 
 def osm_tags(box) -> list[dict]:
+    """Whole box first; if every mirror fails (Johannesburg's box returned nothing), retry as
+    four tiles so each query is a quarter the size and fits the servers' time limit."""
+    out = _osm_query(box, 360)
+    if out:
+        return out
+    xmin, ymin, xmax, ymax = box
+    mx, my = (xmin + xmax) / 2, (ymin + ymax) / 2
+    seen, merged = set(), []
+    for t in [(xmin, ymin, mx, my), (mx, ymin, xmax, my), (xmin, my, mx, ymax), (mx, my, xmax, ymax)]:
+        for o in _osm_query(t, 240):
+            k = (o["name"], round(o["lat"], 5), round(o["lon"], 5))
+            if k not in seen:
+                seen.add(k)
+                merged.append(o)
+    print("osm tiled", len(merged))
+    return merged
+
+
+def _osm_query(box, budget) -> list[dict]:
     """Every named food or drink place in the box from OpenStreetMap, with the tags locals
     maintain — hours, cuisine, outdoor seating, vegan options. One request per city."""
     xmin, ymin, xmax, ymax = box
     q = f"""[out:json][timeout:90];
       nwr["amenity"~"^(restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten)$"]["name"]({ymin},{xmin},{ymax},{xmax});
       out center tags qt;"""
-    deadline = time.time() + 360  # at most ~6 minutes per city, so the weekly job stays inside its limit
+    deadline = time.time() + budget  # bounded, so the weekly job stays inside its limit
     for attempt, url in enumerate(OVERPASS * 2):
         if time.time() > deadline:
             break
@@ -163,7 +243,7 @@ def osm_tags(box) -> list[dict]:
             time.sleep(15)
         try:
             data = urllib.parse.urlencode({"data": q}).encode()
-            req = urllib.request.Request(url, data=data, headers={"User-Agent": "whats-good/1.0"})
+            req = urllib.request.Request(url, data=data, headers={"User-Agent": BOT_UA})
             with urllib.request.urlopen(req, timeout=100) as r:
                 els = json.load(r).get("elements", [])
             out = []
