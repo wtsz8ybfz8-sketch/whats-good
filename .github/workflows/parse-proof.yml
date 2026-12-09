@@ -1,0 +1,12 @@
+name: parse-proof (one-off)
+on:
+  push:
+    branches: [claude/project-thread-zz0b3w]
+    paths: [".github/workflows/parse-proof.yml", "scripts/parse_proof.py"]
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/parse_proof.py
