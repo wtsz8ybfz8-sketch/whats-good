@@ -30,7 +30,7 @@ const BOXES: [string, number, number, number, number][] = [
 ];
 const cache: Record<string, Promise<CityVenue[]>> = {};
 
-function fileFor(city: string, coords?: [number, number] | null): string | undefined {
+export function fileFor(city: string, coords?: [number, number] | null): string | undefined {
   /* The city the reader TYPED wins. Coordinates used to be checked first, so a phone in Cape
      Town searching "New York" was served the Cape Town file. GPS only decides when no city
      is named. */
@@ -214,6 +214,7 @@ export async function fetchCityVenues(
   kind: 'restaurant' | 'bar',
   coords?: [number, number] | null,
   type?: string,
+  strict = false,
 ): Promise<Venue[]> {
   const slug = fileFor(city, coords);
   if (!slug) return [];
@@ -242,7 +243,7 @@ export async function fetchCityVenues(
   const cats = typeWords(type);
   const score = (v: CityVenue) => {
     let n = cats.some((c) => v.category.includes(c)) ? 2 : 0;
-    const hay = `${v.category} ${v.name} ${v.address || ''}`.toLowerCase();
+    const hay = `${v.category} ${v.name} ${v.address || ''} ${v.about || ''} ${v.osm?.cuisine || ''}`.toLowerCase();
     if (words.some((w) => hay.includes(stem(w)))) n += 1;
     return n;
   };
@@ -257,9 +258,13 @@ export async function fetchCityVenues(
   const scored = pool.map((v) => ({ v, s: score(v) }));
   const matched = scored.filter((x) => x.s > 0).length;
   /* Best matches first (category AND words beat either alone), each band ranked. */
-  const bands = [3, 2, 1].map((n) => rank(scored.filter((x) => x.s === n).map((x) => x.v)));
+  /* Typed words are a claim ("ramen"), not a mood: padding the list with unrelated venues to
+     reach a full screen made every search return the same 40 places. When the reader typed
+     real words, only venues that actually match them are listed, and none is an honest answer. */
+  const wordsOnly = strict && words.length > 0;
+  const bands = (wordsOnly ? [3, 1] : [3, 2, 1]).map((n) => rank(scored.filter((x) => x.s === n).map((x) => x.v)));
   const lead = bands.flat();
-  const rest = matched >= FULL ? [] : rank(scored.filter((x) => x.s === 0).map((x) => x.v));
+  const rest = wordsOnly || matched >= FULL ? [] : rank(scored.filter((x) => x.s === 0).map((x) => x.v));
   const seen = new Set<string>();
   const one = [...lead, ...rest].filter((v) => {
     const k = brandKey(v);

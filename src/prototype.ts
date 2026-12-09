@@ -1057,6 +1057,7 @@ async function render() {
     coords: hereCity && hereCity.toLowerCase() === city.toLowerCase() ? here : null,
     includedType: occ.type,
     openNow: occ.openNow,
+    strictWords: !!typed,
   });
   if (seq !== loadSeq) return;
 
@@ -1090,7 +1091,9 @@ async function render() {
     $('list').innerHTML = out.venues.length
       ? '<p class="empty">' + out.venues.length + ' came back in ' + esc(city)
         + ', but none within ' + esc(formatDistance(d as number, distanceLocale())) + ' of you. Widen the distance.</p>'
-      : '<p class="empty">Nothing came back for that in ' + esc(city) + '. Try another occasion, or widen the spend.</p>';
+      : '<p class="empty">' + (typed
+        ? 'No place in ' + esc(city) + ' matches "' + esc(typed) + '" in our data. Try a cuisine, a name or a neighbourhood, or pick an occasion above.'
+        : 'Nothing came back for that in ' + esc(city) + '. Try another occasion, or widen the spend.') + '</p>';
     return;
   }
   /* Say where the list came from when it is NOT Google, and SAY WHY.
@@ -1101,7 +1104,7 @@ async function render() {
      they're not showing pics" and had no way to tell anyone which of the four it was.
      The reason now travels with the result, so the next diagnosis is a readout. */
   const fromOsm = out.source === 'osm';
-  $('rc').textContent = venues.length + (kind === 'bar' ? ' bars' : ' places')
+  $('rc').textContent = venues.length + (kind === 'bar' ? (venues.length === 1 ? ' bar' : ' bars') : (venues.length === 1 ? ' place' : ' places'))
     + (fromOsm ? ' · from OpenStreetMap' : '');
   const note = $('srcnote');
   /* The footer used to say "powered by Google" on every list, including the ones Google

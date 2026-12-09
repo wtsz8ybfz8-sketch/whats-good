@@ -5,7 +5,7 @@
 
 import { Venue } from './venue';
 import { fetchOsmVenues } from './osmFallback';
-import { fetchCityVenues } from './cityData';
+import { fetchCityVenues, fileFor } from './cityData';
 import { localiseHours, placesLanguageCode, stripDayPrefix, venueDayIndex } from './locale';
 
 /* The browser no longer holds the key, so it no longer talks to Google directly. Every
@@ -344,6 +344,8 @@ export interface VenueFilters {
   includedType?: string;
   /** True narrows to venues Google says are open right now. */
   openNow?: boolean;
+  /** The reader typed words: list only venues that match them, never pad the list. */
+  strictWords?: boolean;
 }
 
 async function searchTextOnce(
@@ -575,9 +577,12 @@ export async function fetchVenues(
 
   /* Our own city files first (public/data, built from Overture Maps + venues' own share
      images): instant, keyless, free. No file for this city → Google Places → OpenStreetMap. */
-  const own = await fetchCityVenues(query, city, kind, filters.coords, filters.includedType);
+  const own = await fetchCityVenues(query, city, kind, filters.coords, filters.includedType, filters.strictWords);
   if (abortSignal.aborted) return { status: 'aborted' };
   if (own.length) return { status: 'ok', venues: own, source: 'city' };
+  /* A typed search over a city we hold data for that matches nothing is an answer, not a
+     failure: say so instead of falling through to a paid or unconfigured source. */
+  if (filters.strictWords && fileFor(city, filters.coords)) return { status: 'ok', venues: [], source: 'city' };
 
   try {
     const priceLevels = tierToPriceLevels(priceTier);
