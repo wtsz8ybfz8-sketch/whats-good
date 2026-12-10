@@ -790,3 +790,27 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
   .tab[aria-selected="true"]{background:transparent;box-shadow:none;color:var(--accent)}
 }
 @media(max-width:959px){.browse .stage .grid:not(#gridmore){flex:0 0 auto;align-items:flex-start;height:auto}.grid > .tile,.grid > .tile.lead{height:auto;min-height:0;aspect-ratio:auto}}
+
+/* ── 2026-12-10 (later): RED EDITORIAL HERO + single-tap filter pills (approved mockups) ──
+   Supersedes the photo-gradient hero above. The landing hero is now a bold signal-red
+   block — the mockups' signature — which also removes the grey "no photo" plate entirely. */
+.hero,.hero.ph{background:var(--accent)!important;min-height:280px!important}
+.hero::before{content:none!important}
+.hero .in{padding:0 22px 26px!important}
+.hero .kick{color:rgba(255,255,255,.74)!important}
+.hero .kick i{background:#fff}
+.hero h1{color:#fff!important;text-shadow:none!important}
+.hero h1 em{color:#fff!important;opacity:.92;font-style:italic}
+.hero p{color:rgba(255,255,255,.85)!important}
+@media(max-width:959px){.hero,.hero.ph,.browse .hero{min-height:248px!important}}
+
+/* Single-tap filter pills replace the range sliders. */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fsep{width:1px;height:22px;background:var(--line2);margin:0 2px}
+.fpill{font:600 13px/1 var(--sans);color:var(--ink2);background:var(--surf);border:1px solid var(--line);
+  padding:10px 15px;border-radius:999px;cursor:pointer;transition:.18s;position:relative;touch-action:manipulation}
+.fpill:hover{border-color:var(--line2);color:var(--ink)}
+.fpill.on,.fpill[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.fpill::before{content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);min-height:44px}
+@media(max-width:600px){.filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .filters::-webkit-scrollbar{display:none}.fsep{display:none}}
