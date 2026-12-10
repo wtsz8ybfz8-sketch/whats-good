@@ -792,3 +792,31 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
 @media(max-width:959px){.browse .stage .grid:not(#gridmore){flex:0 0 auto;align-items:flex-start;height:auto}.grid > .tile,.grid > .tile.lead{height:auto;min-height:0;aspect-ratio:auto}}
 
 
+
+/* ── 2026-12-10: editorial mood selector — NO stadium pills (Lunika) ─────────────────
+   creative-director gate: feeling = editorial, confident, calm; the one job = choose a
+   mood → get one great place; signature = the serif name in red when active, like the
+   DINE/COOK/SAVED underline nav in the design. The moods were stadium-pill buttons; they
+   become serif text, the active one red with an underline. High specificity + !important
+   to beat the earlier chip/rail/desktop-pill rules. */
+.stage .grid .tile,.stage .grid .tile.lead{background:transparent!important;border:0!important;
+  border-radius:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;
+  height:auto!important;aspect-ratio:auto!important;opacity:1!important;transform:none!important}
+.stage .grid .tile>.ph,.stage .grid .tile .ring,.stage .grid .tile svg.ic,.stage .grid .tile .ds{display:none!important}
+.stage .grid .tile .bd{position:static!important;inset:auto!important;background:transparent!important;
+  padding:0!important;height:auto!important;flex-direction:row!important;gap:0!important}
+.stage .grid .tile .nm{font-family:var(--serif)!important;font-size:22px!important;font-weight:400!important;
+  color:var(--ink2)!important;letter-spacing:0!important;line-height:1.1!important;white-space:nowrap!important;
+  border-bottom:2px solid transparent!important;padding-bottom:2px!important;transition:color .18s,border-color .18s}
+.stage .grid .tile:hover .nm{color:var(--ink)!important}
+.stage .grid .tile[aria-pressed="true"] .nm{color:var(--accent)!important;border-bottom-color:var(--accent)!important}
+/* The floating card stays, but holds a wrapping row of serif words, not pills. */
+.stage .grid:not(#gridmore){display:flex!important;flex-wrap:wrap!important;gap:12px 22px!important;align-items:baseline!important}
+@media(max-width:600px){.stage .grid:not(#gridmore){flex-wrap:nowrap!important;overflow-x:auto!important;
+  gap:0 20px!important;scrollbar-width:none}.stage .grid:not(#gridmore)::-webkit-scrollbar{display:none}
+  .stage .grid .tile .nm{font-size:19px!important}}
+/* Neighbourhood chips: match the editorial text treatment, not pills. */
+.chips .chip{background:transparent!important;border:0!important;border-radius:0!important;padding:4px 0!important;
+  color:var(--ink3)!important;font-size:14px!important;border-bottom:2px solid transparent!important}
+.chips .chip[aria-pressed="true"]{color:var(--accent)!important;border-bottom-color:var(--accent)!important}
+.chips{gap:4px 18px!important}
