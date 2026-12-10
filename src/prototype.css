@@ -615,7 +615,7 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
 .mt{font-size:11px;font-variant-numeric:normal}
 
 /* The pick: the answer, set apart. Photograph full width, one sentence of reasons. */
-#list .card.pick{flex-direction:column;gap:0;padding:0 0 18px;margin-bottom:6px;border-bottom:1px solid var(--line2)}
+#list .card.pick{flex-direction:column;gap:0;padding:0 0 18px;margin:0 6px 16px;border-bottom:none;transform:rotate(-1.5deg)}
 #list .card.pick .pk{margin:0 0 10px;font:700 10.5px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
 /* Set like a print: a paper border and a hairline, as on the boards. */
 #list .card.pick .th{width:100%;height:auto;aspect-ratio:4/3;border-radius:4px;margin:6px 0 16px;
@@ -624,6 +624,19 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
 #list .card.pick p{font-size:12.5px}
 #list .card.pick .why{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--ink)}
 #list .card.pick .st{font-size:12px}
+
+/* Three alternatives: a horizontal strip of photo cards beneath the pick. */
+.alts{display:flex;gap:10px;padding:0 0 20px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+#list .card.alt{flex:1 1 0;min-width:0;flex-direction:column;gap:0;padding:0;border:0;border-bottom:0;
+  border-radius:8px;overflow:hidden;background:var(--surf)}
+#list .card.alt .th{width:100%;height:auto;aspect-ratio:3/4;border-radius:8px 8px 0 0;margin:0}
+#list .card.alt .th:not(.has-photo){display:block;background:var(--surf2)}
+#list .card.alt h3{font-family:var(--serif);font-size:15px;font-weight:400;line-height:1.15;
+  padding:8px 10px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .card.alt > div:last-child > p:not(.st){display:none}
+#list .card.alt .exit{padding:2px 10px 8px}
+#list .card.alt .st{color:var(--ink3)}
+#list .card.alt .mt,#list .card.alt .savebtn{display:none}
 
 /* Numbers you act on — closing time, distance, spend — large and even-width. */
 .util dd b{font-size:22px;font-weight:650;letter-spacing:-.025em}
@@ -641,8 +654,8 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
 .tab[aria-selected="true"]{color:var(--ink)}
 .srcnote{background:var(--tint);color:var(--ink)}
 
-/* Over a photograph the accent green sinks into the scrim; the italic carries the emphasis. */
-.hero.has-photo h1 em,.dhero h2 em{color:inherit}
+/* The hero is always clean text-on-paper; detail pages keep the scrim. */
+.dhero h2 em{color:inherit}
 /* No photograph, no picture frame: a pick without one leads on its words instead. */
 #list .card.pick .th:not(.has-photo){display:none}
 
@@ -700,13 +713,13 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
    Measured at 390x844 with real Johannesburg data: the pick started ~1,600px down, under a grey
    hero box, a search bar, a period switch, a label row and a "More occasions" button. Quiet
    chrome, so the pick and its reason arrive on the first screen. Design: 25 Nov artifact. */
-.hero:not(.has-photo){background:none;min-height:0;border-radius:0;align-items:flex-start;padding:6px 0 0}
-.hero:not(.has-photo)::before,.hero:not(.has-photo)::after{content:none}
-.hero:not(.has-photo) .in{margin:0;max-width:none;text-align:left}
-.hero:not(.has-photo) .kick{justify-content:flex-start;color:var(--ink3)}
-.hero:not(.has-photo) h1{color:var(--ink);font-size:clamp(44px,12vw,60px);line-height:.98;margin:10px 0 0}
-.hero:not(.has-photo) h1 em{color:var(--accent)}
-.hero:not(.has-photo) p#hsub{display:none}
+.hero{background:none!important;min-height:0!important;border-radius:0;align-items:flex-start;padding:6px 0 0!important}
+.hero::before,.hero::after{content:none!important}
+.hero .in{margin:0;max-width:none;text-align:left}
+.hero .kick{justify-content:flex-start;color:var(--ink3)}
+.hero h1{color:var(--ink);font-size:clamp(44px,12vw,60px);line-height:.98;margin:10px 0 0}
+.hero h1 em{color:var(--accent)}
+.hero p#hsub{display:none}
 .search{margin-bottom:12px}
 .stage .lbl{display:none}
 #moretog{margin:2px 0 0}
@@ -729,8 +742,8 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
   .stage .grid .tile[aria-pressed="true"] .bd{color:var(--on-accent)}
 }
 .stage .grid[hidden]{display:none}
-@media(max-width:959px){.hero{min-height:150px;padding:18px}.hero h1{font-size:clamp(38px,10.5vw,48px)}.hero .in p#hsub{display:none}.search{margin-bottom:8px}}
-@media(min-width:960px){.hero{min-height:190px}}
+@media(max-width:959px){.hero h1{font-size:clamp(38px,10.5vw,48px)}.hero .in p#hsub{display:none}.search{margin-bottom:8px}}
+@media(min-width:960px){.hero h1{font-size:clamp(44px,12vw,60px)}}
 
 /* ── Pick-first order on phones (the 25 Nov design): headline, occasions, THE PICK, then the
    tools (search, time of day, distance) and the tab bar pinned at the bottom. */

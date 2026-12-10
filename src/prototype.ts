@@ -246,7 +246,7 @@ const BAR_KEYS = new Set(Object.keys(OCC).filter((k) => OCC[k].bar));
 /* ── verbatim: tabs, their heroes, their periods and their occasions ─────────── */
 const TABS = [
   {
-    k: 'eat', n: 'Eat out', h: "What's <em>good</em> right now?", s: 'Pick the occasion, or just tell us what you\'re after.',
+    k: 'eat', n: 'Out', h: "What's <em>good</em> right now?", s: 'Pick the occasion, or just tell us what you\'re after.',
     /* THE WHOLE SET, always reachable. Six tiles per time-of-day period meant that at
        14:00 there was NO route to Brunch — the tile existed only in the 05–11 period and
        nothing on the screen could reach it. The user wanted brunch and the app had no
@@ -261,15 +261,7 @@ const TABS = [
       { k: 'pm', n: 'Evening', t: '17–late', keys: ['date', 'comfort', 'drinks', 'celebrate', 'local', 'late'] }],
   },
   {
-    k: 'out', n: 'Out', h: "Where's <em>good</em> tonight?", s: 'Same idea, different night. Pick the kind of evening.',
-    all: ['drinks', 'cocktails', 'wine', 'beer', 'pub', 'gastropub', 'sports',
-      'quietdrink', 'roof', 'live', 'dance', 'happy', 'late'],
-    per: [{ k: 'am', n: 'Early', t: '12–17', keys: ['quietdrink', 'wine', 'roof', 'pub', 'gastropub', 'beer'] },
-      { k: 'mid', n: 'Sundown', t: '17–21', keys: ['happy', 'drinks', 'roof', 'cocktails', 'live', 'quietdrink'] },
-      { k: 'pm', n: 'Late', t: '21–late', keys: ['dance', 'cocktails', 'live', 'late', 'drinks', 'quietdrink'] }],
-  },
-  {
-    k: 'cook', n: 'Cook', h: "What's <em>good</em> to cook?", s: "By how much time and effort you've actually got.",
+    k: 'cook', n: 'Stay in', h: "What's <em>good</em> to cook?", s: "By how much time and effort you've actually got.",
     /* These six and ONLY these six: `api/recipes.ts` keys its curated corpus on exactly
        these strings and answers 400 "Unknown occasion" for anything else. Changing them
        here without changing the corpus would take the whole Cook tab offline. What
@@ -279,6 +271,14 @@ const TABS = [
     per: [{ k: 'am', n: 'Breakfast', t: '05–11', keys: ['quick30', 'baking', 'pantry'] },
       { k: 'mid', n: 'Lunch', t: '11–17', keys: ['quick30', 'pantry', 'veg'] },
       { k: 'pm', n: 'Dinner', t: '17–late', keys: ['onepot', 'batch', 'veg'] }],
+  },
+  {
+    k: 'out', n: 'Happy hour', h: "Where's <em>good</em> tonight?", s: 'Same idea, different night. Pick the kind of evening.',
+    all: ['drinks', 'cocktails', 'wine', 'beer', 'pub', 'gastropub', 'sports',
+      'quietdrink', 'roof', 'live', 'dance', 'happy', 'late'],
+    per: [{ k: 'am', n: 'Early', t: '12–17', keys: ['quietdrink', 'wine', 'roof', 'pub', 'gastropub', 'beer'] },
+      { k: 'mid', n: 'Sundown', t: '17–21', keys: ['happy', 'drinks', 'roof', 'cocktails', 'live', 'quietdrink'] },
+      { k: 'pm', n: 'Late', t: '21–late', keys: ['dance', 'cocktails', 'live', 'late', 'drinks', 'quietdrink'] }],
   },
   {
     k: 'saved', n: 'Saved', h: 'What you <em>kept</em>.', s: 'Everything you kept, and what it says about you.',
@@ -1188,7 +1188,7 @@ async function render() {
        practically a wasted journey. closingSoon is already computed from the hours the
        search returned, so say the more useful thing when it applies. */
     const status = v.openNow === undefined
-      ? ''
+      ? (i >= 1 && i <= 3 ? '<span class="st">Hours unknown</span>' : '')
       : v.openNow
         ? (v.closingSoon
             ? '<span class="st w"><i></i>Closing soon' + (v.closesAt ? ' · ' + esc(v.closesAt) : '') + '</span>'
@@ -1236,7 +1236,14 @@ async function render() {
         { subtitle: v.cuisine || v.address, image: v.photoUrl });
     });
     c.onclick = () => venue(i);
-    $('list').appendChild(c);
+    if (i >= 1 && i <= 3) {
+      c.classList.add('alt');
+      let al = $('list').querySelector('.alts') as HTMLDivElement | null;
+      if (!al) { al = document.createElement('div'); al.className = 'alts'; $('list').appendChild(al); }
+      al.appendChild(c);
+    } else {
+      $('list').appendChild(c);
+    }
     setTimeout(() => c.classList.add('in'), 35 + i * 58);
   });
   /* Dress the occasion tiles from the search the user just ran. heroPreview() is
