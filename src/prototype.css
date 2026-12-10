@@ -614,27 +614,35 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
 /* Tabular figures give this face a full-width comma ("1 , 4 km"); proportional reads right. */
 .mt{font-size:11px;font-variant-numeric:normal}
 
-/* The pick: the answer, set apart. Photograph full width, one sentence of reasons. */
-#list .card.pick{flex-direction:column;gap:0;padding:0 0 18px;margin:0 6px 16px;border-bottom:none;transform:rotate(-1.5deg)}
-#list .card.pick .pk{margin:0 0 10px;font:700 10.5px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
-/* Set like a print: a paper border and a hairline, as on the boards. */
-#list .card.pick .th{width:100%;height:auto;aspect-ratio:4/3;border-radius:4px;margin:6px 0 16px;
-  box-shadow:0 0 0 8px var(--surf),0 0 0 9px var(--line)}
+/* The pick: the answer, set apart. Editorial card with depth and atmosphere. */
+#list .card.pick{flex-direction:column;gap:0;padding:0;margin:0 0 24px;border-bottom:none;
+  border-radius:16px;overflow:hidden;background:var(--surf);
+  box-shadow:0 8px 32px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.04);transform:none}
+@media(prefers-color-scheme:dark){#list .card.pick{box-shadow:0 8px 32px rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.15)}}
+#list .card.pick .pk{margin:0;padding:16px 20px 0;font:700 10.5px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+#list .card.pick .th{width:100%;height:auto;aspect-ratio:4/3;border-radius:0;margin:0;box-shadow:none}
+#list .card.pick > div:last-child{padding:0 20px 20px}
 #list .card.pick h3{font-family:var(--serif);font-size:32px;font-weight:400;letter-spacing:-.01em;line-height:1}
-#list .card.pick p{font-size:12.5px}
-#list .card.pick .why{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--ink)}
+#list .card.pick p{font-size:13px}
+#list .card.pick .why{margin-top:8px;font-size:14px;line-height:1.5;color:var(--ink)}
 #list .card.pick .st{font-size:12px}
+#list .card.pick .exit{padding-top:4px}
 
-/* Three alternatives: a horizontal strip of photo cards beneath the pick. */
-.alts{display:flex;gap:10px;padding:0 0 20px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+/* Three alternatives: a horizontal strip of polished photo cards beneath the pick. */
+.alts{display:flex;gap:12px;padding:0 0 24px;margin-bottom:24px;border-bottom:1px solid var(--line)}
 #list .card.alt{flex:1 1 0;min-width:0;flex-direction:column;gap:0;padding:0;border:0;border-bottom:0;
-  border-radius:8px;overflow:hidden;background:var(--surf)}
-#list .card.alt .th{width:100%;height:auto;aspect-ratio:3/4;border-radius:8px 8px 0 0;margin:0}
+  border-radius:12px;overflow:hidden;background:var(--surf);
+  box-shadow:0 2px 12px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);
+  transition:transform .2s ease,box-shadow .2s ease}
+#list .card.alt:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.1),0 2px 6px rgba(0,0,0,.06)}
+@media(prefers-color-scheme:dark){#list .card.alt{box-shadow:0 2px 12px rgba(0,0,0,.2),0 1px 3px rgba(0,0,0,.12)}
+  #list .card.alt:hover{box-shadow:0 6px 20px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.2)}}
+#list .card.alt .th{width:100%;height:auto;aspect-ratio:3/4;border-radius:0;margin:0}
 #list .card.alt .th:not(.has-photo){display:block;background:var(--surf2)}
 #list .card.alt h3{font-family:var(--serif);font-size:15px;font-weight:400;line-height:1.15;
-  padding:8px 10px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  padding:10px 12px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #list .card.alt > div:last-child > p:not(.st){display:none}
-#list .card.alt .exit{padding:2px 10px 8px}
+#list .card.alt .exit{padding:2px 12px 10px}
 #list .card.alt .st{color:var(--ink3)}
 #list .card.alt .mt,#list .card.alt .savebtn{display:none}
 
@@ -692,9 +700,9 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
    The signature: the pick's photograph carries its name, set large in the serif over a
    legibility scrim, the way the boards' restaurant sites lead with the room and the name. */
 :root{--on-photo:#FFFFFF}
-#list .card.pick .th{position:relative;overflow:hidden}
-#list .card.pick .ov{position:absolute;left:0;right:0;bottom:0;padding:56px 16px 14px;
-  background:linear-gradient(to top,rgb(0 0 0 / .62),rgb(0 0 0 / 0))}
+#list .card.pick .th{position:relative;overflow:hidden;border-radius:0}
+#list .card.pick .ov{position:absolute;left:0;right:0;bottom:0;padding:56px 20px 16px;
+  background:linear-gradient(to top,rgb(0 0 0 / .65),rgb(0 0 0 / 0))}
 #list .card.pick .ov h3{color:var(--on-photo);font-size:clamp(34px,9vw,52px);line-height:.95;
   letter-spacing:-.02em;text-wrap:balance}
 #list .card .said{margin-top:6px;font:600 12.5px/1.3 var(--sans);color:var(--accent)}
@@ -709,17 +717,33 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
    are hairline-ruled text, and a wall of blank squares read as a page still loading. */
 #list .card:not(.pick) .th:not(.has-photo){display:none}
 
-/* 2026-12-10 PICK-FIRST LANDING (Lunika: "I REALLY want the look of this entire site to change").
-   Measured at 390x844 with real Johannesburg data: the pick started ~1,600px down, under a grey
-   hero box, a search bar, a period switch, a label row and a "More occasions" button. Quiet
-   chrome, so the pick and its reason arrive on the first screen. Design: 25 Nov artifact. */
-.hero{background:none!important;min-height:0!important;border-radius:0;align-items:flex-start;padding:6px 0 0!important}
-.hero::before,.hero::after{content:none!important}
-.hero .in{margin:0;max-width:none;text-align:left}
-.hero .kick{justify-content:flex-start;color:var(--ink3)}
-.hero h1{color:var(--ink);font-size:clamp(44px,12vw,60px);line-height:.98;margin:10px 0 0}
+/* 2026-12-10 ATMOSPHERIC REDESIGN — Dine layout architecture + Pinterest palette.
+   Full-bleed hero photo with dark gradient, floating occasion card, editorial pick card,
+   three-alternative photo grid. Palette stays Instrument Serif + red + navy. */
+
+/* ── Full-bleed hero with dark gradient ── */
+.hero{position:relative;min-height:340px!important;border-radius:0;align-items:flex-end;
+  padding:0 0 0!important;overflow:hidden;background:var(--surf2)!important;
+  background-size:cover!important;background-position:center!important}
+.hero::before{content:""!important;position:absolute;inset:0;
+  background:linear-gradient(to bottom,rgba(0,0,0,.12) 0%,rgba(0,0,0,.55) 70%,rgba(0,0,0,.78) 100%)!important;
+  z-index:1;border-radius:0!important;width:auto!important;height:auto!important;
+  filter:none!important;opacity:1!important;transform:none!important}
+.hero::after{content:none!important}
+.hero .in{position:relative;z-index:2;margin:0;max-width:none;text-align:left;
+  padding:0 20px 28px;width:100%;box-sizing:border-box}
+.hero .kick{justify-content:flex-start;color:rgba(255,255,255,.7)}
+.hero h1{color:#fff;font-size:clamp(44px,12vw,60px);line-height:.98;margin:10px 0 0;
+  text-shadow:0 2px 12px rgba(0,0,0,.3)}
 .hero h1 em{color:var(--accent)}
+@media(prefers-color-scheme:dark){.hero h1 em{color:var(--accent)}}
 .hero p#hsub{display:none}
+
+/* ── Floating occasion card: pulls up over hero ── */
+.stage .grid:not(#gridmore){position:relative;z-index:3;background:var(--surf);
+  border-radius:16px;padding:14px 16px;margin:-32px 12px 0;
+  box-shadow:0 4px 24px rgba(0,0,0,.10),0 1px 4px rgba(0,0,0,.06)}
+@media(prefers-color-scheme:dark){.stage .grid:not(#gridmore){box-shadow:0 4px 24px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.2)}}
 .search{margin-bottom:12px}
 .stage .lbl{display:none}
 #moretog{margin:2px 0 0}
@@ -731,7 +755,7 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
   #list .card.pick .th{aspect-ratio:16/10}
   .rhead{margin-bottom:8px}
 }
-/* Desktop: occasions as the same chip pills, not a wall of empty photo tiles. */
+/* Desktop: occasions as chip pills inside the floating card. */
 @media(min-width:960px){
   .stage .grid{display:flex;flex-wrap:wrap;gap:8px}
   .stage .grid .tile,.stage .grid .tile.lead{flex:0 0 auto;display:flex;align-items:center;height:auto;min-height:0;aspect-ratio:auto;grid-column:auto;border:1px solid var(--line2);border-radius:999px;background:var(--surf)}
@@ -745,12 +769,12 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
 @media(max-width:959px){.hero h1{font-size:clamp(38px,10.5vw,48px)}.hero .in p#hsub{display:none}.search{margin-bottom:8px}}
 @media(min-width:960px){.hero h1{font-size:clamp(44px,12vw,60px)}}
 
-/* ── Pick-first order on phones (the 25 Nov design): headline, occasions, THE PICK, then the
+/* ── Pick-first order on phones: hero, floating occasion card, THE PICK, then the
    tools (search, time of day, distance) and the tab bar pinned at the bottom. */
 @media(max-width:959px){
   .browse{display:flex;flex-direction:column}
   .browse > .stage{display:contents}
-  .browse .hero{order:0}
+  .browse .hero{order:0;min-height:300px!important}
   .browse .stage .grid:not(#gridmore){order:1}
   .browse #moretog{order:2}
   .browse #gridmore{order:3}
