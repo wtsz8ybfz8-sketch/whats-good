@@ -210,19 +210,7 @@
             <button class="moretog" id="moretog" type="button" aria-expanded="false" aria-controls="gridmore">More occasions</button>
             <div class="grid" id="gridmore" hidden></div>
             <div class="refine" id="refine">
-              <!-- Single-tap filter pills replace the old range sliders. The two range
-                   inputs stay in the DOM as hidden state so the whole filter pipeline
-                   (sliderState → render) is unchanged; the pills just write to them. -->
-              <div class="filters" id="filters">
-                <button class="fpill" type="button" data-f="dist" data-v="2" aria-pressed="false">Walk · under 2 km</button>
-                <button class="fpill" type="button" data-f="dist" data-v="4" aria-pressed="false">Nearby</button>
-                <button class="fpill on" type="button" data-f="dist" data-v="6" aria-pressed="true">Anywhere</button>
-                <span class="fsep" aria-hidden="true"></span>
-                <button class="fpill" type="button" data-f="price" data-v="0" aria-pressed="false">Under R200</button>
-                <button class="fpill on" type="button" data-f="price" data-v="1" aria-pressed="true">Mid</button>
-                <button class="fpill" type="button" data-f="price" data-v="2" aria-pressed="false">Treat</button>
-              </div>
-              <div class="sliders" hidden>
+              <div class="sliders">
                 <div class="sl"><label for="dist"><b>How far</b><span id="o-dist">2.0 km</span></label>
                   <input type="range" id="dist" min="0" max="6" step="1" value="6"></div>
                 <div class="sl"><label for="price"><b>Spend</b><span id="o-price">Mid</span></label>

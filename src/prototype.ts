@@ -1835,21 +1835,6 @@ setInterval(() => {
 $('go').onclick = parse;
 $('q').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') parse(); });
 ['dist', 'price'].forEach((id) => $(id).addEventListener('input', () => { void render(); }));
-/* Filter pills drive the (now hidden) range inputs, so one tap sets distance or spend and
-   re-runs the exact same search the sliders used to. Pressed state is per group (data-f). */
-const filtersEl = document.getElementById('filters');
-if (filtersEl) filtersEl.addEventListener('click', (e) => {
-  const btn = (e.target as HTMLElement).closest('.fpill') as HTMLButtonElement | null;
-  if (!btn) return;
-  const group = btn.dataset.f!;
-  filtersEl.querySelectorAll('.fpill[data-f="' + group + '"]').forEach((p) => {
-    p.setAttribute('aria-pressed', 'false'); p.classList.remove('on');
-  });
-  btn.setAttribute('aria-pressed', 'true'); btn.classList.add('on');
-  const input = $(group) as HTMLInputElement;
-  input.value = btn.dataset.v!;
-  if (picked) void render();
-});
 /* Commit on change or Enter, not on every keystroke — a search per character typed would
    be a billed Places call per character. Blank input falls back to the last good city
    rather than searching for "". */

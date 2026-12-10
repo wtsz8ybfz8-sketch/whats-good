@@ -723,7 +723,7 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
 
 /* ── Full-bleed hero with dark gradient ── */
 .hero{position:relative;min-height:340px!important;border-radius:0;align-items:flex-end;
-  padding:0 0 0!important;overflow:hidden;background:var(--surf2)!important;
+  padding:0 0 0!important;overflow:hidden;background-color:var(--surf2);
   background-size:cover!important;background-position:center!important}
 .hero::before{content:""!important;position:absolute;inset:0;
   background:linear-gradient(to bottom,rgba(0,0,0,.12) 0%,rgba(0,0,0,.55) 70%,rgba(0,0,0,.78) 100%)!important;
@@ -791,19 +791,4 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
 }
 @media(max-width:959px){.browse .stage .grid:not(#gridmore){flex:0 0 auto;align-items:flex-start;height:auto}.grid > .tile,.grid > .tile.lead{height:auto;min-height:0;aspect-ratio:auto}}
 
-/* Single-tap filter pills replace the range sliders (the one change kept from Lunika's
-   brief — the design's own budget/distance sliders are swapped for these pills). */
-.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.fsep{width:1px;height:22px;background:var(--line2);margin:0 2px}
-.fpill{font:600 13px/1 var(--sans);color:var(--ink2);background:var(--surf);border:1px solid var(--line);
-  padding:10px 15px;border-radius:999px;cursor:pointer;transition:.18s;position:relative;touch-action:manipulation}
-.fpill:hover{border-color:var(--line2);color:var(--ink)}
-.fpill.on,.fpill[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.fpill::before{content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);min-height:44px}
-@media(max-width:600px){.filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-  .filters::-webkit-scrollbar{display:none}.fsep{display:none}}
-
-/* `.sliders{display:grid}` outranks the UA `[hidden]{display:none}`, so the replaced
-   range sliders kept rendering below the filter pills. Hide them for real. */
-.sliders[hidden]{display:none}
 
