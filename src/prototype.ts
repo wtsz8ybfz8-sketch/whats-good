@@ -723,7 +723,7 @@ function build() {
   $('hsub').textContent = t.s;
   $('why').textContent = manual ? 'you chose this' : 'set by the clock';
   $('geo').textContent = 'detected in ' + city;
-  $('lbl').textContent = tab === 'cook' ? 'How much effort' : 'The occasion';
+  $('lbl').textContent = tab === 'cook' ? 'How much effort' : 'Set the mood';
   tabs();
   if (tab === 'saved') { renderSaved(); return; }
   const sw = document.getElementById('savedwrap'); if (sw) sw.style.display = 'none';
