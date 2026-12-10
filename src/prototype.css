@@ -791,20 +791,8 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
 }
 @media(max-width:959px){.browse .stage .grid:not(#gridmore){flex:0 0 auto;align-items:flex-start;height:auto}.grid > .tile,.grid > .tile.lead{height:auto;min-height:0;aspect-ratio:auto}}
 
-/* ── 2026-12-10 (later): RED EDITORIAL HERO + single-tap filter pills (approved mockups) ──
-   Supersedes the photo-gradient hero above. The landing hero is now a bold signal-red
-   block — the mockups' signature — which also removes the grey "no photo" plate entirely. */
-.hero,.hero.ph{background:var(--accent)!important;min-height:280px!important}
-.hero::before{content:none!important}
-.hero .in{padding:0 22px 26px!important}
-.hero .kick{color:rgba(255,255,255,.74)!important}
-.hero .kick i{background:#fff}
-.hero h1{color:#fff!important;text-shadow:none!important}
-.hero h1 em{color:#fff!important;opacity:.92;font-style:italic}
-.hero p{color:rgba(255,255,255,.85)!important}
-@media(max-width:959px){.hero,.hero.ph,.browse .hero{min-height:248px!important}}
-
-/* Single-tap filter pills replace the range sliders. */
+/* Single-tap filter pills replace the range sliders (the one change kept from Lunika's
+   brief — the design's own budget/distance sliders are swapped for these pills). */
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .fsep{width:1px;height:22px;background:var(--line2);margin:0 2px}
 .fpill{font:600 13px/1 var(--sans);color:var(--ink2);background:var(--surf);border:1px solid var(--line);
@@ -819,27 +807,3 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
    range sliders kept rendering below the filter pills. Hide them for real. */
 .sliders[hidden]{display:none}
 
-/* ── 2026-12-10: ARCHED PHOTO MOOD CARDS (approved mockups) ────────────────────────
-   The occasions were text chips in a white box. The mockups lead with arched-top photo
-   cards — a photograph with the mood name over a dark gradient. IDs (#grid/#gridmore) so
-   these outrank every earlier chip/pill/rail rule without fighting source order. */
-.stage .grid:not(#gridmore){background:none!important;box-shadow:none!important;padding:0!important;margin:18px 0 0!important}
-#grid,#gridmore{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:12px!important;overflow:visible!important}
-@media(min-width:760px){#grid,#gridmore{grid-template-columns:repeat(3,1fr)!important}}
-#grid .tile,#gridmore .tile{display:block!important;position:relative;aspect-ratio:1/1.18!important;min-height:0!important;
-  border:0!important;border-radius:118px 118px 16px 16px!important;overflow:hidden!important;background:var(--surf2)!important;
-  opacity:1!important;transform:none!important;box-shadow:0 2px 14px rgba(0,0,0,.07)}
-#grid .tile.lead,#gridmore .tile.lead{grid-column:span 2!important;aspect-ratio:16/10!important;border-radius:150px 150px 16px 16px!important}
-#grid .tile>.ph,#gridmore .tile>.ph{display:block!important;position:absolute!important;top:0;right:0;bottom:0;left:0;border-radius:inherit!important}
-#grid .tile>.ph:not(.has-photo),#gridmore .tile>.ph:not(.has-photo){display:block!important}
-#grid .tile .ring,#gridmore .tile .ring{display:none!important}
-#grid .tile svg.ic,#gridmore .tile svg.ic{display:none!important}
-#grid .tile .bd,#gridmore .tile .bd{position:absolute!important;inset:auto 0 0 0!important;height:auto!important;
-  display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;
-  padding:34px 15px 14px!important;background:linear-gradient(to top,rgba(0,0,0,.74),rgba(0,0,0,.18) 60%,transparent)!important;color:#fff!important}
-#grid .tile .nm,#gridmore .tile .nm,#grid .tile.lead .nm{color:#fff!important;font-family:var(--serif)!important;
-  font-weight:400!important;font-size:20px!important;line-height:1.05!important;letter-spacing:0!important;white-space:normal!important}
-#grid .tile.lead .nm{font-size:30px!important}
-#grid .tile .ds,#gridmore .tile .ds{display:block!important;color:rgba(255,255,255,.82)!important;font-size:11.5px!important;margin-top:2px!important}
-#grid .tile[aria-pressed="true"],#gridmore .tile[aria-pressed="true"]{outline:3px solid var(--accent)!important;outline-offset:-3px}
-/* The pick card leads again under the arched grid; the lead arch replaces the old featured chip. */

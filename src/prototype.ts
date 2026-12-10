@@ -607,21 +607,27 @@ async function heroPreview() {
   if (!urls.length) return;
   heroCache[k] = urls;
   savePhotos(k, urls);
-  /* Only if the user has not since picked an occasion — its own photo outranks this one. */
-  if (!picked) heroPhoto(urls[0]);
+  /* The design's hero is a full-bleed restaurant photo that is always present — the board
+     auto-picks the lead occasion on arrival, so gating this on `!picked` left the hero a
+     grey plate. Always dress it. */
+  heroPhoto(urls[0]);
   /* Tiles draw from the photos the hero did NOT take, so the hero image is never also
      tiled below it — the single-photo city used to show one KFC on the hero and again on
      every plate. */
   dressTiles(urls.slice(1));
 }
 
-/** The landing hero is a bold signal-red editorial block (per the approved mockups), not a
- *  photo plate — so the photograph the preview fetches goes only to the occasion tiles, and
- *  the hero never falls back to the grey "no photo" plate that read as unfinished. */
-function heroPhoto(_url?: string) {
+/** Dresses the hero with a photograph (the design's full-bleed restaurant hero), or
+ *  returns it to its plain plate when no photo is held. */
+function heroPhoto(url?: string) {
   const h = $('hero');
-  h.classList.remove('has-photo');
-  h.style.backgroundImage = '';
+  if (url) {
+    h.classList.add('has-photo');
+    h.style.backgroundImage = "url('" + url.replace(/'/g, '%27') + "')";
+  } else {
+    h.classList.remove('has-photo');
+    h.style.backgroundImage = '';
+  }
 }
 
 /* Paints the occasion tiles from photographs we already hold. Skips any plate that has
