@@ -814,3 +814,7 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
 .fpill::before{content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);min-height:44px}
 @media(max-width:600px){.filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
   .filters::-webkit-scrollbar{display:none}.fsep{display:none}}
+
+/* `.sliders{display:grid}` outranks the UA `[hidden]{display:none}`, so the replaced
+   range sliders kept rendering below the filter pills. Hide them for real. */
+.sliders[hidden]{display:none}
