@@ -695,3 +695,39 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
 /* A row with no photograph is a line of type, not an empty grey box: the boards' lists
    are hairline-ruled text, and a wall of blank squares read as a page still loading. */
 #list .card:not(.pick) .th:not(.has-photo){display:none}
+
+/* 2026-12-10 PICK-FIRST LANDING (Lunika: "I REALLY want the look of this entire site to change").
+   Measured at 390x844 with real Johannesburg data: the pick started ~1,600px down, under a grey
+   hero box, a search bar, a period switch, a label row and a "More occasions" button. Quiet
+   chrome, so the pick and its reason arrive on the first screen. Design: 25 Nov artifact. */
+.hero:not(.has-photo){background:none;min-height:0;border-radius:0;align-items:flex-start;padding:6px 0 0}
+.hero:not(.has-photo)::before,.hero:not(.has-photo)::after{content:none}
+.hero:not(.has-photo) .in{margin:0;max-width:none;text-align:left}
+.hero:not(.has-photo) .kick{justify-content:flex-start;color:var(--ink3)}
+.hero:not(.has-photo) h1{color:var(--ink);font-size:clamp(44px,12vw,60px);line-height:.98;margin:10px 0 0}
+.hero:not(.has-photo) h1 em{color:var(--accent)}
+.hero:not(.has-photo) p#hsub{display:none}
+.search{margin-bottom:12px}
+.stage .lbl{display:none}
+#moretog{margin:2px 0 0}
+#srcnote{display:none}
+@media(max-width:959px){
+  .time{margin-bottom:14px;padding:3px}
+  .per{padding:7px 8px}
+  .per u{display:none}
+  #list .card.pick .th{aspect-ratio:16/10}
+  .rhead{margin-bottom:8px}
+}
+/* Desktop: occasions as the same chip pills, not a wall of empty photo tiles. */
+@media(min-width:960px){
+  .stage .grid{display:flex;flex-wrap:wrap;gap:8px}
+  .stage .grid .tile,.stage .grid .tile.lead{flex:0 0 auto;display:flex;align-items:center;height:auto;min-height:0;aspect-ratio:auto;grid-column:auto;border:1px solid var(--line2);border-radius:999px;background:var(--surf)}
+  .stage .grid .tile .ph,.stage .grid .tile .ds{display:none}
+  .stage .grid .tile .bd{position:static;background:transparent;padding:10px 16px;flex-direction:row;gap:8px;align-items:center}
+  .stage .grid .tile .nm,.stage .grid > .tile.lead .nm{font-size:14.5px}
+  .stage .grid .tile[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+  .stage .grid .tile[aria-pressed="true"] .bd{color:var(--on-accent)}
+}
+.stage .grid[hidden]{display:none}
+@media(max-width:959px){.hero{min-height:150px;padding:18px}.hero h1{font-size:clamp(38px,10.5vw,48px)}.hero .in p#hsub{display:none}.search{margin-bottom:8px}}
+@media(min-width:960px){.hero{min-height:190px}}
