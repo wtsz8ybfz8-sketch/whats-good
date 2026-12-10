@@ -731,3 +731,24 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
 .stage .grid[hidden]{display:none}
 @media(max-width:959px){.hero{min-height:150px;padding:18px}.hero h1{font-size:clamp(38px,10.5vw,48px)}.hero .in p#hsub{display:none}.search{margin-bottom:8px}}
 @media(min-width:960px){.hero{min-height:190px}}
+
+/* ── Pick-first order on phones (the 25 Nov design): headline, occasions, THE PICK, then the
+   tools (search, time of day, distance) and the tab bar pinned at the bottom. */
+@media(max-width:959px){
+  .browse{display:flex;flex-direction:column}
+  .browse > .stage{display:contents}
+  .browse .hero{order:0}
+  .browse .stage .grid:not(#gridmore){order:1}
+  .browse #moretog{order:2}
+  .browse #gridmore{order:3}
+  .browse .stage .res{order:4;margin-top:8px;border-top:0;padding-top:0}
+  .browse .search{order:5;margin-top:18px}
+  .browse .parsed{order:6}
+  .browse .time{order:7}
+  .browse .stage .refine{order:8}
+  .wrap{padding-bottom:110px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0;border-radius:0;gap:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+    background:var(--bg);border-top:1px solid var(--line);justify-content:space-around}
+  .tab{background:transparent;box-shadow:none;border-radius:0;min-width:0;padding:12px 4px;font-size:12.5px;color:var(--ink3)}
+  .tab[aria-selected="true"]{background:transparent;box-shadow:none;color:var(--accent)}
+}
