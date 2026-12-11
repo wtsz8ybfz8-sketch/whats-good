@@ -14,6 +14,8 @@
 export interface Venue {
   id: string;
   name: string;
+  /** True when the venue actually matches the occasion picked, not just fills the screen. */
+  fits?: boolean;
   address: string;
   cuisine: string;
   /**

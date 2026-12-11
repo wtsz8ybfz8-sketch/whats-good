@@ -594,6 +594,7 @@ const monogram = (name?: string) => (name || '')
    is alive on arrival for the price we were already paying for the hero. */
 import { assignTilePhotos } from './tilePhotos';
 import { mountMap, setPins, hiPin, refit } from './map';
+import { richFor, type Rich } from './enrich';
 
 const heroCache: Record<string, string[]> = {};
 async function heroPreview() {
@@ -1167,8 +1168,11 @@ async function render() {
   /* The pick is the best-evidenced of the nearest few, not simply row one: a place that is
      open now, says what it is in its own words and shows a photograph beats one we know
      nothing about. Distance order is kept everywhere else. */
+  /* A place that fits the occasion beats a better-photographed one that does not: a sushi
+     bar is not a slow morning however good its picture. */
+  const anyFits = venues.some((v) => v.fits);
   const evidence = (v: Venue) => (v.openNow === true ? 3 : v.openNow === false ? -2 : 0)
-    + (v.about ? 1 : 0) + (v.photoUrl ? 3 : 0);
+    + (v.about ? 1 : 0) + (v.photoUrl ? 3 : 0) + (anyFits && v.fits === false ? -10 : 0);
   const verdicts = readVerdicts();
   /* "Not for me" sinks to the end, and can never be the pick. */
   venues = [...venues.filter((v) => verdicts[v.name] !== 'no'), ...venues.filter((v) => verdicts[v.name] === 'no')];
@@ -1193,8 +1197,9 @@ async function render() {
     /* "Open now" on a place that shuts in fifteen minutes is technically true and
        practically a wasted journey. closingSoon is already computed from the hours the
        search returned, so say the more useful thing when it applies. */
+    /* No hours published: say nothing, rather than print "Hours unknown" on half the list. */
     const status = v.openNow === undefined
-      ? '<span class="st u">Hours unknown</span>'
+      ? ''
       : v.openNow
         ? (v.closingSoon
             ? '<span class="st w"><i></i>Closing soon' + (v.closesAt ? ' · ' + esc(v.closesAt) : '') + '</span>'
@@ -1354,7 +1359,7 @@ function recipe(idx: number) {
   if (sv) sv.onclick = () => toggleSave('recipes', m.title, sv, { subtitle: m.publisher || '', image: m.image });
 }
 
-function venue(idx: number) {
+function venue(idx: number, hop = false) {
   const v = venues[idx];
   if (!v) return;
   /* These were four glyphs with no words, one of which (Instagram) never had a link at
@@ -1410,6 +1415,7 @@ function venue(idx: number) {
     + (gal.length ? '<div class="gal">' + gal.map((u, gi) =>
         '<button type="button" class="galb" data-gi="' + gi + '" aria-label="View photo ' + (gi + 1)
         + ' of ' + esc(v.name) + '" ' + phAttrs(u, v.name) + '></button>').join('') + '</div>' : '')
+    + '<div id="rgal" class="rgal" aria-busy="true"><div class="mos sk"><i></i><i></i><i></i><i></i><i></i></div></div>'
     + '<dl class="util">' + facts.map((f) =>
         '<div><dt>' + esc(f[0]) + '</dt><dd><b>' + esc(f[1]) + '</b>'
         + (f[2] ? '<span>' + esc(f[2]) + '</span>' : '') + '</dd></div>').join('')
@@ -1417,7 +1423,7 @@ function venue(idx: number) {
         ? '<p class="unpub">Hours and prices aren’t published for this place yet. Call or check their site before you go.</p>'
         : '')
     + '</dl>'
-    + '<div class="dgrid"><div>'
+    + '<div class="dgrid"><div><div id="rsay"></div><div id="rmenu"></div>'
       /* "Known for" renders ONLY from a confirmed signature dish. The prototype shipped
          four hardcoded dishes WITH PRICES; a fake price sends someone across town for
          something that does not exist, so when there is nothing confirmed this module is
@@ -1435,6 +1441,7 @@ function venue(idx: number) {
           ? '<a class="soc" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" aria-label="' + n + '">'
             + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg><span>' + esc(n) + '</span></a>'
           : '')).join('') + '</div>'
+      + '<div id="rrev"></div>'
     + '</div><div><div class="side">'
       + '<a class="cta" style="text-align:center;text-decoration:none" href="' + esc(soc[2][2]!) + '" target="_blank" rel="noopener noreferrer">Directions</a>'
       + (v.phone ? '<a class="cta2" style="text-align:center;text-decoration:none" href="tel:' + esc(v.phone) + '">Call</a>' : '')
@@ -1460,13 +1467,15 @@ function venue(idx: number) {
               '<div' + (i === 0 ? ' class="now"' : '') + '><span>' + esc(h) + '</span></div>').join('')
             + (v.hoursSource ? '<p class="src">Hours from ' + esc(v.hoursSource) + '</p>' : '') + '</div>'
           : '')
-    + '</div></div></div>';
+    + '</div></div></div>'
+    + nearbyHtml(v, idx);
   /* A history entry, so the phone's BACK GESTURE closes the venue instead of leaving the
      app — and so the list comes back where it was. The prototype had neither: it swapped
      a data attribute, so back exited the site and scroll reset to 0. */
-  listScrollY = window.scrollY;
+  if (!hop) listScrollY = window.scrollY;
+  $('detail').dataset.vid = v.id;
   document.body.dataset.view = 'detail';
-  history.pushState({ wgDetail: true }, '');
+  if (hop) history.replaceState({ wgDetail: true }, ''); else history.pushState({ wgDetail: true }, '');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   $('bk').onclick = () => history.back();
   const sv = document.getElementById('sv');
@@ -1495,6 +1504,8 @@ function venue(idx: number) {
   void venueFacts(v);
   void venueMoment(v);
   void venueStory(v);
+  void venueRich(v);
+  wireNearby();
 
   /* A viewer, in the page. Escape and a click outside both close it, and focus returns to
      the thumbnail that opened it so a keyboard does not lose its place. */
@@ -1772,8 +1783,147 @@ async function venueStory(v: Venue) {
   if (col) col.appendChild(wrap);
 }
 
+/* ── The venue's full page, from Google ───────────────────────────────────────
+   Photographs first, then what people say, then what it serves, then the reviews: the
+   order a person decides in. Each part is absent, never padded, when Google has nothing. */
+const stars = (n?: number) => (typeof n === 'number' ? '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n)) : '');
+async function venueRich(v: Venue) {
+  const rich = await richFor(v);
+  const host = document.getElementById('detail');
+  if (!host || document.body.dataset.view !== 'detail' || host.dataset.vid !== v.id) return;
+  const gal = document.getElementById('rgal');
+  if (!rich) { gal?.remove(); return; }
+  fillRich(v, rich, host);
+}
+function fillRich(v: Venue, rich: Rich, host: HTMLElement) {
+  const gal = document.getElementById('rgal');
+  if (gal) {
+    gal.removeAttribute('aria-busy');
+    if (rich.photos.length) {
+      /* Google's photographs replace the venue's website share image, which is often a
+         logo or a screenshot of its own homepage. The name becomes the header. */
+      const hero = host.querySelector('.dhero');
+      if (hero) {
+        const head = document.createElement('div');
+        head.className = 'dhead';
+        head.innerHTML = '<h2>' + esc(v.name) + '</h2>'
+          + (v.cuisine ? '<p class="kind">' + esc(v.cuisine) + '</p>' : '')
+          + (v.address ? '<p class="addr">' + esc(v.address) + '</p>' : '');
+        hero.replaceWith(head);
+      }
+      host.querySelector('.gal')?.remove();
+      const ph = rich.photos;
+      const cap = (i: number) => (ph[i].by ? 'Photo: ' + ph[i].by + ' on Google Maps' : 'Photo from Google Maps');
+      gal.innerHTML = '<div class="mos" data-n="' + Math.min(ph.length, 5) + '">' + ph.slice(0, 5).map((p, i) =>
+        '<button type="button" class="mt" data-pi="' + i + '" aria-label="View photo ' + (i + 1) + ' of ' + ph.length + '">'
+        + '<img src="' + esc(p.url) + '" alt="" loading="' + (i ? 'lazy' : 'eager') + '" decoding="async">'
+        + '<span class="by">' + esc(p.by || 'Google Maps') + '</span></button>').join('')
+        + '</div>'
+        + (ph.length > 5 ? '<button type="button" class="allph" data-pi="0">See all ' + ph.length + ' photos</button>' : '');
+      gal.querySelectorAll<HTMLElement>('[data-pi]').forEach((b) => {
+        b.onclick = () => openViewer(ph.map((p) => p.full), Number(b.dataset.pi), b, ph.map((_, i) => cap(i)));
+      });
+    } else gal.remove();
+  }
+
+  /* Rating: earned, with how many people it rests on. */
+  if (typeof rich.rating === 'number' && typeof v.rating !== 'number') {
+    const dl = host.querySelector('.util');
+    if (dl) {
+      const d = document.createElement('div');
+      d.innerHTML = '<dt>Google rating</dt><dd><b>' + esc(formatQuantity(rich.rating, 1)) + '</b><span>'
+        + (rich.ratings ? esc(formatQuantity(rich.ratings, 0)) + ' reviews' : '') + '</span></dd>';
+      dl.prepend(d);
+      dl.querySelector('.unpub')?.remove();
+    }
+  }
+  if (rich.price) {
+    const dl = host.querySelector('.util');
+    if (dl && !dl.textContent!.includes('per head')) {
+      const d = document.createElement('div');
+      d.innerHTML = '<dt>Spend</dt><dd><b>' + esc(rich.price.replace(' a person', '')) + '</b><span>a person</span></dd>';
+      dl.appendChild(d);
+    }
+  }
+
+  const say = document.getElementById('rsay');
+  if (say && (rich.summary || rich.editorial)) {
+    say.className = 'say';
+    say.innerHTML = '<h4>What people say</h4>'
+      + '<p class="sum">' + esc(rich.summary?.text || rich.editorial || '') + '</p>'
+      + (rich.summary?.disclosure ? '<p class="src">' + esc(rich.summary.disclosure) + '</p>'
+        : '<p class="src">From Google Maps</p>');
+    /* Their own marketing line drops below what other people say. */
+    host.querySelector('.words')?.classList.add('quiet');
+  }
+
+  const menu = document.getElementById('rmenu');
+  if (menu && (rich.serves.length || rich.goodFor.length || v.menuUrl)) {
+    menu.className = 'menu';
+    menu.innerHTML = (rich.serves.length || v.menuUrl ? '<h4>On the menu</h4>' : '')
+      + (rich.serves.length ? '<ul class="tags">' + rich.serves.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '')
+      + (v.menuUrl ? '<a class="menulink" href="' + esc(v.menuUrl) + '" target="_blank" rel="noopener noreferrer">Read the full menu on their site</a>' : '')
+      + (rich.goodFor.length ? '<h4>Good for</h4><ul class="tags">' + rich.goodFor.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '');
+    host.querySelector('.know')?.remove();
+  }
+
+  const rev = document.getElementById('rrev');
+  if (rev && rich.reviews.length) {
+    rev.className = 'revs';
+    rev.innerHTML = '<h4>Reviews</h4><div class="rlist">' + rich.reviews.map((r) =>
+      '<article class="rv"><p class="rs" aria-label="' + (r.rating ?? '') + ' out of 5">' + stars(r.rating) + '</p>'
+      + '<p class="rt">' + esc(r.text.length > 420 ? r.text.slice(0, 400).replace(/\s+\S*$/, '') + '…' : r.text) + '</p>'
+      + '<p class="ra">' + (r.authorUri
+        ? '<a href="' + esc(r.authorUri) + '" target="_blank" rel="noopener noreferrer">' + esc(r.author) + '</a>'
+        : esc(r.author)) + (r.when ? ' · ' + esc(r.when) : '') + '</p></article>').join('') + '</div>'
+      + (rich.mapsUri ? '<a class="menulink" href="' + esc(rich.mapsUri) + '" target="_blank" rel="noopener noreferrer">Read every review on Google Maps</a>' : '');
+  }
+
+  if (rich.hours?.length && !host.querySelector('.side .hours')) {
+    const side = host.querySelector('.side');
+    if (side) {
+      const h = document.createElement('div');
+      h.className = 'hours';
+      h.innerHTML = rich.hours.map((t) => '<div><span>' + esc(t) + '</span></div>').join('')
+        + '<p class="src">Hours from Google Maps</p>';
+      side.appendChild(h);
+    }
+  }
+  const foot = document.createElement('p');
+  foot.className = 'gattr';
+  foot.textContent = 'Photos, reviews and details from Google Maps';
+  host.querySelector('.dgrid')?.after(foot);
+}
+
+/* More for the same mood, nearest to this one. The reader who opens a place and finds it
+   is not quite right has the next three a scroll away, rather than a Back button. */
+function gap(a: Venue, b: Venue): number | undefined {
+  if (typeof a.latitude !== 'number' || typeof b.latitude !== 'number') return undefined;
+  const r = Math.PI / 180, dLat = (b.latitude - a.latitude) * r, dLon = (b.longitude! - a.longitude!) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.latitude * r) * Math.cos(b.latitude * r) * Math.sin(dLon / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+function nearbyHtml(v: Venue, idx: number): string {
+  const near = venues.map((o, i) => ({ o, i, d: gap(v, o) }))
+    .filter((x) => x.i !== idx && x.d !== undefined && x.o.name !== v.name)
+    .sort((a, b) => Number(!!b.o.photoUrl) - Number(!!a.o.photoUrl) || a.d! - b.d!)
+    .slice(0, 4)
+    .sort((a, b) => a.d! - b.d!);
+  if (!near.length) return '';
+  return '<section class="near" aria-label="More nearby"><h3>More for ' + esc(label(picked || 'local').toLowerCase()) + ' nearby</h3>'
+    + '<div class="ngrid">' + near.map(({ o, i, d }) =>
+      '<button type="button" class="ncard" data-i="' + i + '"><span ' + phAttrs(o.photoUrl, o.name, 'nth') + '></span>'
+      + '<b>' + esc(o.name) + '</b><span class="nm">' + esc([o.cuisine, formatDistance(d!, distanceLocale()) + ' away'].filter(Boolean).join(' · ')) + '</span></button>').join('')
+    + '</div></section>';
+}
+function wireNearby() {
+  document.querySelectorAll<HTMLElement>('#detail .ncard').forEach((b) => {
+    b.onclick = () => venue(Number(b.dataset.i), true);
+  });
+}
+
 /** A photograph, full size, without leaving the page. */
-function openViewer(urls: string[], index: number, returnTo: HTMLElement) {
+function openViewer(urls: string[], index: number, returnTo: HTMLElement, caps?: string[]) {
   if (!urls.length) return;
   let i = Math.max(0, Math.min(index, urls.length - 1));
   const box = document.createElement('div');
@@ -1784,6 +1934,7 @@ function openViewer(urls: string[], index: number, returnTo: HTMLElement) {
   const paint = () => {
     box.innerHTML = '<button class="vclose" type="button" aria-label="Close photo">Close</button>'
       + '<img src="' + esc(urls[i]) + '" alt="">'
+      + (caps && caps[i] ? '<p class="vcap">' + esc(caps[i]) + '</p>' : '')
       + (urls.length > 1
         ? '<button class="vnav vprev" type="button" aria-label="Previous photo">‹</button>'
           + '<button class="vnav vnext" type="button" aria-label="Next photo">›</button>'

@@ -182,8 +182,11 @@ const SOCIAL = /facebook|instagram|twitter|x\.com|tiktok|linktr|wa\.me|google\./
 /* A listing's website is often the landlord's: a café inside a hotel links to the hotel,
    whose description is about the hotel's OTHER restaurant. Quote a description only when it
    names this venue, or it puts someone else's words in this venue's mouth. */
+/* A chain's site template ("Discover…", "Order online…", "View restaurant details and get
+   directions") says nothing about the place and read as a press release. Not quoted. */
+const BOILER = /^(discover|visit|welcome to|explore|order (online|now)|find (a|your|us)|book (a|your)|view |get directions|official )|order online|get directions|view restaurant details|find a restaurant near you|explore our menu|best .* in (cape town|town)|near me/i;
 function ownWords(v: CityVenue): string | undefined {
-  if (!v.about) return undefined;
+  if (!v.about || BOILER.test(v.about)) return undefined;
   const text = v.about.toLowerCase();
   const words = v.name.toLowerCase().split(/[^a-z0-9à-ÿ']+/)
     .filter((w) => w.length >= 4 && !/^(cafe|café|restaurant|coffee|kitchen|grill|bar|the|and|bistro|eatery)$/.test(w));
@@ -274,6 +277,7 @@ export async function fetchCityVenues(
       || rich(b.v) - rich(a.v) || (b.v.confidence ?? 0) - (a.v.confidence ?? 0))
     .map((x) => x.v);
   const scored = pool.map((v) => ({ v, s: score(v) }));
+  const fitting = new Set(scored.filter((x) => x.s > 0).map((x) => x.v.id));
   const matched = scored.filter((x) => x.s > 0).length;
   /* Best matches first (category AND words beat either alone), each band ranked. */
   /* Typed words are a claim ("ramen"), not a mood: padding the list with unrelated venues to
@@ -293,6 +297,7 @@ export async function fetchCityVenues(
   return one.slice(0, 40).map((v): Venue => ({
     id: `eat-ov-${v.id}`,
     name: v.name,
+    fits: fitting.has(v.id),
     address: v.address || '',
     cuisine: label(v.category),
     externalLink: v.website || `https://www.google.com/maps/search/${encodeURIComponent(`${v.name} ${v.address || ''}`)}`,
