@@ -766,6 +766,11 @@ function build() {
   $('refine').classList.remove('on');
   $('rt').textContent = 'Nothing picked yet';
   $('rc').textContent = '';
+  if (tab === 'cook') {
+    /* Venue notes and venue search hints say nothing about recipes. */
+    const sn = $('srcnote'); sn.textContent = ''; sn.style.display = 'none';
+    ($('q') as HTMLInputElement).placeholder = 'Something with chicken thighs';
+  }
   $('list').innerHTML = '<p class="empty">' + (tab === 'cook' ? "Pick how much effort you've got." : "Pick an occasion, or just type what you're after.") + '</p>';
   $('grid').innerHTML = '';
   /* The period's own picks lead — that is what "right now" is worth — and then everything
