@@ -121,7 +121,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|sw\\.js|registerSW\\.js|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|assets/|data/|fonts/).*)",
+      "source": "/((?!api/|sw\\.js|registerSW\\.js|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|apple-touch-icon\\.png|apple-touch-icon-precomposed\\.png|assets/|data/|fonts/).*)",
       "destination": "/"
     }
   ]
