@@ -23,8 +23,130 @@
 const ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.osm.jp/api/interpreter',
 ];
+
+const UA = 'whats-good/1.0 (+https://whats-good-nu.vercel.app)';
+
+/* ── When every Overpass mirror refuses ──────────────────────────────────────────────
+ * Observed live on 2026-12-11: a Berlin visitor got nothing, and /api/osm answered
+ * "No Overpass mirror answered" for any city we have no file for. The public mirrors
+ * refuse or throttle cloud-function traffic, so Overpass alone cannot carry a global app.
+ * Nominatim (OSM's own geocoder) answers a structured amenity search inside a box, and
+ * Photon (komoot) answers the same from the same OSM data. Both are free and keyless, and
+ * the edge cache below means one call per city per hour, not one per visitor. Their rows
+ * are reshaped into Overpass-style elements so the client needs no change. */
+const NOMINATIM = 'https://nominatim.openstreetmap.org';
+const PHOTON = 'https://photon.komoot.io';
+const KIND_AMENITIES: Record<string, string[]> = {
+  restaurant: ['restaurant', 'cafe', 'fast_food'],
+  bar: ['bar', 'pub', 'nightclub'],
+};
+
+/** A named city's centre, for any city on earth, from Nominatim then Photon. */
+async function geocode(city: string): Promise<[number, number] | null> {
+  try {
+    const r = await fetch(`${NOMINATIM}/search?format=jsonv2&limit=1&q=${encodeURIComponent(city)}`,
+      { headers: { 'User-Agent': UA, 'Accept-Language': 'en' }, signal: AbortSignal.timeout(5000) });
+    if (r.ok) {
+      const d = (await r.json()) as Array<{ lat: string; lon: string }>;
+      if (d[0]) return [Number(d[0].lat), Number(d[0].lon)];
+    } else console.warn('osm: nominatim geocode', r.status);
+  } catch (e) { console.warn('osm: nominatim geocode failed', String(e)); }
+  try {
+    const r = await fetch(`${PHOTON}/api/?limit=1&q=${encodeURIComponent(city)}`,
+      { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(5000) });
+    if (r.ok) {
+      const d = (await r.json()) as { features?: Array<{ geometry?: { coordinates?: [number, number] } }> };
+      const c = d.features?.[0]?.geometry?.coordinates;
+      if (c) return [c[1], c[0]];
+    } else console.warn('osm: photon geocode', r.status);
+  } catch (e) { console.warn('osm: photon geocode failed', String(e)); }
+  return null;
+}
+
+type El = { type: string; id: number; lat: number; lon: number; tags: Record<string, string> };
+
+/** Named eating or drinking places in a ~5km box, from Nominatim's structured search. */
+async function nominatimPlaces(lat: number, lon: number, kind: string): Promise<El[]> {
+  const box = `${lon - 0.07},${lat + 0.045},${lon + 0.07},${lat - 0.045}`;
+  const out: El[] = [];
+  for (const amenity of KIND_AMENITIES[kind] || KIND_AMENITIES.restaurant) {
+    try {
+      const r = await fetch(`${NOMINATIM}/search?format=jsonv2&amenity=${amenity}&viewbox=${box}&bounded=1&limit=40&extratags=1&addressdetails=1`,
+        { headers: { 'User-Agent': UA, 'Accept-Language': 'en' }, signal: AbortSignal.timeout(5000) });
+      if (!r.ok) { console.warn('osm: nominatim search', amenity, r.status); continue; }
+      const rows = (await r.json()) as Array<{
+        osm_type: string; osm_id: number; lat: string; lon: string; name?: string; type?: string;
+        extratags?: Record<string, string> | null; address?: Record<string, string>;
+      }>;
+      for (const p of rows) {
+        if (!p.name) continue;
+        const a = p.address || {};
+        out.push({
+          type: p.osm_type, id: p.osm_id, lat: Number(p.lat), lon: Number(p.lon),
+          tags: {
+            ...(p.extratags || {}), name: p.name, amenity: p.type || amenity,
+            ...(a.road ? { 'addr:street': a.road } : {}),
+            ...(a.house_number ? { 'addr:housenumber': a.house_number } : {}),
+            ...(a.suburb || a.city_district ? { 'addr:suburb': a.suburb || a.city_district } : {}),
+            ...(a.city || a.town ? { 'addr:city': a.city || a.town } : {}),
+          },
+        });
+      }
+    } catch (e) { console.warn('osm: nominatim search failed', amenity, String(e)); }
+  }
+  return out;
+}
+
+/** The same from Photon, when Nominatim refuses too. Fewer tags, still real places. */
+async function photonPlaces(lat: number, lon: number, kind: string): Promise<El[]> {
+  const out: El[] = [];
+  const bbox = `${lon - 0.07},${lat - 0.045},${lon + 0.07},${lat + 0.045}`;
+  for (const amenity of KIND_AMENITIES[kind] || KIND_AMENITIES.restaurant) {
+    try {
+      const r = await fetch(`${PHOTON}/api/?q=${amenity.replace('_', ' ')}&osm_tag=amenity:${amenity}&lat=${lat}&lon=${lon}&bbox=${bbox}&limit=40`,
+        { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(5000) });
+      if (!r.ok) { console.warn('osm: photon search', amenity, r.status); continue; }
+      const d = (await r.json()) as { features?: Array<{ geometry?: { coordinates?: [number, number] }; properties?: Record<string, string | number> }> };
+      for (const f of d.features || []) {
+        const p = f.properties || {};
+        const c = f.geometry?.coordinates;
+        if (!p.name || !c) continue;
+        const t = String(p.osm_type || 'N');
+        out.push({
+          type: t === 'W' ? 'way' : t === 'R' ? 'relation' : 'node', id: Number(p.osm_id), lat: c[1], lon: c[0],
+          tags: {
+            name: String(p.name), amenity: String(p.osm_value || amenity),
+            ...(p.street ? { 'addr:street': String(p.street) } : {}),
+            ...(p.housenumber ? { 'addr:housenumber': String(p.housenumber) } : {}),
+            ...(p.district ? { 'addr:suburb': String(p.district) } : {}),
+            ...(p.city ? { 'addr:city': String(p.city) } : {}),
+          },
+        });
+      }
+    } catch (e) { console.warn('osm: photon search failed', amenity, String(e)); }
+  }
+  return out;
+}
+
+/** Overpass from every mirror at once; the first good answer wins. */
+async function overpass(query: string): Promise<{ elements: OsmEl[] } | null> {
+  try {
+    return await Promise.any(ENDPOINTS.map(async (endpoint) => {
+      const r = await fetch(`${endpoint}?data=${encodeURIComponent(query)}`,
+        { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(9000) });
+      if (!r.ok) { console.warn('osm: overpass', endpoint, r.status); throw new Error(String(r.status)); }
+      const data = (await r.json()) as { elements?: OsmEl[] };
+      if (!Array.isArray(data.elements)) throw new Error('no elements');
+      return { elements: data.elements };
+    }));
+  } catch {
+    return null;
+  }
+}
 
 const AMENITY: Record<string, string> = {
   restaurant: 'restaurant|cafe|fast_food|ice_cream',
@@ -196,41 +318,43 @@ export default async function handler(req: Req, res: Res): Promise<void> {
      return 502 when the mirrors are busy (observed: New York & Cape Town 502 while London,
      already warm, served 200). Precise coords stay for the single-venue facts lookup. */
   const grid = (n: number) => Math.round(n * 50) / 50;
-  const query = haveCoords
-    ? (scope === 'area' ? sweepQuery(grid(lat), grid(lon), kind) : factsQuery(lat, lon))
-    : buildQuery(city, kind);
-  /* An unknown city is a client bug, not a server error, and it must not be cached. */
+  const area = haveCoords && scope === 'area';
+  let centre: [number, number] | null = area ? [grid(lat), grid(lon)] : null;
+  let query: string | null;
+  if (haveCoords && !area) query = factsQuery(lat, lon);
+  else if (area) query = sweepQuery(centre![0], centre![1], kind);
+  else {
+    /* Any city on earth, not only the ones in CENTRES: geocode the name. */
+    query = buildQuery(city, kind);
+    centre = CENTRES[city] || null;
+    if (!query && city && AMENITY[kind]) {
+      centre = await geocode(city);
+      if (centre) query = sweepQuery(grid(centre[0]), grid(centre[1]), kind);
+    }
+  }
   if (!query) {
     res.status(400).json({ error: 'Unknown city or kind, and no coordinates given' });
     return;
   }
 
-  for (const endpoint of ENDPOINTS) {
-    try {
-      const upstream = await fetch(`${endpoint}?data=${encodeURIComponent(query)}`, {
-        /* Overpass asks for a contactable User-Agent. Anonymous browser-shaped traffic is
-           exactly what gets an IP rate-limited off the public mirrors. */
-        headers: { 'User-Agent': 'whats-good/1.0 (+https://whats-good-nu.vercel.app)' },
-        signal: AbortSignal.timeout(20_000),
-      });
-      if (!upstream.ok) continue;
-      const data = await upstream.json();
-      if (!Array.isArray((data as { elements?: unknown[] }).elements)) continue;
-
-      /* Fill in a real photograph for each venue from free sources, before caching, so the
-         stored response already carries images for every later visitor to this city. */
-      await addFreeImages((data as { elements?: OsmEl[] }).elements || []);
-
-      /* Restaurants do not move hourly. One hour at the edge, a day of stale-while-
-         revalidate: the next visitor to the same city gets an instant answer and Overpass
-         gets one request instead of thousands. */
-      res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
-      res.status(200).json(data);
-      return;
-    } catch {
-      /* Next mirror. */
-    }
+  let data = await overpass(query);
+  /* Area and city sweeps get the Nominatim, then Photon, fallback. The single-venue facts
+     lookup does not: it is an extra, and a wrong neighbour is worse than no facts. */
+  if (!data?.elements.length && centre) {
+    let els: El[] = await nominatimPlaces(centre[0], centre[1], kind);
+    if (!els.length) els = await photonPlaces(centre[0], centre[1], kind);
+    const seen = new Set<string>();
+    els = els.filter((e) => { const k = e.type + e.id; if (seen.has(k)) return false; seen.add(k); return true; });
+    if (els.length) data = { elements: els.slice(0, 60) as unknown as OsmEl[] };
+  }
+  if (!data) {
+    res.status(502).json({ error: 'No Overpass mirror answered' });
+    return;
   }
 
-  res.status(502).json({ error: 'No Overpass mirror answered' });
+  await addFreeImages(data.elements);
+  res.setHeader('Cache-Control', data.elements.length
+    ? 's-maxage=3600, stale-while-revalidate=86400'
+    : 's-maxage=60');
+  res.status(200).json(data);
 }
