@@ -228,7 +228,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
   .rail{display:contents}
   .rail .lbl,.rail .grid,.moretog{order:0}
   .res{order:1}
-  .reftog{display:block}
+  .rbtns .reftog{display:block}
   body:not([data-refine="on"]) .refine{display:none}
   .refine{order:0;margin-top:0;padding:20px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--surf)}
   .refine::before{content:"Refine";display:block;margin-bottom:10px;font:400 24px/1 var(--serif);color:var(--ink)}
