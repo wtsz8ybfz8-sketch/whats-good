@@ -10,6 +10,10 @@ on:
         description: 'Only redo card photos and price ranges on files already built'
         type: boolean
         default: false
+      recipes:
+        description: 'Build the Stay in recipes instead of venues'
+        type: boolean
+        default: false
   schedule:
     - cron: '17 3 * * 1'
   push:
@@ -39,6 +43,7 @@ jobs:
   # the rest. Each commits only its own two files.
   build:
     needs: plan
+    if: ${{ !inputs.recipes }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -63,6 +68,28 @@ jobs:
           git commit -m "Refresh ${{ matrix.city }} venue data (Overture Places + venues' own photos)"
           # Back to the branch it ran on: a run on a preview branch must never write to main.
           # Other cities push at the same time, so retry the rebase a few times.
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep $((i * 7))
+          done
+          exit 1
+  # The Stay in recipes, from publishers' own schema.org Recipe markup (scripts/build_recipes.py).
+  recipes:
+    if: ${{ inputs.recipes }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python scripts/build_recipes.py
+      - name: Commit recipes
+        run: |
+          git config user.name "venue-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/data/recipes.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh recipes (publishers' own schema.org Recipe markup)"
           for i in 1 2 3 4 5; do
             git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
             sleep $((i * 7))
