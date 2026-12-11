@@ -557,6 +557,7 @@ const auto = (h: number) => (h < 11 ? 'am' : h < 17 ? 'mid' : 'pm');
 const T = () => TABS.find((t) => t.k === tab)!;
 const icon = (k: string) => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + I[k] + '</svg>';
 const FALL: Record<string, string> = {
+  any: 'All recipes',
   /* Generic English for every occasion key, and each label names the Google category
      behind it. "With the kids" was a MOOD over a search for the words "family friendly
      restaurant" — a phrase Google does not record, so it matched names and reviews and
@@ -1351,10 +1352,28 @@ function lazyOwnPhotos(venues: Venue[]) {
 
 async function renderRecipes() {
   const seq = ++loadSeq;
+  /* The venue list's notes (opening hours, lighter list) say nothing about recipes. */
+  const srcnote = $('srcnote'); srcnote.textContent = ''; srcnote.style.display = 'none';
   $('list').innerHTML = '<p class="empty">Looking…</p>';
   let list: Recipe[] = [];
-  list = spread((await loadCorpus()).filter((r) => r.o?.includes(picked!)), 36);
-  if (!list.length) {
+  /* On this tab the search box searches the recipes themselves: every typed word has to
+     appear in the title, ingredients, cuisine or tags. An effort picked as well narrows it. */
+  const words = ($('q') as HTMLInputElement).value.toLowerCase().split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length > 2 && !['and', 'with', 'the', 'for', 'something'].includes(w));
+  const all = await loadCorpus();
+  if (words.length) {
+    const hay = (r: Recipe) => [r.title, r.cuisine, r.category, ...(r.ingredients || []), ...(r.tags || [])]
+      .join(' ').toLowerCase();
+    list = spread(all.filter((r) => (picked === 'any' || r.o?.includes(picked!))
+      && words.every((w) => hay(r).includes(w))), 36);
+    if (seq !== loadSeq) return;
+    if (!list.length) {
+      $('rc').textContent = '';
+      $('list').innerHTML = '<p class="empty">No recipes with all of those words yet. Try fewer words, or pick an effort.</p>';
+      return;
+    }
+  } else list = spread(all.filter((r) => picked === 'any' || r.o?.includes(picked!)), 36);
+  if (!list.length && !words.length) {
     try {
       const res = await fetch('/api/recipes?occasion=' + encodeURIComponent(picked!));
       list = res.ok ? ((await res.json()).recipes || []) : [];
@@ -2028,6 +2047,14 @@ function openViewer(urls: string[], index: number, returnTo: HTMLElement, caps?:
 function parse() {
   const q = ($('q') as HTMLInputElement).value.trim();
   const P3 = $('parsed');
+  if (tab === 'cook') {
+    P3.innerHTML = '';
+    if (!q && !picked) return;
+    picked = picked || 'any';
+    $('refine').classList.add('on');
+    render();
+    return;
+  }
   if (!q) { P3.innerHTML = ''; return; }
   const hits = RULES.filter((r) => r[0].test(q)).map((r) => r[1]);
   if (!hits.length) {
@@ -2051,13 +2078,16 @@ function parse() {
 /* ── verbatim: the rotating placeholder ──────────────────────────────────────── */
 const PH = ['Somewhere quiet for two', 'Ramen, walking distance', 'Rooftop with a view',
   'Vegan, open now', 'Table for six tonight', 'Still serving after 11', 'Good coffee, plug sockets', 'Outside, in the sun'];
+const PH_COOK = ['Something with chicken thighs', 'Quick and vegetarian', 'One pot, feeds four',
+  'Bake for the weekend', 'Whatever is in the pantry', 'Noodles in 20 minutes'];
 let phi = 0;
 const phEl = $('q') as HTMLInputElement;
 setInterval(() => {
   if (document.activeElement === phEl || phEl.value) return;
-  phi = (phi + 1) % PH.length;
+  const ph = tab === 'cook' ? PH_COOK : PH;
+  phi = (phi + 1) % ph.length;
   phEl.style.transition = 'opacity .3s'; phEl.style.opacity = '.35';
-  setTimeout(() => { phEl.placeholder = PH[phi]; phEl.style.opacity = '1'; }, 300);
+  setTimeout(() => { phEl.placeholder = ph[phi]; phEl.style.opacity = '1'; }, 300);
 }, 3800);
 
 $('go').onclick = parse;
