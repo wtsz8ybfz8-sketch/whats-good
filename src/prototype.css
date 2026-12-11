@@ -343,6 +343,8 @@ body[data-tab="cook"] #list > .empty{grid-column:1/-1}
   background:var(--surf);color:var(--ink);font:400 17px/1 var(--serif);padding:8px 12px;border-radius:var(--r3);
   box-shadow:var(--shadow-hi);opacity:0;pointer-events:none;transition:opacity .15s}
 .pin.lead b,.pin.lead::after{background:var(--accent);color:var(--on-accent)}
+:root[data-theme="dark"] .pin b{background:var(--ink);color:var(--bg)}
+:root[data-theme="dark"] .pin::after{background:var(--ink)}
 .pin.lead{z-index:2}
 .pin.on{z-index:3}
 .pin.on b{background:var(--accent);color:var(--on-accent);transform:scale(1.15)}
