@@ -490,8 +490,26 @@ interface Recipe {
   title: string; image: string; source: string; publisher: string;
   cuisine?: string; category?: string; timeLabel?: string;
   ingredients: string[]; steps: string[]; tags: string[]; video?: string;
+  serves?: string; rating?: number; ratings?: number; o?: string[];
 }
 let recipes: Recipe[] = [];
+/* The weekly-built corpus (scripts/build_recipes.py): a few hundred recipes from publishers
+   across several continents, each already sorted into the Stay in occasions. */
+let corpus: Promise<Recipe[]> | null = null;
+const loadCorpus = () => (corpus ??= fetch('/data/recipes.json')
+  .then((r) => (r.ok ? r.json() : { recipes: [] }))
+  .then((d: { recipes?: Recipe[] }) => d.recipes || [])
+  .catch(() => []));
+/** One from each publisher in turn, so no single blog fills the screen. */
+function spread(list: Recipe[], n: number): Recipe[] {
+  const by = new Map<string, Recipe[]>();
+  list.forEach((r) => { const k = r.publisher || ''; by.set(k, [...(by.get(k) || []), r]); });
+  const day = Math.floor(Date.now() / 864e5);
+  const queues = [...by.values()].map((q) => q.slice(day % q.length).concat(q.slice(0, day % q.length)));
+  const out: Recipe[] = [];
+  while (out.length < n && queues.some((q) => q.length)) queues.forEach((q) => { if (q.length && out.length < n) out.push(q.shift()!); });
+  return out;
+}
 let loadSeq = 0;
 
 /* ── any city, not the four that shipped ──────────────────────────────────────
@@ -1223,7 +1241,7 @@ async function render() {
        to the empty string, so this line has never once carried a distance. */
     const km = kmOf.get(v.id);
     const meta = [stars, km === undefined ? null : formatDistance(km, distanceLocale()),
-      typeof v.priceTier === 'number' ? PR[v.priceTier - 1] : null]
+      v.spend ? v.spend + ' a dish' : typeof v.priceTier === 'number' ? PR[v.priceTier - 1] : null]
       .filter(Boolean).join(' · ');
     /* Type AND neighbourhood, not one or the other. "Italian" alone does not tell you
        whether it is worth the trip; "Italian · Sea Point" does, and both were already
@@ -1284,19 +1302,64 @@ async function render() {
     hiPin(i);
     card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
   });
+  lazyOwnPhotos(venues);
   const shots = venues.map((v) => v.photoUrl).filter((u): u is string => !!u);
   dressTiles(shots);
   savePhotos(city + '|' + tab, shots);
+}
+
+/* Cities we have not built ahead come from OpenStreetMap with no photos. A card whose venue
+   has its own website asks /api/og for that site's share photo once the card is near the
+   screen; the list never waits on it, and initials stay if nothing usable comes back. */
+const ogSeen = new Map<string, string | null>();
+function lazyOwnPhotos(venues: Venue[]) {
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      const card = e.target as HTMLElement;
+      const v = venues[Number(card.dataset.i)];
+      const ph = card.querySelector<HTMLElement>('.ph[data-mono]');
+      if (!v || !ph) return;
+      const site = v.externalLink;
+      const apply = (u: string | null | undefined) => {
+        if (!u) return;
+        const img = new Image();
+        img.onload = () => {
+          if (img.naturalWidth < 300 || img.naturalHeight < 200) return; // a logo, not a photo
+          ph.classList.add('has-photo');
+          ph.style.backgroundImage = "url('" + u.replace(/'/g, '%27') + "')";
+          ph.removeAttribute('data-mono');
+          v.photoUrl = u;
+        };
+        img.src = u;
+      };
+      if (ogSeen.has(site)) { apply(ogSeen.get(site)); return; }
+      fetch('/api/og?u=' + encodeURIComponent(site))
+        .then((r) => (r.ok ? r.json() : {}))
+        .then((d: { photo?: string }) => { ogSeen.set(site, d.photo || null); apply(d.photo); })
+        .catch(() => ogSeen.set(site, null));
+    });
+  }, { rootMargin: '300px 0px' });
+  venues.forEach((v, i) => {
+    if (v.photoUrl || !v.hasOwnWebsite || !v.id.startsWith('osm-')) return;
+    const card = document.querySelector<HTMLElement>('#list .card[data-i="' + i + '"]');
+    if (card) io.observe(card);
+  });
 }
 
 async function renderRecipes() {
   const seq = ++loadSeq;
   $('list').innerHTML = '<p class="empty">Looking…</p>';
   let list: Recipe[] = [];
-  try {
-    const res = await fetch('/api/recipes?occasion=' + encodeURIComponent(picked!));
-    list = res.ok ? ((await res.json()).recipes || []) : [];
-  } catch { list = []; }
+  list = spread((await loadCorpus()).filter((r) => r.o?.includes(picked!)), 36);
+  if (!list.length) {
+    try {
+      const res = await fetch('/api/recipes?occasion=' + encodeURIComponent(picked!));
+      list = res.ok ? ((await res.json()).recipes || []) : [];
+    } catch { list = []; }
+  }
   if (seq !== loadSeq) return;
   if (!list.length) {
     $('list').innerHTML = '<p class="empty">No recipes came back for that. Try another kind of effort.</p>';
@@ -1315,7 +1378,8 @@ async function renderRecipes() {
        open. Cook was the only tab with no second screen. */
     b.addEventListener('click', () => recipe(i));
     b.innerHTML = '<div ' + phAttrs(m.image, m.title) + '></div><div class="bd2"><h3>' + esc(m.title) + '</h3>'
-      + '<p>' + esc([m.publisher, m.cuisine || m.category, m.timeLabel].filter(Boolean).join(' · ')) + '</p>'
+      + '<p>' + esc([m.publisher, m.cuisine || m.category, m.timeLabel,
+        m.rating && m.ratings ? m.rating + '★ (' + m.ratings.toLocaleString() + ')' : ''].filter(Boolean).join(' · ')) + '</p>'
       + '<div class="meta"><button class="savebtn" aria-pressed="' + isSaved('recipes', m.title) + '">Save</button></div></div>';
     b.querySelector('.savebtn')!.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1335,7 +1399,8 @@ async function renderRecipes() {
 function recipe(idx: number) {
   const m = recipes[idx];
   if (!m) return;
-  const sub = [m.publisher, m.cuisine || m.category, m.timeLabel].filter(Boolean).join(' · ');
+  const sub = [m.publisher, m.cuisine || m.category, m.timeLabel, m.serves ? 'Serves ' + m.serves.replace(/^serves\s*/i, '') : '',
+    m.rating && m.ratings ? m.rating + '★ from ' + m.ratings.toLocaleString() + ' ratings' : ''].filter(Boolean).join(' · ');
 
   $('detail').innerHTML =
     '<button class="back" id="bk">← Back to ' + esc(label(picked || 'local')) + '</button>'
@@ -1408,14 +1473,15 @@ function venue(idx: number, hop = false) {
       : v.closesAt ? [v.closingSoon ? 'Closing soon' : 'Closes', v.closesAt, 'open now']
         : !v.openNow && v.opensNext ? ['Opens', v.opensNext, 'closed now']
           : ['Today', v.openNow ? (v.closingSoon ? 'Closing soon' : 'Open') : 'Closed', v.hoursToday || ''],
-    typeof v.priceTier === 'number' ? ['Spend', PR[v.priceTier - 1], 'per head'] : null,
+    v.spend ? ['Most dishes', v.spend, 'from their menu']
+      : typeof v.priceTier === 'number' ? ['Spend', PR[v.priceTier - 1], 'per head'] : null,
     kmHere !== undefined ? ['Distance', formatDistance(kmHere, distanceLocale()), ''] : null,
     typeof v.rating === 'number'
       ? ['Rating', formatQuantity(v.rating, 1),
         v.userRatingCount ? formatQuantity(v.userRatingCount, 0) + ' ratings' : '']
       : null,
   ].filter(Boolean) as [string, string, string][];
-  const unpublished = v.openNow === undefined && typeof v.priceTier !== 'number';
+  const unpublished = v.openNow === undefined && typeof v.priceTier !== 'number' && !v.spend;
 
   $('detail').innerHTML =
     '<button class="back" id="bk">← Back to ' + esc(label(picked || 'local')) + '</button>'
@@ -1425,6 +1491,7 @@ function venue(idx: number, hop = false) {
     + (v.photoUrl
       ? '<div ' + phAttrs(v.photoUrl, v.name, 'dhero') + '><div class="in"><h2>' + esc(v.name) + '</h2>'
         + '<p class="sub">' + esc([v.cuisine, v.address].filter(Boolean).join(' · ')) + '</p></div></div>'
+        + (v.photoNote ? '<p class="phnote">' + esc(v.photoNote) + '</p>' : '')
       /* A div, not a <header>: the app's own header rule is a space-between flex row and
          flung the address off to the right of the name. */
       : '<div class="dhead"><h2>' + esc(v.name) + '</h2>'
@@ -1876,7 +1943,7 @@ function fillRich(v: Venue, rich: Rich, host: HTMLElement) {
      menu gave at least four real prices, and only when no spend figure is there already. */
   const rands = rich.dishes.map((d) => Number((d.price || '').replace(/[^\d]/g, ''))).filter((n) => n >= 40).sort((a, b) => a - b);
   const util = host.querySelector<HTMLElement>('dl.util');
-  if (util && rands.length >= 4 && typeof v.priceTier !== 'number') {
+  if (util && rands.length >= 4 && typeof v.priceTier !== 'number' && !v.spend) {
     const q = (f: number) => rands[Math.min(rands.length - 1, Math.floor(f * (rands.length - 1) + 0.5))];
     const lo = q(0.25), hi = q(0.75);
     const cell = document.createElement('div');

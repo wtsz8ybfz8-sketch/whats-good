@@ -11,6 +11,10 @@ interface CityVenue {
   id: string; name: string; category: string; confidence?: number;
   website?: string; phone?: string; address?: string; lat: number; lon: number;
   photo?: string; social?: string;
+  /* Where the card photo came from when it is not the venue's share image: `g` the first real
+     photograph in its own site's gallery, `b` the brand's home page (chains), with `ps` the
+     brand's site. `spend` is the middle half of the dish prices their own menu lists. */
+  pf?: 'g' | 'b'; ps?: string; spend?: string;
   /* From the venue's own site (weekly build): its description, schema.org hours in OSM
      grammar, price range, menu and booking links. */
   about?: string; hours?: string; price?: string; menu?: string; bookings?: boolean;
@@ -25,6 +29,13 @@ const FILES: Record<string, string> = {
   pretoria: 'pretoria', tshwane: 'pretoria',
   gqeberha: 'gqeberha', 'port elizabeth': 'gqeberha',
   stellenbosch: 'stellenbosch',
+  london: 'london',
+  'new york': 'new-york', 'new york city': 'new-york', nyc: 'new-york', manhattan: 'new-york', brooklyn: 'new-york',
+  lisbon: 'lisbon', lisboa: 'lisbon',
+  nairobi: 'nairobi',
+  melbourne: 'melbourne',
+  'mexico city': 'mexico-city', 'ciudad de méxico': 'mexico-city', 'ciudad de mexico': 'mexico-city', cdmx: 'mexico-city',
+  tokyo: 'tokyo', '東京': 'tokyo',
 };
 const BOXES: [string, number, number, number, number][] = [
   ['cape-town', 18.30, -34.15, 18.75, -33.75],
@@ -33,6 +44,13 @@ const BOXES: [string, number, number, number, number][] = [
   ['pretoria', 28.05, -25.90, 28.40, -25.65],
   ['gqeberha', 25.45, -34.06, 25.70, -33.85],
   ['stellenbosch', 18.80, -33.99, 18.92, -33.89],
+  ['london', -0.25, 51.45, 0.05, 51.56],
+  ['new-york', -74.03, 40.68, -73.90, 40.82],
+  ['lisbon', -9.23, 38.69, -9.09, 38.80],
+  ['nairobi', 36.70, -1.33, 36.90, -1.21],
+  ['melbourne', 144.90, -37.86, 145.03, -37.77],
+  ['mexico-city', -99.22, 19.37, -99.12, 19.45],
+  ['tokyo', 139.68, 35.64, 139.79, 35.72],
 ];
 const cache: Record<string, Promise<CityVenue[]>> = {};
 
@@ -261,7 +279,9 @@ export async function fetchCityVenues(
   const pool = all
     .filter((v) => FOODISH.test(v.category) && !NOT_FOODISH.test(v.category))
     .filter((v) => (kind === 'bar') === isBar(v.category))
-    .map((v) => (v.photo && (uses.get(v.photo) || 0) > 1 ? { ...v, photo: undefined } : v));
+    /* A brand photo (`pf: 'b'`) is shared on purpose and labelled as the brand's; the list
+       already shows one branch per brand, so it can never repeat down the screen. */
+    .map((v) => (v.photo && v.pf !== 'b' && (uses.get(v.photo) || 0) > 1 ? { ...v, photo: undefined } : v));
   /* The tile's category is matched against the venue's real Overture category; typed words
      and area names against category, name and address. Before this, "Quick lunch" matched
      only a venue NAMED Lunchworks and the screen showed one card. */
@@ -312,6 +332,8 @@ export async function fetchCityVenues(
     longitude: v.lon,
     phone: v.phone || '',
     photoUrl: v.photo ? sized(v.photo, 720) : undefined,
+    photoNote: v.photo && v.pf === 'b' && v.ps ? `Photo from ${v.ps}, the brand's own site` : undefined,
+    spend: v.spend,
     priceTier: /^[R$€£]{1,4}$/.test(v.price || '') ? (v.price!.length as 1 | 2 | 3 | 4) : undefined,
     about: ownWords(v),
     aboutSource: ownWords(v) && v.website ? hostOf(v.website) : undefined,

@@ -60,6 +60,10 @@ export interface Venue {
   longitude?: number;
   phone: string;
   photoUrl?: string; // Optional override for dynamic sources (e.g. Google Places)
+  /** Said under the photo when it is not this venue's own (a chain's brand photo). */
+  photoNote?: string;
+  /** The middle half of the dish prices on their own menu, e.g. "R65–130". */
+  spend?: string;
   /**
    * Additional Places photos, hero excluded, for the venue page's gallery strip
    * (prototype `.gal`). Empty or absent whenever Google published fewer than two

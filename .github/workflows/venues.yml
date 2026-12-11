@@ -1,6 +1,15 @@
 name: Build venue data
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'Cities to build, comma separated (blank for all)'
+        required: false
+        default: ''
+      finish:
+        description: 'Only redo card photos and price ranges on files already built'
+        type: boolean
+        default: false
   schedule:
     - cron: '17 3 * * 1'
   push:
@@ -9,21 +18,53 @@ on:
 permissions:
   contents: write
 jobs:
-  build:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    outputs:
+      cities: ${{ steps.list.outputs.cities }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          python3 -c "
+          import json, os, sys
+          sys.path.insert(0, 'scripts')
+          import build_venues as b
+          only = [c.strip() for c in os.environ.get('ONLY', '').split(',') if c.strip()]
+          print('cities=' + json.dumps([c for c in b.CITIES if not only or c in only]))
+          " >> "$GITHUB_OUTPUT"
+  # One job per city, so a city on the other side of the world never waits on, or times out,
+  # the rest. Each commits only its own two files.
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        city: ${{ fromJSON(needs.plan.outputs.cities) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install duckdb==1.1.3
-      - run: python scripts/build_venues.py
+      - env:
+          ONLY: ${{ matrix.city }}
+        run: python scripts/build_venues.py ${{ inputs.finish && '--finish' || '' }}
       - name: Commit data
         run: |
           git config user.name "venue-data-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add public/data
+          git add public/data/${{ matrix.city }}.json public/data/${{ matrix.city }}-pages.json
           git diff --cached --quiet && exit 0
-          git commit -m "Refresh venue data (Overture Places + venues' own share images)"
+          git commit -m "Refresh ${{ matrix.city }} venue data (Overture Places + venues' own photos)"
           # Back to the branch it ran on: a run on a preview branch must never write to main.
-          git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"
+          # Other cities push at the same time, so retry the rebase a few times.
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep $((i * 7))
+          done
+          exit 1

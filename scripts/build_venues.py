@@ -6,8 +6,7 @@ Runs in GitHub Actions (open internet). No key, no account, no bill:
   twitter:image) — the picture it chose to represent itself in link previews. Logos and
   favicons are refused. Hotlinked, never re-hosted; a venue that asks is removed.
 """
-import concurrent.futures as cf, html, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, urllib.robotparser
-import duckdb
+import concurrent.futures as cf, html, json, os, re, struct, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, urllib.robotparser
 
 CITIES = {  # name: (xmin, ymin, xmax, ymax)
     "cape-town": (18.30, -34.15, 18.75, -33.75),
@@ -16,6 +15,14 @@ CITIES = {  # name: (xmin, ymin, xmax, ymax)
     "pretoria": (28.05, -25.90, 28.40, -25.65),
     "gqeberha": (25.45, -34.06, 25.70, -33.85),
     "stellenbosch": (18.80, -33.99, 18.92, -33.89),
+    # Beyond South Africa: the same free pipeline, one city per continent to start.
+    "london": (-0.25, 51.45, 0.05, 51.56),
+    "new-york": (-74.03, 40.68, -73.90, 40.82),
+    "lisbon": (-9.23, 38.69, -9.09, 38.80),
+    "nairobi": (36.70, -1.33, 36.90, -1.21),
+    "melbourne": (144.90, -37.86, 145.03, -37.77),
+    "mexico-city": (-99.22, 19.37, -99.12, 19.45),
+    "tokyo": (139.68, 35.64, 139.79, 35.72),
 }
 FOOD = ["restaurant", "cafe", "coffee", "bar", "pub", "bakery", "bistro", "brewery",
         "winery", "pizza", "sushi", "steakhouse", "diner", "gastropub", "tapas", "deli",
@@ -215,9 +222,17 @@ IMG_BAD = re.compile(r"logo|favicon|icon|sprite|placeholder|avatar|badge|flag|pa
                      r"gravatar|cookie|signature|badge|stamp|voucher|promo|campaign|competition|_mobile|-mobile|\.svg|\.gif|data:", re.I)
 IMG_OK = re.compile(r"\.(jpe?g|png|webp|avif)(\?|$)|wixstatic\.com/media|squarespace-cdn|ctfassets|cloudinary|imgix", re.I)
 SUBPAGE = re.compile(r"gallery|photos?|menus?|food|eat|dishes|kitchen|breakfast|lunch|dinner", re.I)
-PRICE = re.compile(r"\bR\s?(\d{2,4})(?:[.,]\d{2})?\b")
+# A price in the venue's own currency: R, $, £, €, ¥, KSh, MX$ before the number, or € after it
+# (Lisbon writes "12,50 €"). Group 1 is the symbol, group 2 the whole units.
+PRICE = re.compile(r"(?<![\w$])(R|£|€|¥|KSh|Ksh|MX\$|A\$|\$)\s?(\d{1,5})(?:[.,]\d{2})?(?!\d)|(?<![\w.,])(\d{1,4})(?:[.,]\d{2})?\s?(€)")
+
+
+def _price(m) -> tuple[str, int]:
+    """(symbol, whole units) from a PRICE match, whichever side the symbol was on."""
+    return (m.group(1), int(m.group(2))) if m.group(1) else (m.group(4), int(m.group(3)))
 NOT_DISH = re.compile(r"deliver|order|book|call|whatsapp|total|vat|service charge|minimum|corkage|voucher|gift|"
-                      r"terms|cookie|copyright|©|special|per person|subscribe|newsletter|opening|hours|monday|sunday", re.I)
+                      r"terms|cookie|copyright|©|special|per person|subscribe|newsletter|opening|hours|monday|sunday|"
+                      r"fee|serves \d|per guest|gratuity|per hour|event|venue hire|deposit", re.I)
 
 
 def _attr(tag: str, name: str):
@@ -290,7 +305,7 @@ def _dish_name(s: str):
 
 
 def page_dishes(page: str) -> list[dict]:
-    """Dish names with their price, from a menu page. Only R-priced lines count, and a page
+    """Dish names with their price, from a menu page. Only priced lines count, and a page
     needs at least three before any are kept: fewer is more likely a coincidence than a menu."""
     found = []
     # schema.org Menu first, when the site publishes it
@@ -299,7 +314,9 @@ def page_dishes(page: str) -> list[dict]:
             if isinstance(item, dict) and isinstance(item.get("name"), str):
                 off = item.get("offers") or {}
                 pr = off.get("price") if isinstance(off, dict) else None
-                found.append({"n": item["name"].strip()[:60], **({"p": f"R{pr}"} if pr else {})})
+                cur = {"ZAR": "R", "USD": "$", "GBP": "£", "EUR": "€", "JPY": "¥", "KES": "KSh", "MXN": "MX$", "AUD": "A$"}.get(
+                    str(off.get("priceCurrency") or "").upper(), "") if isinstance(off, dict) else ""
+                found.append({"n": item["name"].strip()[:60], **({"p": f"{cur}{pr}"} if pr and cur else {})})
     if len(found) < 3:
         found = []
         lines = page_lines(page)
@@ -320,7 +337,9 @@ def page_dishes(page: str) -> list[dict]:
                         if name:
                             break
             if name:
-                found.append({"n": name, "p": "R" + m.group(1)})
+                sym, n = _price(m)
+                if n >= 2:
+                    found.append({"n": name, "p": f"{sym}{n}"})
     seen, out = set(), []
     for f in found:
         k = f["n"].lower()
@@ -465,6 +484,7 @@ def match_osm(venues: list[dict], osm: list[dict]) -> int:
 
 
 def build(release: str, slug: str, box) -> None:
+    import duckdb  # only the full build needs it; `--finish` runs without
     con = duckdb.connect()
     con.execute("INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2';")
     src = f"read_parquet('s3://overturemaps-us-west-2/release/{release}/theme=places/type=place/*', hive_partitioning=1)"
@@ -526,8 +546,174 @@ def build(release: str, slug: str, box) -> None:
     print(slug, len(venues), "venues,", sum(1 for v in venues if "photo" in v), "with photos")
 
 
+# ── A photo for every card that can honestly have one ─────────────────────────────────────
+# The list card used only the share image, so a venue whose site showed us eight photographs
+# still drew a grey initials tile. Here, after the build, a card with no share image takes
+# the first gallery photo that is really a photograph: a sensible size and shape, read from
+# the image file's own first bytes, and not a divider, pattern or placeholder by name.
+# A chain whose branch pages are store locators gets one photo from the brand's own home
+# page, marked as the brand's, so the app can say so.
+THUMB_BAD = re.compile(r"dummy|delim|divider|separator|pattern|texture|(^|[-_/])bg([-_.]|$)|background|shape|"
+                       r"(^|[-_/])line|dots|wave|overlay|frame|border|corner|ornament|graphic|text|map|menu|"
+                       r"screenshot|qr|coupon|poster|flyer|price|special|logo|icon|white|black|transparent|"
+                       r"(^|[-_/])(\d{1,2}|img|image)\.(jpe?g|png|webp)$", re.I)
+_dims_cache: dict = {}
+
+
+def img_dims(url: str):
+    """(width, height) from the first bytes of a JPEG, PNG, WebP or AVIF file, else None."""
+    if url in _dims_cache:
+        return _dims_cache[url]
+    out = None
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": BOT_UA, "Range": "bytes=0-131071"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            d = r.read(131072)
+        if d[:8] == b"\x89PNG\r\n\x1a\n":
+            out = struct.unpack(">II", d[16:24])
+        elif d[:2] == b"\xff\xd8":
+            i = 2
+            while i + 9 < len(d):
+                if d[i] != 0xFF:
+                    i += 1
+                    continue
+                mk = d[i + 1]
+                if mk in (0xD8, 0x01) or 0xD0 <= mk <= 0xD7:
+                    i += 2
+                    continue
+                ln = struct.unpack(">H", d[i + 2:i + 4])[0]
+                if 0xC0 <= mk <= 0xCF and mk not in (0xC4, 0xC8, 0xCC):
+                    h, w = struct.unpack(">HH", d[i + 5:i + 9])
+                    out = (w, h)
+                    break
+                i += 2 + ln
+        elif d[:4] == b"RIFF" and d[8:12] == b"WEBP":
+            kind = d[12:16]
+            if kind == b"VP8 ":
+                w, h = struct.unpack("<HH", d[26:30])
+                out = (w & 0x3FFF, h & 0x3FFF)
+            elif kind == b"VP8L":
+                b = int.from_bytes(d[21:25], "little")
+                out = ((b & 0x3FFF) + 1, ((b >> 14) & 0x3FFF) + 1)
+            elif kind == b"VP8X":
+                out = (int.from_bytes(d[24:27], "little") + 1, int.from_bytes(d[27:30], "little") + 1)
+        else:
+            j = d.find(b"ispe")
+            if j > 0:
+                out = struct.unpack(">II", d[j + 8:j + 16])
+    except Exception:
+        out = None
+    _dims_cache[url] = out
+    return out
+
+
+def is_photo(url: str, min_w: int = 480) -> bool:
+    name = urllib.parse.urlsplit(url).path.rsplit("/", 1)[-1]
+    if THUMB_BAD.search(name) or IMG_BAD.search(url):
+        return False
+    wh = img_dims(url)
+    if not wh or not wh[0] or not wh[1]:
+        return False
+    w, h = wh
+    if re.search(r"\.png(\?|$)", url, re.I) and w < 900:
+        return False  # small PNGs are nearly always graphics
+    return w >= min_w and h >= 300 and 0.6 <= w / h <= 2.3
+
+
+def brand_root(host: str) -> str:
+    host = re.sub(r"^www\.", "", host.lower())
+    parts = host.split(".")
+    if len(parts) > 2 and re.match(r"(locations?|stores?|store|find|order|branches|restaurants|ourcafes)$", parts[0]):
+        host = ".".join(parts[1:])
+    return host
+
+
+def finish_city(slug: str) -> None:
+    path, ppath = f"public/data/{slug}.json", f"public/data/{slug}-pages.json"
+    data = json.load(open(path))
+    pages = json.load(open(ppath)) if os.path.exists(ppath) else {}
+    venues = data["venues"]
+    # 1) a gallery photo for cards with no share image
+    need = [v for v in venues if not v.get("photo") and pages.get(v["id"], {}).get("g")]
+
+    def first_photo(v):
+        for u in pages[v["id"]]["g"][:6]:
+            if is_photo(u):
+                return u
+        return None
+
+    with cf.ThreadPoolExecutor(24) as ex:
+        for v, u in zip(need, ex.map(first_photo, need)):
+            if u:
+                v["photo"], v["pf"] = u, "g"
+    # 2) one brand photo per chain, from the brand's own home page
+    by_brand: dict = {}
+    for v in venues:
+        if not v.get("photo") and v.get("website"):
+            by_brand.setdefault(brand_root(urllib.parse.urlsplit(v["website"]).netloc), []).append(v)
+    chains = {b: vs for b, vs in by_brand.items() if len(vs) >= 3 and "." in b and not re.search(r"linktr|facebook|instagram|dining-out|google|wixsite|business\.site", b)}
+
+    def brand_photo(b):
+        got = fetch_page(f"https://www.{b}/") or fetch_page(f"https://{b}/")
+        if not got:
+            return None
+        page, final = got
+        for prop in ("og:image", "twitter:image"):
+            m = (re.search(r'<meta[^>]+(?:property|name)=["\']%s["\'][^>]*content=["\']([^"\']+)' % prop, page, re.I)
+                 or re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\']%s["\']' % prop, page, re.I))
+            if m:
+                u = urllib.parse.urljoin(final, html.unescape(m.group(1).strip())).replace("http://", "https://", 1)
+                if u.startswith("https") and is_photo(u, 600):
+                    return u
+        for u in page_images(page, final)[:8]:
+            if is_photo(u, 600):
+                return u
+        return None
+
+    with cf.ThreadPoolExecutor(12) as ex:
+        for b, u in zip(chains, ex.map(brand_photo, chains)):
+            if u:
+                for v in chains[b]:
+                    v["photo"], v["pf"], v["ps"] = u, "b", b
+    # 3) what most dishes cost, for the card, from the dishes their own menu lists
+    for v in venues:
+        ds = pages.get(v["id"], {}).get("d") or []
+        prices = []
+        for d in ds:
+            m = re.match(r"(\D+)(\d+)$", d.get("p", ""))
+            if m:
+                prices.append((m.group(1), int(m.group(2))))
+        syms = {p[0] for p in prices}
+        if len(prices) >= 4 and len(syms) == 1:
+            ns = sorted(p[1] for p in prices)
+            med = ns[len(ns) // 2]
+            ns = [n for n in ns if med / 3 <= n <= med * 3]
+            if len(ns) >= 4:
+                q = lambda f: ns[min(len(ns) - 1, int(f * (len(ns) - 1) + 0.5))]
+                lo, hi, sym = q(0.25), q(0.75), syms.pop()
+                v["spend"] = f"{sym}{lo}" if lo == hi else f"{sym}{lo}–{hi}"
+    with open(path, "w") as fh:
+        json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
+    n = len(venues)
+    ph = sum(1 for v in venues if v.get("photo"))
+    print(f"{slug}: {n} venues, {ph} with a card photo ({round(100 * ph / max(n, 1))}%): "
+          f"{sum(1 for v in venues if v.get('pf') == 'g')} from galleries, "
+          f"{sum(1 for v in venues if v.get('pf') == 'b')} brand photos across {len({v.get('ps') for v in venues if v.get('pf') == 'b'})} chains, "
+          f"{sum(1 for v in venues if v.get('website'))} with a website, {sum(1 for v in venues if v.get('spend'))} with a menu price range")
+
+
 if __name__ == "__main__":
+    # ONLY=london,tokyo builds just those cities; --finish reworks the photos and price ranges
+    # of files already built, without reading Overture or the venues' pages again.
+    only = [c for c in os.environ.get("ONLY", "").split(",") if c]
+    todo = {k: v for k, v in CITIES.items() if not only or k in only}
+    if "--finish" in sys.argv:
+        for slug in todo:
+            if os.path.exists(f"public/data/{slug}.json"):
+                finish_city(slug)
+        sys.exit(0)
     rel = latest_release()
     print("release", rel)
-    for slug, box in CITIES.items():
+    for slug, box in todo.items():
         build(rel, slug, box)
+        finish_city(slug)

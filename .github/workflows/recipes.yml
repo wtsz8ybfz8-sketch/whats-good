@@ -1,0 +1,26 @@
+name: Build recipes
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python scripts/build_recipes.py
+      - name: Commit data
+        run: |
+          git config user.name "venue-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/data/recipes.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh recipes (publishers' own schema.org Recipe markup)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep $((i * 7))
+          done
+          exit 1
