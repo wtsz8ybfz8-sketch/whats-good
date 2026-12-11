@@ -209,7 +209,7 @@ def page_facts(url: str) -> dict:
 IMG_BAD = re.compile(r"logo|favicon|icon|sprite|placeholder|avatar|badge|flag|payment|visa|mastercard|paypal|"
                      r"award|tripadvisor|certificate|qr[-_]|arrow|button|spinner|loader|pixel|spacer|blank|"
                      r"whatsapp|facebook|instagram|twitter|tiktok|youtube|linkedin|google|maps?[-_./]|emoji|"
-                     r"gravatar|cookie|signature|badge|stamp|voucher|\.svg|\.gif|data:", re.I)
+                     r"gravatar|cookie|signature|badge|stamp|voucher|promo|campaign|competition|_mobile|-mobile|\.svg|\.gif|data:", re.I)
 IMG_OK = re.compile(r"\.(jpe?g|png|webp|avif)(\?|$)|wixstatic\.com/media|squarespace-cdn|ctfassets|cloudinary|imgix", re.I)
 SUBPAGE = re.compile(r"gallery|photos?|menus?|food|eat|dishes|kitchen|breakfast|lunch|dinner", re.I)
 PRICE = re.compile(r"\bR\s?(\d{2,4})(?:[.,]\d{2})?\b")
@@ -275,6 +275,9 @@ def _dish_name(s: str):
     if not (3 <= len(s) <= 60) or not re.match(r"[A-Za-zÀ-ÿ]", s) or NOT_DISH.search(s):
         return None
     if len(s.split()) > 9 or sum(c.isdigit() for c in s) > 3:
+        return None
+    # A question or a slogan is a promotion, and "Add avocado" is an extra, not a dish.
+    if "?" in s or re.match(r"(?i)add\b|extra\b|\+", s) or re.search(r"(?i)\(\s*add|:.{25,}", s):
         return None
     return s
 
