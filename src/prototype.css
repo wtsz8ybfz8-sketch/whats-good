@@ -846,3 +846,9 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
 .chips{gap:4px 18px!important}
 /* The refine sliders sit inside the card now; drop the mobile top divider. */
 @media(max-width:600px){.stage .refine{border-top:0!important;padding-top:4px!important;margin-top:18px!important}}
+/* "More occasions" as an editorial text link, not a stadium pill. */
+.moretog{border:0!important;background:transparent!important;border-radius:0!important;
+  margin:14px 0 0!important;padding:0!important;color:var(--ink3)!important;font-family:var(--serif)!important;
+  font-size:16px!important;font-style:italic!important;border-bottom:1px solid var(--line2)!important;
+  padding-bottom:1px!important}
+.moretog:hover{background:transparent!important;color:var(--accent)!important;border-bottom-color:var(--accent)!important}
