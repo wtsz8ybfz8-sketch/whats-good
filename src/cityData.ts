@@ -12,9 +12,9 @@ interface CityVenue {
   website?: string; phone?: string; address?: string; lat: number; lon: number;
   photo?: string; social?: string;
   /* Where the card photo came from when it is not the venue's share image: `g` the first real
-     photograph in its own site's gallery, `b` the brand's home page (chains), with `ps` the
+     photograph in its own site's gallery, `s` a chain's own photo shared by its branches, with `ps` the
      brand's site. `spend` is the middle half of the dish prices their own menu lists. */
-  pf?: 'g' | 'b'; ps?: string; spend?: string;
+  pf?: 'g' | 's'; ps?: string; spend?: string;
   /* From the venue's own site (weekly build): its description, schema.org hours in OSM
      grammar, price range, menu and booking links. */
   about?: string; hours?: string; price?: string; menu?: string; bookings?: boolean;
@@ -279,9 +279,9 @@ export async function fetchCityVenues(
   const pool = all
     .filter((v) => FOODISH.test(v.category) && !NOT_FOODISH.test(v.category))
     .filter((v) => (kind === 'bar') === isBar(v.category))
-    /* A brand photo (`pf: 'b'`) is shared on purpose and labelled as the brand's; the list
+    /* A chain's own photo (`pf: 's'`) is shared on purpose and labelled as the brand's; the list
        already shows one branch per brand, so it can never repeat down the screen. */
-    .map((v) => (v.photo && v.pf !== 'b' && (uses.get(v.photo) || 0) > 1 ? { ...v, photo: undefined } : v));
+    .map((v) => (v.photo && v.pf !== 's' && (uses.get(v.photo) || 0) > 1 ? { ...v, photo: undefined } : v));
   /* The tile's category is matched against the venue's real Overture category; typed words
      and area names against category, name and address. Before this, "Quick lunch" matched
      only a venue NAMED Lunchworks and the screen showed one card. */
@@ -332,7 +332,7 @@ export async function fetchCityVenues(
     longitude: v.lon,
     phone: v.phone || '',
     photoUrl: v.photo ? sized(v.photo, 720) : undefined,
-    photoNote: v.photo && v.pf === 'b' && v.ps ? `Photo from ${v.ps}, the brand's own site` : undefined,
+    photoNote: v.photo && v.pf === 's' && v.ps ? `Photo from ${v.ps}, the brand's own site` : undefined,
     spend: v.spend,
     priceTier: /^[R$€£]{1,4}$/.test(v.price || '') ? (v.price!.length as 1 | 2 | 3 | 4) : undefined,
     about: ownWords(v),

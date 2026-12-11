@@ -633,10 +633,12 @@ def finish_city(slug: str) -> None:
     data = json.load(open(path))
     pages = json.load(open(ppath)) if os.path.exists(ppath) else {}
     venues = data["venues"]
-    for v in venues:  # an earlier run's brand marks are worked out again below
+    for v in venues:
+        # `b` marked a photo from a brand's home page, a step that brought back adverts and was
+        # dropped; those photos go. `s` (a chain's own shared photo) is worked out again below.
         if v.get("pf") == "b":
-            if not v.get("ps") or "dineplan" in v.get("ps", "") or re.search(r"/(og|seo)[-/]|_og\.|customer-care|loyalty-app|hero-landing", v.get("photo", "")):
-                v.pop("photo", None)
+            v.pop("photo", None)
+        if v.get("pf") in ("b", "s"):
             v.pop("pf", None), v.pop("ps", None)
     # 1) a gallery photo for cards with no share image
     need = [v for v in venues if not v.get("photo") and pages.get(v["id"], {}).get("g")]
@@ -667,7 +669,7 @@ def finish_city(slug: str) -> None:
         if u and uses[u] > 1:
             name = urllib.parse.urlsplit(u).path.rsplit("/", 1)[-1]
             if re.search(r"\.(jpe?g|webp)$", name, re.I) and not BRAND_BAD.search(name) and v.get("website"):
-                v["pf"], v["ps"] = "b", brand_root(urllib.parse.urlsplit(v["website"]).netloc)
+                v["pf"], v["ps"] = "s", brand_root(urllib.parse.urlsplit(v["website"]).netloc)
     # 3) what most dishes cost, for the card, from the dishes their own menu lists
     for v in venues:
         ds = pages.get(v["id"], {}).get("d") or []
@@ -691,8 +693,8 @@ def finish_city(slug: str) -> None:
     ph = sum(1 for v in venues if v.get("photo"))
     print(f"{slug}: {n} venues, {ph} with a card photo ({round(100 * ph / max(n, 1))}%): "
           f"{sum(1 for v in venues if v.get('pf') == 'g')} from galleries, "
-          f"{sum(1 for v in venues if v.get('pf') == 'b')} brand photos across {len({v.get('ps') for v in venues if v.get('pf') == 'b'})} chains, "
-          f"{sum(1 for v in venues if v.get('photo') and (v.get('pf') == 'b' or uses.get(v['photo'], 0) == 1))} shown on a card, "
+          f"{sum(1 for v in venues if v.get('pf') == 's')} brand photos across {len({v.get('ps') for v in venues if v.get('pf') == 's'})} chains, "
+          f"{sum(1 for v in venues if v.get('photo') and (v.get('pf') == 's' or uses.get(v['photo'], 0) == 1))} shown on a card, "
           f"{sum(1 for v in venues if v.get('website'))} with a website, {sum(1 for v in venues if v.get('spend'))} with a menu price range")
 
 
