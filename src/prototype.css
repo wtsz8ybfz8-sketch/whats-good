@@ -805,8 +805,20 @@ h1 em{font-style:italic;font-weight:400;color:var(--accent)}
    scrolls off the screen edge. */
 .browse .stage > div:first-child{background:var(--surf)!important;border:1px solid var(--line)!important;
   border-radius:20px!important;padding:26px 24px!important;box-shadow:0 1px 2px rgba(0,0,0,.04)!important}
-@media(max-width:959px){.browse > .stage{display:grid!important}
-  .browse .stage > div:first-child{order:6;margin-top:16px}}
+/* Mobile: ONE card holds the label, moods and sliders, overlapping the hero photo
+   like the DINE reference. The earlier layer floated the moods on their own and left
+   the label stranded behind it — strip that and make the panel itself the card. */
+@media(max-width:600px){
+  .browse > .stage{display:grid!important}
+  .browse .stage > div:first-child{display:block!important;order:1;position:relative;z-index:3;
+    margin:-34px 0 0!important;padding:20px 18px 22px!important;border-radius:18px!important;
+    box-shadow:0 8px 26px rgba(0,0,0,.14)!important}
+  .stage .grid:not(#gridmore){background:transparent!important;margin:0!important;padding:0!important;
+    box-shadow:none!important;border-radius:0!important}
+  .stage .lbl b{font-size:23px!important}
+}
+@media(min-width:601px) and (max-width:959px){.browse > .stage{display:grid!important}
+  .browse .stage > div:first-child{margin-top:16px}}
 /* Label visible again, serif italic, like "Set the mood" in the design. */
 .stage .lbl{display:flex!important;margin:0 0 18px!important}
 .stage .lbl b{font-family:var(--serif)!important;font-style:italic!important;font-weight:400!important;
