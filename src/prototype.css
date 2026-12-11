@@ -86,8 +86,10 @@ h1,h2,h3{overflow-wrap:break-word;min-width:0}
 .top{background:var(--navy);color:var(--on-navy);border-bottom:1px solid var(--navy-line);z-index:40}
 @media(min-width:1100px){.top{position:sticky;top:0}}
 .top-in{display:flex;align-items:center;gap:28px;min-height:var(--topH)}
-.logo{background:none;border:0;padding:0;color:var(--on-navy);font:400 26px/1 var(--serif);letter-spacing:-.01em;white-space:nowrap}
-.logo em{font-style:italic;color:var(--navy-accent)}
+.logo{background:none;border:0;padding:0;color:var(--on-navy);display:flex;align-items:center;min-height:44px;flex-shrink:0}
+/* The wordmark is outlined Instrument Serif; the apostrophe is a pin, the one accent. */
+.logo-mark{display:block;height:22px;width:auto;overflow:visible}
+.logo-pin{fill:var(--navy-accent)}
 .tabs{display:flex;gap:28px;align-self:stretch}
 .tab{position:relative;background:none;border:0;padding:0 2px;color:var(--on-navy2);font:500 14px/1 var(--sans);
   white-space:nowrap;border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
@@ -117,7 +119,7 @@ h1,h2,h3{overflow-wrap:break-word;min-width:0}
   .tab[aria-selected="true"]{border-top-color:var(--navy-accent)}
   .wrap{padding-bottom:88px}
 }
-@media(max-width:520px){.logo{font-size:23px}.hctrl{width:100%}#city{flex:1;width:auto}.fld:first-of-type{flex:1}}
+@media(max-width:520px){.logo-mark{height:20px}.hctrl{width:100%}#city{flex:1;width:auto}.fld:first-of-type{flex:1}}
 
 /* ─── MASTHEAD ───────────────────────────────────────────────────────────────
    The navy carries on from the bar into the masthead, so the top of the site is one

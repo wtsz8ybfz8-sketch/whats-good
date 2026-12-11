@@ -6,30 +6,30 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#F4F2EF",
-  "background_color": "#F4F2EF",
+  "theme_color": "#0B1220",
+  "background_color": "#0B1220",
   "categories": ["food", "lifestyle"],
   "icons": [
     {
-      "src": "/assets/icon-192-v1.png",
+      "src": "/assets/icon-192-v2.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/icon-512-v1.png",
+      "src": "/assets/icon-512-v2.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/icon-maskable-512-v1.png",
+      "src": "/assets/icon-maskable-512-v2.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/assets/icon.svg",
+      "src": "/assets/icon-v2.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
