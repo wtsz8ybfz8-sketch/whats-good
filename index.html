@@ -218,7 +218,8 @@
             <div class="refine" id="refine">
               <div class="sliders">
                 <div class="sl"><label for="dist"><b>How far</b><span id="o-dist">2.0 km</span></label>
-                  <input type="range" id="dist" min="0" max="6" step="1" value="6"></div>
+                  <input type="range" id="dist" min="0" max="6" step="1" value="6">
+                  <button class="locbtn" id="locbtn" type="button" hidden>Use my location to set a distance</button></div>
                 <div class="sl"><label for="price"><b>Spend</b><span id="o-price">Mid</span></label>
                   <input type="range" id="price" min="0" max="3" step="1" value="1"></div>
               </div>
@@ -228,7 +229,8 @@
           </aside>
           <section class="res" aria-label="Results">
             <div class="rhead"><div><b id="rt">Nothing picked yet</b><span id="rc"></span></div>
-              <button class="maptog" id="maptog" type="button" aria-pressed="false">Show map</button></div>
+              <div class="rbtns"><button class="maptog reftog" id="reftog" type="button" aria-expanded="false" aria-controls="refine">Refine</button>
+              <button class="maptog" id="maptog" type="button" aria-pressed="false">Show map</button></div></div>
             <p class="srcnote" id="srcnote" style="display:none"></p>
             <div id="list"><p class="empty">Pick an occasion, or just type what you're after.</p></div>
           </section>

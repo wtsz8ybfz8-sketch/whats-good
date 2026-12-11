@@ -850,7 +850,6 @@ function renderSaved() {
              for anyone who would rather not hand over a provider account. Typing an
              address and going to fetch a mail is three chances to lose someone. */
           + '<button id="goog" class="gbtn" type="button">'
-          + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + GM + '"/></svg>'
           + 'Continue with Google</button>'
           + '<form id="sif" class="siform"><input id="em" type="email" required '
           + 'placeholder="or your email address" autocomplete="email" aria-label="Email address">'
@@ -1028,7 +1027,13 @@ async function render() {
   if (!picked) return;
   const areas = [...document.querySelectorAll('.chip[aria-pressed="true"]')].map((c) => c.textContent!);
   const { d, p } = sliderState();
-  $('o-dist').textContent = d === 'any' ? 'anywhere' : formatDistance(d as number, distanceLocale());
+  /* Distance needs the reader's real position in this city. Without it the slider used to
+     move and filter nothing, which is worse than no slider: now it says what it needs. */
+  const located = !!here && !!hereCity && hereCity.toLowerCase() === city.toLowerCase();
+  ($('dist') as HTMLInputElement).disabled = !located;
+  ($('locbtn') as HTMLButtonElement).hidden = located;
+  $('o-dist').textContent = !located ? 'anywhere'
+    : d === 'any' ? 'anywhere' : formatDistance(d as number, distanceLocale());
   $('o-price').textContent = p;
   const typedNow = ($('q') as HTMLInputElement).value.trim();
   $('rt').textContent = (typedNow || label(picked))
@@ -1073,11 +1078,9 @@ async function render() {
        again in a moment" when the answer is "not until tomorrow" is the Recover stage
        lying to them (§5). Google returns 429 for it, so it gets its own sentence. */
     $('list').innerHTML = '<p class="empty">' + (
-      out.status === 'unconfigured'
-        ? 'No Places key is configured, so live venues cannot be loaded.'
-        : out.status === 'http' && out.code === 429
+      out.status === 'http' && out.code === 429
           ? "Live venues can't load right now — Cook still works, or try again a bit later."
-          : 'Could not reach Google Places just now. Try again in a moment.') + '</p>';
+          : 'Couldn’t load places for ' + esc(city) + ' just now. Our own listings cover Cape Town, Johannesburg, Durban, Pretoria, Gqeberha and Stellenbosch.') + '</p>';
     return;
   }
   /* Apply the radius the reader actually set. Venues with no coordinates are KEPT, not
@@ -1182,6 +1185,10 @@ async function render() {
   if (best) venues = [venues[best], ...venues.slice(0, best), ...venues.slice(best + 1)];
   heroPhoto(venues.find((v) => v.photoUrl)?.photoUrl);
   $('list').innerHTML = '';
+  /* A new list rises in, card by card. Moving a slider over the same list does not replay it. */
+  const listKey = [picked, ($('q') as HTMLInputElement).value.trim(), city, tab].join('|');
+  $('list').classList.toggle('enter', listKey !== lastListKey);
+  lastListKey = listKey;
   venues.forEach((v, i) => {
     /* A <button>, not the prototype's <div>. The prototype made result cards clickable
        divs, which no keyboard or screen-reader user can reach or activate — the same
@@ -1246,7 +1253,8 @@ async function render() {
       toggleSave('places', v.name, e.currentTarget as HTMLElement,
         { subtitle: v.cuisine || v.address, image: v.photoUrl });
     });
-    c.onclick = () => venue(i);
+    c.style.setProperty('--i', String(Math.min(i, 10)));
+    c.onclick = () => openWithMorph(c, i);
     c.dataset.i = String(i);
     c.addEventListener('mouseenter', () => hiPin(i));
     c.addEventListener('mouseleave', () => hiPin(null));
@@ -1357,6 +1365,21 @@ function recipe(idx: number) {
   $('bk').onclick = () => history.back();
   const sv = document.getElementById('sv');
   if (sv) sv.onclick = () => toggleSave('recipes', m.title, sv, { subtitle: m.publisher || '', image: m.image });
+}
+
+let lastListKey = '';
+/* The name on the card travels up to become the heading of the place's page, where the
+   browser can do it (View Transitions). Elsewhere, or with reduced motion, it just opens. */
+function openWithMorph(card: HTMLElement, idx: number) {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { venue(idx); return; }
+  const h = card.querySelector<HTMLElement>('h3');
+  if (h) h.style.viewTransitionName = 'vname';
+  doc.startViewTransition(() => {
+    if (h) h.style.viewTransitionName = '';
+    venue(idx);
+    window.scrollTo(0, 0);
+  });
 }
 
 function venue(idx: number, hop = false) {
@@ -1819,6 +1842,11 @@ function fillRich(v: Venue, rich: Rich, host: HTMLElement) {
           ? 'from <a href="' + esc(rich.siteUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(rich.site || 'their website') + '</a>'
           : 'from their website') + '</p>'
         + (ph.length > 5 ? '<button type="button" class="allph" data-pi="0">See all ' + ph.length + ' photos</button>' : '');
+      /* Each photo fades up as it arrives, instead of popping in over the placeholder. */
+      gal.querySelectorAll<HTMLImageElement>('.mt img').forEach((im) => {
+        if (im.complete && im.naturalWidth) im.classList.add('in');
+        else im.addEventListener('load', () => im.classList.add('in'), { once: true });
+      });
       /* A picture that fails to load (moved, or the site refuses hotlinking) leaves no hole. */
       gal.querySelectorAll<HTMLImageElement>('.mt img').forEach((im) => {
         im.onerror = () => {
@@ -1842,6 +1870,20 @@ function fillRich(v: Venue, rich: Rich, host: HTMLElement) {
       '<li><span>' + esc(d.name) + '</span>' + (d.price ? '<b>' + esc(d.price) + '</b>' : '') + '</li>').join('') + '</ul>'
       + '<p class="src">' + esc(from) + '. Prices can change.</p>'
       + (v.menuUrl ? '<a class="menulink" href="' + esc(v.menuUrl) + '" target="_blank" rel="noopener noreferrer">Read the full menu on their site</a>' : '');
+  }
+  /* What a meal costs, worked out from their own menu rather than a vague "Mid": the middle
+     half of their dish prices, ignoring sides and add-ons under R40. Shown only when the
+     menu gave at least four real prices, and only when no spend figure is there already. */
+  const rands = rich.dishes.map((d) => Number((d.price || '').replace(/[^\d]/g, ''))).filter((n) => n >= 40).sort((a, b) => a - b);
+  const util = host.querySelector<HTMLElement>('dl.util');
+  if (util && rands.length >= 4 && typeof v.priceTier !== 'number') {
+    const q = (f: number) => rands[Math.min(rands.length - 1, Math.floor(f * (rands.length - 1) + 0.5))];
+    const lo = q(0.25), hi = q(0.75);
+    const cell = document.createElement('div');
+    cell.innerHTML = '<dt>Most dishes</dt><dd><b>' + (lo === hi ? 'R' + lo : 'R' + lo + '–' + hi) + '</b><span>from their menu</span></dd>';
+    const note = util.querySelector('.unpub');
+    util.insertBefore(cell, note);
+    if (note) note.textContent = 'Opening hours aren’t published for this place yet. Call or check their site before you go.';
   }
 }
 
@@ -2036,6 +2078,24 @@ addEventListener('popstate', () => {
 document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
 mountMap($('map'));
 /* On a phone the map is one tap away rather than always on screen. */
+const refTog = $('reftog') as HTMLButtonElement;
+refTog.onclick = () => {
+  const on = document.body.dataset.refine !== 'on';
+  document.body.dataset.refine = on ? 'on' : '';
+  refTog.setAttribute('aria-expanded', String(on));
+  if (on) $('refine').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+};
+const locBtn = $('locbtn') as HTMLButtonElement;
+locBtn.onclick = async () => {
+  locBtn.textContent = 'Asking your browser…';
+  await locateMe();
+  if (!here || !hereCity) {
+    locBtn.textContent = 'Location is off for this site. Turn it on in your browser settings to use distance.';
+  } else {
+    locBtn.textContent = 'Use my location to set a distance';
+    void render();
+  }
+};
 const mapTog = $('maptog') as HTMLButtonElement;
 mapTog.onclick = () => {
   const on = document.body.dataset.map !== 'on';

@@ -221,13 +221,16 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 .chip[aria-pressed="true"]{color:var(--accent);border-bottom-color:var(--accent)}
 
 /* Phone and tablet: the filters are one quiet card above the results. */
-/* Phone: the moods sit above the results as a row of words; the finer controls (distance,
-   spend, neighbourhood) drop below the results, so the places are on the first screen. */
+/* Phone: the moods sit above the results as a row of words. The finer controls (distance,
+   spend, neighbourhood) open from a Refine button beside Show map and sit directly above
+   the list, so the places stay on the first screen and the controls are never at the bottom. */
 @media(max-width:759px){
   .rail{display:contents}
   .rail .lbl,.rail .grid,.moretog{order:0}
   .res{order:1}
-  .refine{order:2;margin-top:0;padding:20px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--surf)}
+  .reftog{display:block}
+  body:not([data-refine="on"]) .refine{display:none}
+  .refine{order:0;margin-top:0;padding:20px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--surf)}
   .refine::before{content:"Refine";display:block;margin-bottom:10px;font:400 24px/1 var(--serif);color:var(--ink)}
   body[data-map="on"] .mapcol{order:-1}
   .rail .lbl{margin-bottom:-8px}
@@ -247,6 +250,14 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 .maptog{flex:0 0 auto;background:var(--surf);border:1px solid var(--line2);border-radius:var(--r3);height:40px;padding:0 14px;
   font:600 13px/1 var(--sans);color:var(--ink)}
 .maptog[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.rbtns{display:flex;gap:8px;flex:0 0 auto}
+.reftog{display:none}
+.reftog[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+.locbtn{display:block;margin-top:2px;padding:6px 0;background:none;border:0;border-bottom:1px solid var(--line2);
+  font:600 13px/1.2 var(--sans);color:var(--ink)}
+.locbtn:hover{border-color:var(--accent);color:var(--accent)}
+.locbtn[hidden]{display:none}
+input[type=range]:disabled{opacity:.4}
 .srcnote{margin:0 0 18px;padding:12px 14px;background:var(--tint);border-radius:var(--r3);font-size:13px;line-height:1.5;color:var(--ink)}
 .empty{color:var(--ink2);font-size:15px;line-height:1.55}
 
@@ -514,8 +525,11 @@ body[data-view="browse"] .foot{background:var(--bg)}
 .mos.sk i:nth-child(n+2){opacity:.7}
 @keyframes pulse{from{opacity:1}to{opacity:.55}}
 .mt{position:relative;border:0;padding:0;margin:0;background:var(--tint);cursor:zoom-in;overflow:hidden;min-width:0}
-.mt img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.22,.8,.3,1)}
-.mt:hover img{transform:scale(1.035)}
+.mt{background:var(--tint)}
+.mt img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.03);
+  transition:opacity .35s ease,transform .5s cubic-bezier(.22,.8,.3,1)}
+.mt img.in{opacity:1;transform:none}
+.mt:hover img.in{transform:scale(1.035)}
 .mt:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .allph{margin-top:10px;padding:10px 14px;border:1px solid var(--line2);border-radius:var(--r3);background:transparent;color:var(--ink);font:600 14px/1 var(--sans);cursor:pointer}
 .allph:hover{border-color:var(--ink)}
@@ -537,4 +551,13 @@ body[data-view="browse"] .foot{background:var(--bg)}
 .ncard .nm{font-size:13px;color:var(--ink2)}
 .ncard:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:var(--r2)}
 .vcap{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);margin:0;max-width:calc(100% - 32px);text-align:center;color:var(--on-photo);font-size:13px;opacity:.85}
+/* Motion. Short, one direction (things rise from where they will rest), nothing loops but
+   the loading placeholder, and all of it off for anyone who asks for less motion. */
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#list.enter .card{animation:rise .34s cubic-bezier(.22,.8,.3,1) both;animation-delay:calc(var(--i,0) * 40ms)}
+body[data-view="detail"] .rgal .mos:not(.sk),body[data-view="detail"] .menu{animation:settle .45s cubic-bezier(.22,.8,.3,1) both}
+#detail h2{view-transition-name:vname}
+::view-transition-old(vname),::view-transition-new(vname){animation-duration:.38s;animation-timing-function:cubic-bezier(.22,.8,.3,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}
+@media(prefers-reduced-motion:reduce){.mt img{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

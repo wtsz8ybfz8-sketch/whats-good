@@ -22,11 +22,17 @@ const FILES: Record<string, string> = {
   'cape town': 'cape-town', 'kaapstad': 'cape-town',
   johannesburg: 'johannesburg', joburg: 'johannesburg',
   durban: 'durban',
+  pretoria: 'pretoria', tshwane: 'pretoria',
+  gqeberha: 'gqeberha', 'port elizabeth': 'gqeberha',
+  stellenbosch: 'stellenbosch',
 };
 const BOXES: [string, number, number, number, number][] = [
   ['cape-town', 18.30, -34.15, 18.75, -33.75],
   ['johannesburg', 27.85, -26.35, 28.20, -26.00],
   ['durban', 30.90, -29.95, 31.10, -29.75],
+  ['pretoria', 28.05, -25.90, 28.40, -25.65],
+  ['gqeberha', 25.45, -34.06, 25.70, -33.85],
+  ['stellenbosch', 18.80, -33.99, 18.92, -33.89],
 ];
 const cache: Record<string, Promise<CityVenue[]>> = {};
 
