@@ -351,13 +351,18 @@ def site_extras(page: str, final: str, facts: dict) -> None:
                     facts["menu"] = sub_final
     if not dishes:
         dishes = page_dishes(page)
+    # A chain's store-locator page shows the brand logo and stock product shots, not this
+    # branch, so it gives no gallery. A PNG share image is nearly always a logo.
+    if LOCATOR_HOST.search(host):
+        imgs = []
+    lead = facts.get("photo") or ""
     seen, gallery = set(), []
-    for u in ([facts["photo"]] if facts.get("photo") else []) + imgs:
+    for u in ([lead] if lead and not re.search(r"\.png(\?|$)", lead, re.I) else []) + imgs:
         k = _img_key(u)
         if k not in seen:
             seen.add(k)
             gallery.append(u)
-    if len(gallery) >= 2:
+    if len(gallery) >= 2 and not LOCATOR_HOST.search(host):
         facts["gallery"] = gallery[:8]
     if dishes:
         facts["dishes"] = dishes
