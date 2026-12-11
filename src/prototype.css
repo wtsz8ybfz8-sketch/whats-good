@@ -221,13 +221,21 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 .chip[aria-pressed="true"]{color:var(--accent);border-bottom-color:var(--accent)}
 
 /* Phone and tablet: the filters are one quiet card above the results. */
+/* Phone: the moods sit above the results as a row of words; the finer controls (distance,
+   spend, neighbourhood) drop below the results, so the places are on the first screen. */
 @media(max-width:759px){
-  .rail{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:20px 18px}
+  .rail{display:contents}
+  .rail .lbl,.rail .grid,.moretog{order:0}
+  .res{order:1}
+  .refine{order:2;margin-top:0;padding:20px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--surf)}
+  .refine::before{content:"Refine";display:block;margin-bottom:10px;font:400 24px/1 var(--serif);color:var(--ink)}
+  body[data-map="on"] .mapcol{order:-1}
+  .rail .lbl{margin-bottom:-8px}
   .rail .grid:not([hidden]){flex-direction:row;flex-wrap:wrap;gap:6px 20px}
   .rail .tile{padding:4px 0;width:auto}
   .rail .tile::before{display:none}
   .rail .tile[aria-pressed="true"] .nm{border-bottom:2px solid var(--accent)}
-  .moretog{margin-left:0}
+  .moretog{margin:-10px 0 0;justify-self:start}
   .stage{gap:20px}
 }
 
@@ -345,6 +353,8 @@ body[data-tab="cook"] #list > .empty{grid-column:1/-1}
 .pin.lead b,.pin.lead::after{background:var(--accent);color:var(--on-accent)}
 :root[data-theme="dark"] .pin b{background:var(--ink);color:var(--bg)}
 :root[data-theme="dark"] .pin::after{background:var(--ink)}
+:root[data-theme="dark"] .pin.lead b,:root[data-theme="dark"] .pin.on b,
+:root[data-theme="dark"] .pin.lead::after,:root[data-theme="dark"] .pin.on::after{background:var(--accent);color:var(--on-accent)}
 .pin.lead{z-index:2}
 .pin.on{z-index:3}
 .pin.on b{background:var(--accent);color:var(--on-accent);transform:scale(1.15)}
