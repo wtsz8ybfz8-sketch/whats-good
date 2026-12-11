@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,4 +25,5 @@ jobs:
           git add public/data
           git diff --cached --quiet && exit 0
           git commit -m "Refresh venue data (Overture Places + venues' own share images)"
-          git pull --rebase origin main && git push origin HEAD:main
+          # Back to the branch it ran on: a run on a preview branch must never write to main.
+          git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"

@@ -115,37 +115,6 @@ export default async function handler(req: Req, res: Res): Promise<void> {
     return;
   }
 
-  /* One venue's full page: photos, what people say, what it serves, reviews. Opened only
-     when a reader opens a venue, never for a list, so a page view costs one Place Details
-     call. The field mask is fixed HERE, not taken from the client, because it sets the
-     billing SKU (Enterprise + Atmosphere) and a caller must not be able to widen it. */
-  const details = one(req.query?.details);
-  if (details) {
-    if (!/^[A-Za-z0-9_-]{10,}$/.test(details)) { res.status(400).json({ error: 'Not a place id' }); return; }
-    const mask = [
-      'id', 'displayName', 'photos', 'rating', 'userRatingCount', 'priceLevel', 'priceRange',
-      'regularOpeningHours', 'utcOffsetMinutes', 'editorialSummary', 'generativeSummary', 'reviewSummary',
-      'reviews', 'servesBreakfast', 'servesBrunch', 'servesLunch', 'servesDinner', 'servesCoffee',
-      'servesDessert', 'servesVegetarianFood', 'servesBeer', 'servesWine', 'servesCocktails',
-      'outdoorSeating', 'reservable', 'goodForGroups', 'goodForChildren', 'allowsDogs', 'liveMusic',
-      'takeout', 'delivery', 'dineIn', 'googleMapsUri', 'websiteUri', 'nationalPhoneNumber',
-    ].join(',');
-    try {
-      const r = await fetch(`${BASE}/places/${details}?languageCode=en&regionCode=za`, {
-        headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': mask, Referer: siteReferer(req) },
-        signal: AbortSignal.timeout(15_000),
-      });
-      const data = await r.json();
-      if (!r.ok) console.error('places: upstream details', r.status, JSON.stringify(data).slice(0, 400));
-      /* Places content may not be stored, so nothing is cached at the edge. */
-      res.setHeader('Cache-Control', 'private, no-store');
-      res.status(r.status).json(data);
-    } catch {
-      res.status(504).json({ error: 'Place details timed out' });
-    }
-    return;
-  }
-
   if (req.method !== 'POST') { res.status(405).json({ error: 'Use POST for a search' }); return; }
 
   const path = one(req.query?.path) || 'searchText';

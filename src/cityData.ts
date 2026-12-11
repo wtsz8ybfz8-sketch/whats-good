@@ -310,6 +310,7 @@ export async function fetchCityVenues(
     about: ownWords(v),
     aboutSource: ownWords(v) && v.website ? hostOf(v.website) : undefined,
     menuUrl: v.menu,
+    citySlug: slug,
     goodToKnow: goodToKnow(v.osm),
     bookable: v.bookings || v.osm?.reservation === 'yes' || v.osm?.reservation === 'recommended'
       || v.osm?.reservation === 'required' || undefined,

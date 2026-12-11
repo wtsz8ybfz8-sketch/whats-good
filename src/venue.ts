@@ -91,6 +91,8 @@ export interface Venue {
   goodToKnow?: string[];
   /** A menu link the venue published in its schema.org markup. */
   menuUrl?: string;
+  /** Which city file this venue came from, so its page can load the matching `-pages.json`. */
+  citySlug?: string;
   /** True when the venue says it takes bookings (its own markup or OpenStreetMap). */
   bookable?: boolean;
   /**

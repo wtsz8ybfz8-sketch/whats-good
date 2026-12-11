@@ -198,7 +198,166 @@ def page_facts(url: str) -> dict:
         ar = d.get("acceptsReservations")
         if ar in (True, "True", "true", "Yes", "yes"):
             facts.setdefault("bookings", True)
+    site_extras(page, final, facts)
     return facts
+
+
+# ── More of what the venue shows on its own site: photographs and dishes ─────────────────
+# Free, keyless, and the venue's own words and pictures: the photographs it puts on its
+# homepage, gallery or menu page, and the dishes and prices its menu page lists. Read only
+# where robots.txt allows, hotlinked never re-hosted, credited to the site with a link back.
+IMG_BAD = re.compile(r"logo|favicon|icon|sprite|placeholder|avatar|badge|flag|payment|visa|mastercard|paypal|"
+                     r"award|tripadvisor|certificate|qr[-_]|arrow|button|spinner|loader|pixel|spacer|blank|"
+                     r"whatsapp|facebook|instagram|twitter|tiktok|youtube|linkedin|google|maps?[-_./]|emoji|"
+                     r"gravatar|cookie|signature|badge|stamp|voucher|\.svg|\.gif|data:", re.I)
+IMG_OK = re.compile(r"\.(jpe?g|png|webp|avif)(\?|$)|wixstatic\.com/media|squarespace-cdn|ctfassets|cloudinary|imgix", re.I)
+SUBPAGE = re.compile(r"gallery|photos?|menus?|food|eat|dishes|kitchen|breakfast|lunch|dinner", re.I)
+PRICE = re.compile(r"\bR\s?(\d{2,4})(?:[.,]\d{2})?\b")
+NOT_DISH = re.compile(r"deliver|order|book|call|whatsapp|total|vat|service charge|minimum|corkage|voucher|gift|"
+                      r"terms|cookie|copyright|©|special|per person|subscribe|newsletter|opening|hours|monday|sunday", re.I)
+
+
+def _attr(tag: str, name: str):
+    m = re.search(r'\s%s=["\']([^"\']+)' % name, tag, re.I)
+    return html.unescape(m.group(1)) if m else None
+
+
+def _img_key(u: str) -> str:
+    """The same photograph at different sizes is one photograph."""
+    u = u.split("?")[0]
+    u = re.sub(r"/v1/fill/.*$", "", u)
+    return re.sub(r"-\d{2,4}x\d{2,4}(?=\.\w+$)", "", u).lower()
+
+
+def page_images(page: str, base: str) -> list[str]:
+    out = []
+    for m in re.finditer(r"<img\b[^>]*>", page, re.I):
+        t = m.group(0)
+        small = False
+        for a, lo in (("width", 300), ("height", 200)):
+            n = re.sub(r"\D", "", _attr(t, a) or "")
+            if n and int(n) < lo:
+                small = True
+        if small or re.search(r"logo|icon", _attr(t, "alt") or "", re.I):
+            continue
+        src = None
+        ss = _attr(t, "srcset") or _attr(t, "data-srcset")
+        if ss:
+            best = -1
+            for part in ss.split(","):
+                bits = part.strip().split()
+                if not bits:
+                    continue
+                w = int(re.sub(r"\D", "", bits[1]) or 0) if len(bits) > 1 and bits[1].endswith("w") else 0
+                if 0 < w <= 1800 and w > best or best < 0:
+                    best, src = w, bits[0]
+        src = src or _attr(t, "data-src") or _attr(t, "data-lazy-src") or _attr(t, "src")
+        if src:
+            out.append(src)
+    out += [html.unescape(m.group(1)) for m in re.finditer(r"background(?:-image)?:\s*url\(\s*['\"]?([^'\")]+)", page, re.I)]
+    good = []
+    for src in out:
+        u = urllib.parse.urljoin(base, src.strip())
+        if u.startswith("http") and IMG_OK.search(u) and not IMG_BAD.search(u):
+            good.append(u.replace("http://", "https://", 1))
+    return good
+
+
+def page_lines(page: str) -> list[str]:
+    t = re.sub(r"(?is)<(script|style|noscript|svg|nav|footer|header)\b.*?</\1>", " ", page)
+    t = re.sub(r"(?i)<br\s*/?>|</(p|li|h\d|div|td|tr|dt|dd|span|strong|b)>", "\n", t)
+    t = html.unescape(re.sub(r"<[^>]+>", " ", t))
+    return [re.sub(r"\s+", " ", x).strip() for x in t.split("\n") if x.strip()]
+
+
+def _dish_name(s: str):
+    s = re.sub(r"[\s.\-–—…|:]+$", "", PRICE.sub("", s)).strip(" .-–—|:")
+    if not (3 <= len(s) <= 60) or not re.match(r"[A-Za-zÀ-ÿ]", s) or NOT_DISH.search(s):
+        return None
+    if len(s.split()) > 9 or sum(c.isdigit() for c in s) > 3:
+        return None
+    return s
+
+
+def page_dishes(page: str) -> list[dict]:
+    """Dish names with their price, from a menu page. Only R-priced lines count, and a page
+    needs at least three before any are kept: fewer is more likely a coincidence than a menu."""
+    found = []
+    # schema.org Menu first, when the site publishes it
+    for d in _ld_blocks(page):
+        for item in (d.get("hasMenuItem") or []) if isinstance(d.get("hasMenuItem"), list) else []:
+            if isinstance(item, dict) and isinstance(item.get("name"), str):
+                off = item.get("offers") or {}
+                pr = off.get("price") if isinstance(off, dict) else None
+                found.append({"n": item["name"].strip()[:60], **({"p": f"R{pr}"} if pr else {})})
+    if len(found) < 3:
+        found = []
+        lines = page_lines(page)
+        for i, line in enumerate(lines):
+            m = PRICE.search(line)
+            if not m:
+                continue
+            name = _dish_name(line)
+            if not name:
+                # price on its own line: the name is the line above, or two above when the
+                # line above is the description
+                for back in (1, 2):
+                    if i - back >= 0 and not PRICE.search(lines[i - back]):
+                        cand = lines[i - back]
+                        if back == 1 and len(cand) > 60:
+                            continue
+                        name = _dish_name(cand)
+                        if name:
+                            break
+            if name:
+                found.append({"n": name, "p": "R" + m.group(1)})
+    seen, out = set(), []
+    for f in found:
+        k = f["n"].lower()
+        if k not in seen:
+            seen.add(k)
+            out.append(f)
+    return out[:12] if len(out) >= 3 else []
+
+
+def site_extras(page: str, final: str, facts: dict) -> None:
+    host = urllib.parse.urlsplit(final).netloc
+    imgs = page_images(page, final)
+    dishes: list = []
+    if not LOCATOR_HOST.search(host):
+        links = []
+        for m in re.finditer(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', page, re.I | re.S):
+            href = urllib.parse.urljoin(final, html.unescape(m.group(1)))
+            text = re.sub(r"<[^>]+>", " ", m.group(2))
+            if urllib.parse.urlsplit(href).netloc == host and href.rstrip("/") != final.rstrip("/") \
+                    and SUBPAGE.search(urllib.parse.urlsplit(href).path + " " + text) \
+                    and not re.search(r"\.(pdf|jpe?g|png|zip)$", href, re.I):
+                links.append(href)
+        menu_first = sorted(dict.fromkeys(links), key=lambda h: 0 if re.search(r"menu", h, re.I) else 1)
+        if facts.get("menu", "").startswith("http") and urllib.parse.urlsplit(facts["menu"]).netloc == host:
+            menu_first.insert(0, facts["menu"])
+        for href in list(dict.fromkeys(menu_first))[:2]:
+            got = fetch_page(href)
+            if not got:
+                continue
+            sub, sub_final = got
+            imgs += page_images(sub, sub_final)
+            if not dishes:
+                dishes = page_dishes(sub)
+                if dishes and "menu" not in facts and re.search(r"menu", sub_final, re.I):
+                    facts["menu"] = sub_final
+    if not dishes:
+        dishes = page_dishes(page)
+    seen, gallery = set(), []
+    for u in ([facts["photo"]] if facts.get("photo") else []) + imgs:
+        k = _img_key(u)
+        if k not in seen:
+            seen.add(k)
+            gallery.append(u)
+    if len(gallery) >= 2:
+        facts["gallery"] = gallery[:8]
+    if dishes:
+        facts["dishes"] = dishes
 
 
 OSM_KEEP = ("opening_hours", "cuisine", "outdoor_seating", "diet:vegan", "diet:vegetarian", "diet:halal",
@@ -334,8 +493,18 @@ def build(release: str, slug: str, box) -> None:
     print(slug, "osm matches:", match_osm(venues, osm_tags(box)))
     for k in ("about", "hours", "price", "menu", "cuisines", "bookings"):
         print(" ", k, sum(1 for v in venues if k in v))
+    print(" ", "gallery", sum(1 for v in venues if "gallery" in v), "dishes", sum(1 for v in venues if "dishes" in v))
     venues = [{k: v for k, v in x.items() if v not in (None, "")} for x in venues]
     os.makedirs("public/data", exist_ok=True)
+    # Galleries and dishes load only when a reader opens a venue, so the list stays as light
+    # as it was: a second file keyed by venue id.
+    pages = {}
+    for v in venues:
+        g, d = v.pop("gallery", None), v.pop("dishes", None)
+        if g or d:
+            pages[v["id"]] = {k: x for k, x in (("g", g), ("d", d)) if x}
+    with open(f"public/data/{slug}-pages.json", "w") as fh:
+        json.dump(pages, fh, ensure_ascii=False, separators=(",", ":"))
     with open(f"public/data/{slug}.json", "w") as fh:
         json.dump({"source": f"Overture Maps Places {release}", "count": len(venues), "venues": venues},
                   fh, ensure_ascii=False, separators=(",", ":"))
