@@ -686,7 +686,11 @@ def finish_city(slug: str) -> None:
             if len(ns) >= 4:
                 q = lambda f: ns[min(len(ns) - 1, int(f * (len(ns) - 1) + 0.5))]
                 lo, hi, sym = q(0.25), q(0.75), syms.pop()
-                v["spend"] = f"{sym}{lo}" if lo == hi else f"{sym}{lo}–{hi}"
+                # Above these a "menu" is catering platters, venue hire or pottery, not a meal.
+                cap = {"R": 380, "$": 60, "£": 45, "€": 45, "¥": 7000, "KSh": 4000, "Ksh": 4000, "MX$": 700, "A$": 70}.get(sym, 0)
+                v.pop("spend", None)
+                if cap and hi <= cap:
+                    v["spend"] = f"{sym}{lo}" if lo == hi else f"{sym}{lo}–{hi}"
     with open(path, "w") as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
     n = len(venues)
