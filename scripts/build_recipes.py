@@ -251,7 +251,8 @@ def recipe_from(url: str, site: str, name: str, region: str):
             "source": final, "publisher": name, "region": region,
             "cuisine": cuis[0][:40] if cuis else None, "category": cats[0][:40] if cats else None,
             "minutes": total, "timeLabel": label(total), "serves": ytxt[:30] if ytxt else None,
-            "ingredients": ings[:40], "steps": method[:30], "tags": kw[:4], "o": occ,
+            "ingredients": ings[:40], "nsteps": len(method),  # the method stays on the publisher's page
+            "tags": kw[:4], "o": occ,
         }
         try:
             rv, rc = float(rating.get("ratingValue")), int(float(rating.get("ratingCount") or rating.get("reviewCount") or 0))

@@ -521,6 +521,12 @@ def build(release: str, slug: str, box) -> None:
     venues = [dict(id=r[0], name=r[1], category=r[2], confidence=round(r[3], 2) if r[3] is not None else None, website=r[4], phone=r[5],
                    address=", ".join(x for x in (r[6], r[7]) if x), lon=round(r[8], 6), lat=round(r[9], 6),
                    social=r[10]) for r in rows]
+    # A place's listed website is sometimes its landlord's or a neighbour's: a cafe inside a
+    # church hall listed with the church's site. Its photos would then be the church's.
+    for v in venues:
+        host = urllib.parse.urlsplit(v["website"] or "").netloc.lower()
+        if host and NOT_VENUE_SITE.search(host) and not NOT_VENUE_SITE.search(v["name"]):
+            v["website"] = None
     with cf.ThreadPoolExecutor(32) as ex:
         futs = {ex.submit(page_facts, v["website"]): v for v in venues if v["website"]}
         for f in cf.as_completed(futs):
@@ -618,6 +624,9 @@ def is_photo(url: str, min_w: int = 480) -> bool:
     if re.search(r"\.png(\?|$)", url, re.I) and w < 900:
         return False  # small PNGs are nearly always graphics
     return w >= min_w and h >= 300 and 0.6 <= w / h <= 2.3
+
+
+NOT_VENUE_SITE = re.compile(r"kerk|church|chapel|parish|cathedral|mosque|masjid|synagogue|temple|municipal|\.gov\b|\.gov\.", re.I)
 
 
 def brand_root(host: str) -> str:

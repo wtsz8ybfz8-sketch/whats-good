@@ -489,7 +489,7 @@ let venues: Venue[] = [];
 interface Recipe {
   title: string; image: string; source: string; publisher: string;
   cuisine?: string; category?: string; timeLabel?: string;
-  ingredients: string[]; steps: string[]; tags: string[]; video?: string;
+  ingredients: string[]; steps?: string[]; nsteps?: number; tags: string[]; video?: string;
   serves?: string; rating?: number; ratings?: number; o?: string[];
 }
 let recipes: Recipe[] = [];
@@ -1431,6 +1431,7 @@ async function renderRecipes() {
 function recipe(idx: number) {
   const m = recipes[idx];
   if (!m) return;
+  const nsteps = m.nsteps ?? m.steps?.length ?? 0;
   const sub = [m.publisher, m.cuisine || m.category, m.timeLabel, m.serves ? 'Serves ' + m.serves.replace(/^serves\s*/i, '') : '',
     m.rating && m.ratings ? m.rating + '★ from ' + m.ratings.toLocaleString() + ' ratings' : ''].filter(Boolean).join(' · ');
 
@@ -1440,9 +1441,13 @@ function recipe(idx: number) {
       + (sub ? '<p class="sub">' + esc(sub) + '</p>' : '') + '</div></div>'
     + (m.tags.length ? '<div class="rtags">' + m.tags.map((t) => '<span class="pz">' + esc(t) + '</span>').join('') + '</div>' : '')
     + '<div class="dgrid"><div>'
-      + (m.steps.length
-          ? '<h4>Method</h4><ol class="steps">' + m.steps.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol>'
-          : '')
+      /* The method is the publisher's own writing, so it stays on their page: we show what
+         to buy and send the cook there for how to make it. */
+      + '<h4>Method</h4><p class="msrc">' + esc(m.publisher) + ' wrote this one'
+        + (nsteps ? ' in ' + nsteps + (nsteps === 1 ? ' step' : ' steps') : '')
+        + '. The method is on their page.</p>'
+        + '<a class="cta" style="text-align:center;text-decoration:none" href="' + esc(m.source)
+        + '" target="_blank" rel="noopener">Read the method at ' + esc(m.publisher) + '</a>'
     + '</div><div><div class="side">'
       + (m.ingredients.length
           ? '<h4 class="sh">Ingredients</h4><div class="ings">' + m.ingredients.map((n2) =>
@@ -1451,7 +1456,6 @@ function recipe(idx: number) {
       + (m.video
           ? '<a class="cta" style="text-align:center;text-decoration:none" href="' + esc(m.video) + '" target="_blank" rel="noopener noreferrer">Watch it made</a>'
           : '')
-      + '<a class="cta2" style="text-align:center;text-decoration:none" href="' + esc(m.source) + '" target="_blank" rel="noopener noreferrer">Full recipe at ' + esc(m.publisher) + '</a>'
       + '<button class="cta2" id="sv" aria-pressed="' + isSaved('recipes', m.title) + '">Save</button>'
     + '</div></div></div>';
 
