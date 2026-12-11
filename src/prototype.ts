@@ -1038,6 +1038,8 @@ function pickLabel(): string {
  *  status line under it, so repeating them here would be filler. */
 function pickReason(v: Venue): string {
   if (!v.about) return '';
+  /* Store-locator and welcome lines say nothing about the place. */
+  if (/\b(nearest|store locator|find (a|your|us)|click here|welcome to (our|the) (website|site))\b/i.test(v.about)) return '';
   const first = v.about.split(/(?<=[.!?])\s/)[0].slice(0, 140).replace(/[.!?]?$/, '');
   return 'In their words: “' + first + '.”';
 }
@@ -1113,6 +1115,12 @@ async function render() {
     : measured;
   inRange.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
   venues = inRange.map((x) => x.v);
+  /* The first card is the featured one, drawn large. It leads with a photo where any
+     place in the list has one, so the biggest tile on the screen is not a grey box. */
+  if (!venues[0]?.photoUrl) {
+    const at = venues.findIndex((v) => v.photoUrl);
+    if (at > 0) venues.unshift(...venues.splice(at, 1));
+  }
   const kmOf = new Map(inRange.map((x) => [x.v.id, x.km]));
   if (!venues.length) {
     /* Recover (§5) has to name the constraint that emptied the list, or the reader cannot
