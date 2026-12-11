@@ -4,7 +4,7 @@
  * the other, hover one and the other answers).
  *
  * Deliberately dependency-free. It is a slippy map in ~200 lines: Web Mercator maths,
- * raster tiles from CARTO's basemaps (built on OpenStreetMap data, attribution shown in
+ * raster tiles from OpenStreetMap (toned to the palette in CSS, attribution shown in
  * the corner as both licences require), numbered pins, drag to pan, wheel / buttons /
  * double-click to zoom. No tracking, no key, no SDK.
  *
@@ -63,8 +63,7 @@ function draw() {
         im.draggable = false;
         im.decoding = 'async';
         im.dataset.k = k;
-        im.src = 'https://' + 'abcd'[(wrapX + ty) % 4] + '.basemaps.cartocdn.com/' + style + '/'
-          + z + '/' + wrapX + '/' + ty + '@2x.png';
+        im.src = 'https://tile.openstreetmap.org/' + z + '/' + wrapX + '/' + ty + '.png';
         frag.appendChild(im);
       }
       im.style.left = Math.round(tx * TILE - left) + 'px';
@@ -126,7 +125,7 @@ export function mountMap(el: HTMLElement) {
     + '<div class="zoom"><button type="button" data-z="1" aria-label="Zoom in">+</button>'
     + '<button type="button" data-z="-1" aria-label="Zoom out">&minus;</button></div>'
     + '<p class="credit">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
-    + ' &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a></p>';
+    + '</p>';
   tileLayer = el.querySelector('.tiles')!;
   pinLayer = el.querySelector('.pins')!;
   el.querySelectorAll<HTMLButtonElement>('.zoom button').forEach((b) => {
