@@ -633,6 +633,11 @@ def finish_city(slug: str) -> None:
     data = json.load(open(path))
     pages = json.load(open(ppath)) if os.path.exists(ppath) else {}
     venues = data["venues"]
+    for v in venues:  # an earlier run's brand marks are worked out again below
+        if v.get("pf") == "b":
+            if not v.get("ps") or "dineplan" in v.get("ps", "") or re.search(r"/(og|seo)[-/]|_og\.|customer-care|loyalty-app|hero-landing", v.get("photo", "")):
+                v.pop("photo", None)
+            v.pop("pf", None), v.pop("ps", None)
     # 1) a gallery photo for cards with no share image
     need = [v for v in venues if not v.get("photo") and pages.get(v["id"], {}).get("g")]
 
@@ -646,35 +651,23 @@ def finish_city(slug: str) -> None:
         for v, u in zip(need, ex.map(first_photo, need)):
             if u:
                 v["photo"], v["pf"] = u, "g"
-    # 2) one brand photo per chain, from the brand's own home page
-    by_brand: dict = {}
+    # 2) A chain shows one photo on every branch page. A real photograph of the brand's food or
+    #    café (JPEG or WebP, not a share card, banner or app advert) is kept and marked as the
+    #    brand's, so the app can say so; the list shows one branch per brand, so it never
+    #    repeats. Share cards and other graphics stay off cards. (Looking up each brand's home
+    #    page was tried and dropped: it returned adverts and website screenshots.)
+    uses: dict = {}
     for v in venues:
-        if not v.get("photo") and v.get("website"):
-            by_brand.setdefault(brand_root(urllib.parse.urlsplit(v["website"]).netloc), []).append(v)
-    chains = {b: vs for b, vs in by_brand.items() if len(vs) >= 3 and "." in b and not re.search(r"linktr|facebook|instagram|dining-out|google|wixsite|business\.site", b)}
-
-    def brand_photo(b):
-        got = fetch_page(f"https://www.{b}/") or fetch_page(f"https://{b}/")
-        if not got:
-            return None
-        page, final = got
-        for prop in ("og:image", "twitter:image"):
-            m = (re.search(r'<meta[^>]+(?:property|name)=["\']%s["\'][^>]*content=["\']([^"\']+)' % prop, page, re.I)
-                 or re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\']%s["\']' % prop, page, re.I))
-            if m:
-                u = urllib.parse.urljoin(final, html.unescape(m.group(1).strip())).replace("http://", "https://", 1)
-                if u.startswith("https") and is_photo(u, 600):
-                    return u
-        for u in page_images(page, final)[:8]:
-            if is_photo(u, 600):
-                return u
-        return None
-
-    with cf.ThreadPoolExecutor(12) as ex:
-        for b, u in zip(chains, ex.map(brand_photo, chains)):
-            if u:
-                for v in chains[b]:
-                    v["photo"], v["pf"], v["ps"] = u, "b", b
+        if v.get("photo"):
+            uses[v["photo"]] = uses.get(v["photo"], 0) + 1
+    BRAND_BAD = re.compile(r"og|seo|meta|share|social|customer|loyalty|app|banner|hero|faq|website|content|card|stock|"
+                           r"promo|campaign|deal|special|logo|\.png", re.I)
+    for v in venues:
+        u = v.get("photo")
+        if u and uses[u] > 1:
+            name = urllib.parse.urlsplit(u).path.rsplit("/", 1)[-1]
+            if re.search(r"\.(jpe?g|webp)$", name, re.I) and not BRAND_BAD.search(name) and v.get("website"):
+                v["pf"], v["ps"] = "b", brand_root(urllib.parse.urlsplit(v["website"]).netloc)
     # 3) what most dishes cost, for the card, from the dishes their own menu lists
     for v in venues:
         ds = pages.get(v["id"], {}).get("d") or []
@@ -699,6 +692,7 @@ def finish_city(slug: str) -> None:
     print(f"{slug}: {n} venues, {ph} with a card photo ({round(100 * ph / max(n, 1))}%): "
           f"{sum(1 for v in venues if v.get('pf') == 'g')} from galleries, "
           f"{sum(1 for v in venues if v.get('pf') == 'b')} brand photos across {len({v.get('ps') for v in venues if v.get('pf') == 'b'})} chains, "
+          f"{sum(1 for v in venues if v.get('photo') and (v.get('pf') == 'b' or uses.get(v['photo'], 0) == 1))} shown on a card, "
           f"{sum(1 for v in venues if v.get('website'))} with a website, {sum(1 for v in venues if v.get('spend'))} with a menu price range")
 
 
