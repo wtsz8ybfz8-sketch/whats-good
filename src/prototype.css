@@ -304,6 +304,12 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
   .rgrid .card:hover .th,.rgrid .card.lit .th{box-shadow:var(--shadow-hi)}
   .rgrid .card.lit .th{outline:2px solid var(--accent);outline-offset:3px}
 }
+/* No photograph: a short paper plate with the monogram, so a run of unphotographed places
+   reads as a tidy list rather than a wall of grey boxes. */
+@media(min-width:760px){
+  .rgrid .card .th:not(.has-photo){aspect-ratio:5/2;background:var(--surf);border:1px solid var(--line)}
+  .rgrid .card:hover .th:not(.has-photo),.rgrid .card.lit .th:not(.has-photo){border-color:var(--line2)}
+}
 @media(min-width:1800px){.rgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .card.in,.card{opacity:1}
 
@@ -337,6 +343,7 @@ body[data-tab="cook"] #list > .empty{grid-column:1/-1}
   background:var(--surf);color:var(--ink);font:400 17px/1 var(--serif);padding:8px 12px;border-radius:var(--r3);
   box-shadow:var(--shadow-hi);opacity:0;pointer-events:none;transition:opacity .15s}
 .pin.lead b,.pin.lead::after{background:var(--accent);color:var(--on-accent)}
+.pin.lead{z-index:2}
 .pin.on{z-index:3}
 .pin.on b{background:var(--accent);color:var(--on-accent);transform:scale(1.15)}
 .pin.on::after{background:var(--accent)}
