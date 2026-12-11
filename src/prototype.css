@@ -1,507 +1,3 @@
-/**
- * docs/design/occasion-prototype.html — its <style> block, verbatim.
- *
- * The ONLY additions are at the bottom, under REAL PHOTOGRAPHY: `.ph` needs to be able
- * to carry an actual Google Places image, because the prototype's panels were stand-ins
- * for exactly that. Nothing above that marker has been re-authored, re-ordered or
- * "improved" — if it differs from the prototype, that is a bug.
- */
-:root{--bg:#F5F4F2;--surf:#FFF;--surf2:#ECEBE8;--ink:#111110;--ink2:#5C5B57;--ink3:#8D8C87;
-  --line:#E3E2DE;--line2:#CAC9C4;--accent:#C8371C;--on-accent:#FFF;
-  --r:20px;--r2:14px;--r3:999px;--grain:.05;
-  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Inter,system-ui,sans-serif}
-@media(prefers-color-scheme:dark){:root{--bg:#0E0E0D;--surf:#181817;--surf2:#222220;--ink:#F5F4F2;
-  --ink2:#A8A7A2;--ink3:#787771;--line:#282826;--line2:#3B3B38;--accent:#FF5A3C;--on-accent:#170502;--grain:.07}}
-:root[data-theme="dark"]{--bg:#0E0E0D;--surf:#181817;--surf2:#222220;--ink:#F5F4F2;--ink2:#A8A7A2;
-  --ink3:#787771;--line:#282826;--line2:#3B3B38;--accent:#FF5A3C;--on-accent:#170502;--grain:.07}
-:root[data-theme="light"]{--bg:#F5F4F2;--surf:#FFF;--surf2:#ECEBE8;--ink:#111110;--ink2:#5C5B57;
-  --ink3:#8D8C87;--line:#E3E2DE;--line2:#CAC9C4;--accent:#C8371C;--on-accent:#FFF;--grain:.05}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
-  -webkit-font-smoothing:antialiased;transition:background .4s,color .4s}
-.wrap{max-width:1180px;margin:0 auto;padding:18px 20px 80px}
-button,input,select{font-family:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
-
-/* photography — narrow analogous warm band + grain, stands in for real photos */
-/* image frame — real photography drops in here; neutral until it does */
-.ph{position:relative;overflow:hidden;background:var(--surf2);isolation:isolate}
-/* The no-photo plate. The word "Image" read as an unfinished build on a live page, and
-   it is a state real venues are in — Google returns plenty with no photograph. So it is
-   composed rather than apologised for: the monogram set large and quiet, a hairline
-   inset frame, and a barely-there tonal wash built from the surface tokens (no hue, no
-   gradient-as-picture — §7). It reads as a plate, not a hole. */
-.ph::after{content:attr(data-mono);position:absolute;inset:0;display:grid;place-items:center;
-  font:280 clamp(26px,17cqw,64px)/1 var(--sans);letter-spacing:.06em;color:var(--ink);opacity:.17}
-/* Ink at 17% reads as a watermark on the light ground and vanishes on the dark one, so the
-   dark scheme gets its own value — measured on screen, not assumed. */
-@media(prefers-color-scheme:dark){.ph::after{opacity:.28}}
-:root[data-theme="dark"] .ph::after{opacity:.28}
-:root[data-theme="light"] .ph::after{opacity:.17}
-.ph:not(.has-photo){container-type:inline-size;
-  background:radial-gradient(120% 100% at 50% 0%,var(--surf) 0%,var(--surf2) 100%)}
-.ph:not(.has-photo)::before{content:"";position:absolute;inset:7px;border:1px solid var(--line);
-  border-radius:inherit;z-index:2;pointer-events:none;opacity:.75}
-.th.ph:not(.has-photo)::before,.gal .ph:not(.has-photo)::before{inset:5px}
-.dhero.ph:not(.has-photo)::after{place-items:start center;padding-top:34px}
-
-header{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:16px}
-.logo{font-size:17px;font-weight:650;letter-spacing:-.03em;white-space:nowrap;line-height:1}
-.hctrl{display:flex;gap:7px;align-items:center}
-.sel{font:500 12px/1 var(--sans);color:var(--ink2);background:var(--surf);border:1px solid var(--line);
-  padding:9px 11px;border-radius:var(--r3);cursor:pointer}
-.icb{width:35px;height:35px;display:grid;place-items:center;border-radius:var(--r3);background:var(--surf);
-  border:1px solid var(--line);cursor:pointer;transition:.2s}
-.icb:hover{border-color:var(--line2)}
-.icb svg{width:15px;height:15px;stroke:var(--ink2);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-
-/* Nav tabs: underlined editorial text, like DINE / COOK / SAVED in the Dine design —
-   not a stadium-pill segmented control. */
-.tabs{display:flex;gap:26px;background:transparent;padding:0;border-radius:0;margin-bottom:24px;overflow-x:auto}
-.tab{flex:0 0 auto;border:0;background:transparent;color:var(--ink3);font:600 13px/1 var(--sans);
-  letter-spacing:.01em;padding:4px 0 6px;border-bottom:2px solid transparent;cursor:pointer;transition:color .2s,border-color .2s;white-space:nowrap}
-.tab:hover{color:var(--ink)}
-.tab[aria-selected="true"]{background:transparent;color:var(--accent);box-shadow:none;border-bottom-color:var(--accent)}
-
-/* hero */
-.hero{position:relative;border-radius:var(--r);min-height:230px;display:flex;align-items:flex-end;
-  padding:26px;margin-bottom:22px;color:var(--ink);text-align:center;justify-content:center}
-.hero .in{position:relative;z-index:2;max-width:32ch;margin:0 auto;text-align:center}
-.hero .kick{display:flex;align-items:center;justify-content:center;gap:7px;font:600 10px/1 var(--sans);letter-spacing:.18em;
-  text-transform:uppercase;color:var(--ink3);margin:0 0 12px}
-.hero .kick i{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:b 2.6s ease-in-out infinite}
-@keyframes b{0%,100%{opacity:1}50%{opacity:.25}}
-h1{font-size:clamp(30px,5.4vw,48px);font-weight:650;letter-spacing:-.042em;line-height:.98;margin:0;text-wrap:balance}
-h1 em{font-style:normal;color:var(--accent)}
-.hero p{margin:10px auto 0;font-size:13.5px;line-height:1.5;color:var(--ink2);max-width:40ch}
-
-/* search */
-.search{display:flex;gap:9px;align-items:center;background:var(--surf);border:1px solid var(--line);
-  border-radius:var(--r3);padding:5px 5px 5px 16px;margin-bottom:12px;transition:border-color .2s}
-.search:focus-within{border-color:var(--accent)}
-.search svg{width:16px;height:16px;stroke:var(--ink3);fill:none;stroke-width:1.6;flex:0 0 auto}
-.search input{flex:1;border:0;background:0;color:var(--ink);font-size:16px;padding:11px 0;outline:0;min-width:0}
-.search input::placeholder{color:var(--ink3)}
-.search button{border:0;background:var(--accent);color:var(--on-accent);font:600 13px/1 var(--sans);
-  padding:11px 18px;border-radius:var(--r3);cursor:pointer}
-.parsed{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 22px;min-height:22px;
-  font-size:11.5px;color:var(--ink3)}
-.parsed b{font-weight:600;color:var(--ink2)}
-.pz{padding:4px 10px;border-radius:var(--r3);background:var(--surf2);color:var(--ink2);font-weight:550;font-size:11.5px}
-
-/* time — sliding pill */
-.time{position:relative;display:flex;background:var(--surf2);border-radius:var(--r3);padding:5px;margin-bottom:24px}
-.time .glide{position:absolute;top:5px;bottom:5px;width:calc((100% - 10px)/3);border-radius:var(--r3);
-  background:var(--surf);box-shadow:0 1px 4px rgba(0,0,0,.11);transition:transform .55s cubic-bezier(.3,1.05,.3,1)}
-.per{position:relative;z-index:2;flex:1;background:0;border:0;padding:11px 8px;cursor:pointer;text-align:center;
-  color:var(--ink3);transition:color .3s}
-.per[aria-pressed="true"]{color:var(--ink)}
-.per u{display:block;font:600 9.5px/1 var(--sans);letter-spacing:.15em;text-decoration:none;opacity:.65;
-  margin-bottom:5px;font-variant-numeric:tabular-nums}
-.per b{display:block;font-size:14.5px;font-weight:640;letter-spacing:-.025em}
-.per em{font-style:normal;color:var(--accent);font-size:9.5px;letter-spacing:.14em;margin-left:5px}
-
-.lbl{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 13px}
-.lbl b{font:600 10px/1 var(--sans);letter-spacing:.17em;text-transform:uppercase;color:var(--ink3)}
-.lbl span{font-size:11.5px;color:var(--ink3)}
-
-.stage{display:grid;gap:32px;grid-template-columns:1fr}
-@media(min-width:960px){.stage{grid-template-columns:minmax(0,1fr) 380px;align-items:start}}
-
-/*
-  The results rail is only worth a third of a desktop screen once it HOLDS something.
-
-  Before a search it reads "Nothing picked yet", and the 380px column was reserved for
-  that sentence anyway — so a 1440px window opened with every tile crushed into the left
-  two-thirds beside a column of dead space. That is the "it's all on one side" reading,
-  and it is the first thing anyone sees, because it is the state the app loads in.
-
-  Derived from the empty paragraph the render code already writes, via :has(), rather
-  than from a class some other function has to remember to set. There is no second source
-  of truth to fall out of sync: if the list holds results, it has no .empty child, and the
-  rail appears. The rule cannot drift from the thing it describes.
-*/
-@media(min-width:960px){
-  .stage:has(#list > .empty){grid-template-columns:minmax(0,1fr)}
-  .stage:has(#list > .empty) .res{
-    border-left:0;padding-left:0;position:static;
-    border-top:1px solid var(--line);padding-top:24px}
-}
-
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-@media(min-width:760px){.grid{grid-template-columns:repeat(3,1fr)}}
-/* Full width earns a fourth column: at 1180px three tiles are 380px wide each, which is
-   larger than the photograph inside them and reads as padding, not as choice. */
-@media(min-width:1100px){.stage:has(#list > .empty) .grid{grid-template-columns:repeat(4,1fr)}}
-.tile{position:relative;border:0;padding:0;border-radius:var(--r2);overflow:hidden;cursor:pointer;
-  aspect-ratio:1/.82;text-align:left;color:var(--ink);opacity:0;transform:translateY(12px) scale(.98)}
-.tile.in{opacity:1;transform:none;
-  transition:opacity .5s cubic-bezier(.2,.7,.3,1),transform .62s cubic-bezier(.3,1.2,.5,1)}
-.tile .ph{position:absolute;inset:0;transition:transform 1s cubic-bezier(.2,.7,.3,1)}
-.tile:hover .ph{transform:scale(1.07)}
-.tile .bd{position:absolute;inset:auto 0 0 0;padding:12px;display:flex;flex-direction:column;gap:8px;z-index:3;background:var(--surf);transition:background .3s,color .3s}
-.tile svg.ic{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;
-  stroke-linejoin:round;transition:transform .5s cubic-bezier(.3,1.45,.5,1)}
-.tile .nm{font-size:15.5px;font-weight:640;letter-spacing:-.028em;line-height:1.1;display:block}
-.tile .ds{font-size:11px;line-height:1.3;color:var(--ink3);display:block;margin-top:3px}
-.tile .ring{position:absolute;inset:0;border-radius:var(--r2);border:2px solid transparent;z-index:4;transition:border-color .25s}
-.tile[aria-pressed="true"] .ring{border-color:var(--accent)}
-.tile[aria-pressed="true"] svg.ic{transform:scale(1.16)}
-.tile[aria-pressed="true"] .bd{background:var(--accent);color:var(--on-accent)}
-.tile[aria-pressed="true"] .ds{color:var(--on-accent);opacity:.75}
-.pop{animation:p .5s cubic-bezier(.3,1.4,.5,1)}
-@keyframes p{0%{transform:scale(1)}32%{transform:scale(.975)}100%{transform:scale(1)}}
-
-.refine{margin-top:26px;opacity:.42;pointer-events:none;transition:opacity .4s}
-.refine.on{opacity:1;pointer-events:auto}
-.sliders{display:grid;gap:20px;grid-template-columns:1fr}
-@media(min-width:620px){.sliders{grid-template-columns:repeat(3,1fr);gap:26px}}
-.sl label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
-.sl label b{font:600 10px/1 var(--sans);letter-spacing:.15em;text-transform:uppercase;color:var(--ink3)}
-.sl label span{font-size:13px;font-weight:650;color:var(--accent);font-variant-numeric:tabular-nums}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:0;cursor:pointer;margin:0;display:block}
-input[type=range]::-webkit-slider-runnable-track{height:2px;border-radius:2px;background:var(--line2)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
-  background:var(--accent);margin-top:-6.5px;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
-input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
-input[type=range]::-moz-range-track{height:2px;border-radius:2px;background:var(--line2)}
-input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:var(--accent)}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.chip{font:550 12.5px/1 var(--sans);color:var(--ink2);background:var(--surf);border:1px solid var(--line);
-  padding:9px 14px;border-radius:var(--r3);cursor:pointer;transition:.2s}
-.chip:hover{border-color:var(--line2);color:var(--ink)}
-.chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-
-/*
-  The sticky rail had no height limit, so once the results list grew taller than the
-  viewport its bottom was simply unreachable: sticky pins the box, the page has nothing
-  left to scroll, and the last recipes sat below the fold with no way to get to them. It
-  looked like a short list rather than a broken one, which is why it survived.
-
-  A sticky element that can overflow MUST own its own scroll. max-height ties it to the
-  viewport and overflow-y gives it back the scroll the page can no longer provide.
-*/
-@media(min-width:960px){.res{border-left:1px solid var(--line);padding-left:26px;position:sticky;top:20px;
-  max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}}
-@media(max-width:959px){.res{border-top:1px solid var(--line);padding:24px 0 0}}
-.rhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:14px}
-.rhead b{font-size:15px;font-weight:650;letter-spacing:-.025em}
-.rhead span{font-size:11.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
-.card{display:flex;gap:12px;padding:9px;border-radius:var(--r2);background:var(--surf);border:1px solid var(--line);
-  margin-bottom:9px;cursor:pointer;opacity:0;transform:translateY(9px);transition:border-color .2s;
-  /* the card is a <button> so it is keyboard-reachable; these four keep it looking
-     exactly like the prototype's <div>, the same way .rc already does */
-  width:100%;text-align:left;font:inherit;color:inherit}
-.card.in{opacity:1;transform:none;transition:opacity .45s,transform .55s cubic-bezier(.25,.9,.3,1),border-color .2s}
-.card:hover{border-color:var(--line2)}
-.card .th{width:62px;height:62px;border-radius:10px;flex:0 0 auto}
-.card h3{margin:0;font-size:14px;font-weight:640;letter-spacing:-.022em}
-.card p{margin:3px 0 0;font-size:11.5px;color:var(--ink2);line-height:1.4}
-.exit{display:flex;align-items:center;gap:9px;margin-top:7px;flex-wrap:wrap}
-.st{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--accent)}
-.st i{width:5px;height:5px;border-radius:50%;background:currentColor}
-.st.w{color:var(--ink3)}
-.mt{font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
-.planb{margin-top:8px;padding:9px 11px;background:var(--surf2);border-radius:9px;font-size:11px;color:var(--ink2);line-height:1.45}
-.planb b{color:var(--ink)}
-.rc{display:block;width:100%;text-align:left;background:var(--surf);border:1px solid var(--line);
-  border-radius:var(--r2);overflow:hidden;margin-bottom:10px;cursor:pointer;opacity:0;transform:translateY(9px)}
-.rc.in{opacity:1;transform:none;transition:opacity .45s,transform .55s cubic-bezier(.25,.9,.3,1)}
-.rc .ph{height:104px}
-.rc .bd2{padding:12px 13px}
-.rc h3{margin:0;font-size:14.5px;font-weight:640;letter-spacing:-.022em}
-.rc p{margin:3px 0 0;font-size:11.5px;color:var(--ink2)}
-.rc .meta{display:flex;gap:14px;margin-top:9px;font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums}
-.rc .meta b{color:var(--accent);font-weight:650}
-.auth{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:26px;text-align:center;max-width:380px;margin:0 auto}
-.auth h3{margin:0 0 6px;font-size:19px;font-weight:650;letter-spacing:-.03em}
-.auth p{margin:0 0 18px;font-size:13px;color:var(--ink2);line-height:1.5}
-.auth input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);
-  border-radius:var(--r3);padding:12px 16px;font-size:16px;margin-bottom:9px;outline:0}
-.auth input:focus{border-color:var(--accent)}
-.auth button{width:100%;border:0;background:var(--accent);color:var(--on-accent);font:650 13.5px/1 var(--sans);
-  padding:13px;border-radius:var(--r3);cursor:pointer}
-.segs{display:flex;gap:5px;background:var(--surf2);padding:4px;border-radius:var(--r3);margin-bottom:18px}
-.seg{flex:1;border:0;background:0;color:var(--ink3);font:600 13px/1 var(--sans);padding:10px;
-  border-radius:var(--r3);cursor:pointer;transition:.25s}
-.seg[aria-pressed="true"]{background:var(--surf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.09)}
-.who{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--ink2)}
-.who b{color:var(--ink);font-weight:600}
-.savebtn{margin-left:auto;border:1px solid var(--line);background:var(--surf);color:var(--ink2);
-  font:600 11px/1 var(--sans);padding:7px 12px;border-radius:var(--r3);cursor:pointer}
-.savebtn[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.empty{color:var(--ink3);font-size:13.5px;line-height:1.55}
-/* Degraded-source notice. Recessed surface, --ink2 not --ink3: it is an explanation the
-   user needs to actually read, not a caption, and --ink3 is the quietest tone in the
-   palette (CLAUDE.md §7 flags it as the one most likely to miss AA). No accent — the
-   accent is spent on selection and live state, and this is neither. */
-.srcnote{background:var(--surf2);border-radius:var(--r2);padding:10px 12px;margin-bottom:12px;
-  color:var(--ink2);font-size:12.5px;line-height:1.5}
-
-/* venue detail */
-.detail{display:none}
-body[data-view="detail"] .detail{display:block}
-body[data-view="detail"] .browse{display:none}
-.back{display:inline-flex;align-items:center;gap:7px;font:600 12.5px/1 var(--sans);color:var(--ink2);
-  background:var(--surf);border:1px solid var(--line);padding:10px 15px;border-radius:var(--r3);cursor:pointer;margin-bottom:16px}
-.back:hover{color:var(--ink)}
-.dhero{position:relative;border-radius:var(--r);min-height:290px;display:flex;align-items:flex-end;padding:24px;color:var(--ink)}
-.dhero .in{position:relative;z-index:3}
-.dhero h2{margin:0;font-size:clamp(28px,4.6vw,42px);font-weight:650;letter-spacing:-.04em;line-height:1}
-.dhero .sub{margin:8px 0 0;font-size:13.5px;color:var(--ink2);line-height:1.45}
-/* No photo: the name is the header. Type does the work an empty picture frame used to
-   pretend to do, and the useful facts arrive above the fold on a phone. */
-.dhead{padding:6px 0 2px}
-.dhead h2{margin:0;font-size:clamp(34px,7vw,56px);font-weight:680;letter-spacing:-.045em;line-height:.98;text-wrap:balance}
-.dhead .kind{margin:12px 0 0;font-size:15px;font-weight:600;color:var(--ink)}
-.dhead .addr{margin:4px 0 0;font-size:14px;color:var(--ink2);line-height:1.45}
-/* The useful part: a ruled list, not a grid of boxes. A missing field is a missing row,
-   never an empty cell. Spend and time lead because that is the order people decide in. */
-.util{margin:22px 0 0;padding:0;border-top:1px solid var(--line2)}
-.util>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:baseline;
-  padding:13px 0;border-bottom:1px solid var(--line)}
-.util dt{font:600 12px/1.3 var(--sans);color:var(--ink2)}
-.util dd{margin:0}
-.util dd b{font-size:17px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.util dd span{margin-left:8px;font-size:13px;color:var(--ink2)}
-.unpub{margin:0;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.5;color:var(--ink2);max-width:60ch}
-@media(min-width:820px){.util{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));column-gap:28px}
-  .util>div{grid-template-columns:1fr;gap:4px}.unpub{grid-column:1/-1}}
-@media(max-width:819px){.dgrid>div:last-child{order:-1}}
-/* Three tiers instead of six equal buttons: one primary (go), the two ways to check
-   before going (call, menu), then the quiet keep-it actions. Flex-wrap so a venue with no
-   phone or no site loses a button without leaving a hole. */
-.side{display:flex;flex-wrap:wrap;gap:8px}
-.side .cta,.side .cta2{margin:0;min-height:44px}
-.side .cta{flex:1 1 100%}
-.side a.cta2{flex:1 1 40%}
-.side button.cta2{flex:1 1 auto;width:auto;white-space:nowrap;padding:13px 14px;background:var(--surf2);border-color:transparent;font-weight:600;color:var(--ink2)}
-.side button.cta2:hover{color:var(--ink)}
-.side .hours,.side .sh{flex:1 1 100%}
-.soc{color:var(--ink);text-decoration:none}
-.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
-.gal .ph{aspect-ratio:1/1;border-radius:11px}
-.dgrid{display:grid;gap:26px;grid-template-columns:1fr;margin-top:26px}
-@media(min-width:820px){.dgrid{grid-template-columns:minmax(0,1fr) 300px}}
-.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);
-  border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
-@media(min-width:560px){.facts{grid-template-columns:repeat(4,1fr)}}
-.fact{background:var(--surf);padding:14px 13px}
-.fact u{display:block;font:600 9.5px/1 var(--sans);letter-spacing:.15em;text-transform:uppercase;
-  color:var(--ink3);text-decoration:none;margin-bottom:7px}
-.fact b{font-size:14.5px;font-weight:640;letter-spacing:-.02em}
-.fact span{display:block;font-size:11px;color:var(--ink3);margin-top:3px}
-h4{font:600 10px/1 var(--sans);letter-spacing:.17em;text-transform:uppercase;color:var(--ink3);margin:26px 0 12px}
-.known{display:grid;gap:9px}
-.dish{display:flex;justify-content:space-between;gap:14px;align-items:baseline;padding-bottom:9px;border-bottom:1px solid var(--line)}
-.dish b{font-size:14px;font-weight:600;letter-spacing:-.02em}
-.dish p{margin:3px 0 0;font-size:11.5px;color:var(--ink2);line-height:1.4}
-.dish span{font-size:11.5px;color:var(--ink3);white-space:nowrap;font-variant-numeric:tabular-nums}
-.socials{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.soc{width:38px;height:38px;display:grid;place-items:center;border-radius:var(--r3);background:var(--surf);
-  border:1px solid var(--line);cursor:pointer;transition:.2s}
-.soc:hover{border-color:var(--accent);color:var(--accent)}
-.soc svg{width:16px;height:16px;fill:currentColor}
-.side{background:var(--surf);border:1px solid var(--line);border-radius:var(--r2);padding:16px}
-.side .cta{display:block;width:100%;border:0;background:var(--accent);color:var(--on-accent);
-  font:650 13.5px/1 var(--sans);padding:14px;border-radius:var(--r3);cursor:pointer;margin-bottom:8px}
-.side .cta2{display:block;width:100%;border:1px solid var(--line);background:var(--surf);color:var(--ink);
-  font:600 13px/1 var(--sans);padding:13px;border-radius:var(--r3);cursor:pointer;margin-bottom:8px}
-.hours{margin-top:14px;font-size:12px;color:var(--ink2);line-height:1.7}
-.hours div{display:flex;justify-content:space-between;gap:10px}
-.hours .now{color:var(--accent);font-weight:600}
-
-.note{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--ink2);font-size:12.5px;line-height:1.7;max-width:70ch}
-.note b{color:var(--ink);font-weight:640}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}
-  .tile,.card{opacity:1!important;transform:none!important}}
-
-/* ─── REAL PHOTOGRAPHY ────────────────────────────────────────────────────────
-   Everything above is the prototype. This is the one place it has to change,
-   because the prototype's whole photographic layer was a stand-in for the Google
-   Places images the app already pays for.
-
-   `.ph.has-photo` carries a real image and drops the "Image" caption; a `.ph`
-   with no photo keeps the prototype's neutral panel exactly as it was, which is
-   the correct state for a venue Google returns no photograph for. */
-.ph.has-photo{background-size:cover;background-position:center}
-.ph.has-photo::after{content:none}
-
-/* The canvas must be painted, or the safe-area regions on a notched iPhone show
-   straight through the app (CLAUDE.md §6). The prototype only ever painted <body>
-   because it was never opened on a phone. */
-html{background:var(--bg)}
-
-/* The search input has a visible placeholder but no visible label; screen readers still
-   need one. `.sr-only` is deliberately NOT used — it is position:absolute and escapes an
-   unpositioned interactive ancestor (CLAUDE.md §12). Clip-path stays put. */
-.visually-hidden{position:static;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;display:inline-block}
-
-/* Landscape safe area. A notched iPhone reports ~59px on `safe-area-inset-left/right`
-   when rotated and 0 everywhere else; the prototype consumed neither, so in landscape
-   the content sat under the notch. One rule on the only wrapper, so it cannot drift. */
-.wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
-
-/* ─── PHONE FIXES THE PROTOTYPE NEVER HAD ─────────────────────────────────────
-   The prototype was authored in a desktop browser and never opened on a handset.
-   These are the three things a real phone breaks, all measured by verify/checks.mjs.
-
-   1. 44pt targets via an INVISIBLE box, never grown ink (CLAUDE.md §11.3). Every
-      small control keeps its exact painted size; only the touch area reaches 44.
-   2. Form fields at 16px. Below that iOS Safari ZOOMS the page on focus and never
-      zooms back — the selects were 12px.
-   3. The header must wrap. Logo + two selects + a button exceeds 393px, which
-      pushed the right-hand control to within 6px of the bezel. */
-.tab,.search button,.savebtn,.back,.chip,.seg,.per,.soc,.icb{position:relative;touch-action:manipulation}
-.tab::before,.search button::before,.savebtn::before,.back::before,.chip::before,
-.seg::before,.per::before,.soc::before,.icb::before{
-  content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);
-  min-height:44px;pointer-events:auto}
-.sel{font-size:16px;min-height:44px}
-.icb{min-width:44px}
-header{flex-wrap:wrap}
-.hctrl{flex-wrap:wrap;justify-content:flex-end}
-/* The three sliders are 20px tall with a 2px track and a 15px thumb, so the ELEMENT is
-   almost entirely transparent. Growing the box to 44 grows the touch area and no ink. */
-input[type=range]{height:44px}
-.auth button{position:relative;touch-action:manipulation;min-height:44px}
-/* The search field itself is 41px inside the pill. Its own box carries the target — a
-   ::before would sit over the text and swallow the caret. Padding, not ink: the pill's
-   fill belongs to `.search`, so the input growing 3px changes nothing visible. */
-.search input{padding:13px 0}
-
-/* ── the recipe screen ───────────────────────────────────────────────────────── */
-.rtags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
-.steps{margin:10px 0 0;padding:0;list-style:none;counter-reset:s}
-.steps li{counter-increment:s;position:relative;padding:0 0 16px 34px;font-size:14px;line-height:1.62;color:var(--ink2)}
-.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;
-  display:grid;place-items:center;font:650 10.5px/1 var(--sans);color:var(--ink3);
-  border:1px solid var(--line);background:var(--surf)}
-.steps li:last-child{padding-bottom:0}
-.side .sh{margin:0 0 10px}
-.ings{border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;margin-bottom:14px}
-.ing{display:flex;justify-content:space-between;gap:14px;padding:10px 13px;font-size:12.5px;
-  border-bottom:1px solid var(--line)}
-.ing:last-child{border-bottom:0}
-.ing span{color:var(--ink2)}
-.ing b{color:var(--ink);font-weight:640;font-variant-numeric:tabular-nums;white-space:nowrap}
-
-/* ── entrance: the detail screen composes itself ─────────────────────────────── */
-/* Decoration only. Every fact, name and action is present and legible on first paint —
-   the hero name once shipped stranded at opacity:0 and that must not recur (§8). So the
-   hero is NOT animated; only the secondary bands settle in beneath it. */
-body[data-view="detail"] .gal>*,body[data-view="detail"] .rtags,
-body[data-view="detail"] .dgrid>*{animation:settle .5s cubic-bezier(.22,.8,.3,1) both}
-body[data-view="detail"] .gal>*:nth-child(2){animation-delay:.05s}
-body[data-view="detail"] .gal>*:nth-child(3){animation-delay:.1s}
-body[data-view="detail"] .gal>*:nth-child(4){animation-delay:.15s}
-body[data-view="detail"] .dgrid>*:nth-child(2){animation-delay:.08s}
-@keyframes settle{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-
-/* A photograph is not a background — it is a surface with its own tone, and the venue
-   name and its sub-line sit on top of it. Without a scrim the sub-line lands on whatever
-   the photo happens to be (grey ink on a grey bowl, measured unreadable on the Irish stew
-   shot). The scrim is a legibility device, not decoration: it only exists where a photo
-   exists, and the text is forced to a fixed light ink over it in BOTH schemes, because the
-   effective background is the photo, not the page. */
-.dhero.has-photo::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;
-  background:linear-gradient(to top,rgba(0,0,0,.80) 0%,rgba(0,0,0,.55) 28%,rgba(0,0,0,.12) 62%,transparent 88%)}
-.dhero.has-photo h2{color:#FFF;text-shadow:0 1px 22px rgba(0,0,0,.35)}
-.dhero.has-photo .sub{color:rgba(255,255,255,.86)}
-
-/* The hero carries the top result's photograph (see prototype.ts). Same scrim contract as
-   the venue hero: the picture is the background, so the type is pinned to a light ink and
-   the wash exists only where a photo does. */
-.hero.has-photo{background-size:cover;background-position:center}
-.hero.has-photo::after{content:none}
-.hero.has-photo::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;
-  background:linear-gradient(to top,rgba(0,0,0,.72) 0%,rgba(0,0,0,.52) 40%,rgba(0,0,0,.34) 100%)}
-.hero.has-photo h1{color:#FFF}
-.hero.has-photo .kick{color:rgba(255,255,255,.78)}
-.hero.has-photo p{color:rgba(255,255,255,.84)}
-
-/* The tab strip scrolls when four labels do not fit, but the scrollbar itself was
-   rendering as a grey sliver welded to the right edge with "Saved" tucked under it. */
-.tabs{scrollbar-width:none;-ms-overflow-style:none}
-.tabs::-webkit-scrollbar{display:none}
-
-/* "Kept on this device" replaced the signed-in row; it is a statement, not an account. */
-.who{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border:1px solid var(--line);
-  border-radius:var(--r2);background:var(--surf)}
-.who b{font-size:14px;font-weight:640;letter-spacing:-.02em}
-.who span{font-size:11.5px;color:var(--ink3)}
-
-/* The Saved screen at desktop width: two words of segmented control stretched across
-   1180px, a full-bleed banner above it, and the empty-state line stranded alone at the
-   far left. Two labels do not need a metre of pill. The whole column is capped and the
-   controls sit at their natural size. */
-#savedwrap{max-width:560px}
-#savedwrap .segs{display:inline-flex;width:auto}
-#savedwrap .seg{flex:0 0 auto;padding:10px 20px}
-#savedwrap .who{text-align:left;align-items:flex-start}
-#savedwrap .grid{max-width:560px}
-
-/* Sign-in inside the Saved header. It is an offer, not a gate — the list above it is
-   already usable, so this sits quietly under it rather than blocking anything. */
-.siform{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
-.siform input{flex:1 1 180px;min-width:0;font-size:16px;color:var(--ink);background:var(--surf2);
-  border:1px solid var(--line);border-radius:var(--r3);padding:11px 15px;outline:0}
-.siform input:focus{border-color:var(--accent)}
-.siform button{border:0;background:var(--accent);color:var(--on-accent);font:600 13px/1 var(--sans);
-  padding:12px 18px;border-radius:var(--r3);cursor:pointer;white-space:nowrap}
-.siform button:disabled{opacity:.55;cursor:default}
-.simsg{display:block;font-size:11.5px;line-height:1.45;color:var(--ink3)}
-.simsg:not(:empty){margin-top:9px}
-.simsg.ok{color:var(--ink2)}
-.simsg.bad{color:var(--accent)}
-#savedwrap .who{gap:2px}
-
-/* The Find-them row carries words now, not bare glyphs — a link that cannot say where it
-   goes is not a link anyone can trust. */
-.socials { flex-wrap: wrap; gap: 8px; }
-.socials .soc { display: inline-flex; align-items: center; gap: 8px; width: auto; padding: 0 14px; height: 40px; border-radius: 999px; }
-.socials .soc svg { width: 18px; height: 18px; flex: 0 0 auto; }
-.socials .soc span { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
-.gal a { display: block; }
-/* The wordmark is a real control now, so it must not inherit button chrome. */
-button.logo { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
-
-/* Photo viewer — in the page, never a new tab. */
-.viewer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
-  background: rgba(12, 11, 10, 0.92); padding: 24px; }
-.viewer img { max-width: min(96vw, 1200px); max-height: 86dvh; border-radius: 14px; display: block; }
-.vclose { position: absolute; top: 16px; right: 16px; height: 40px; padding: 0 16px;
-  border-radius: 999px; border: 0; cursor: pointer; font: inherit; font-weight: 600;
-  background: rgba(255,255,255,0.92); color: #17150f; }
-.vnav { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px;
-  border-radius: 999px; border: 0; cursor: pointer; font-size: 26px; line-height: 1;
-  background: rgba(255,255,255,0.92); color: #17150f; }
-.vprev { left: 16px; } .vnext { right: 16px; }
-.vcount { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
-  color: rgba(255,255,255,0.86); font-size: 13px; letter-spacing: 0.02em; }
-.galb { border: 0; padding: 0; cursor: zoom-in; }
-@media (max-width: 640px) { .vnav { width: 40px; height: 40px; } .viewer { padding: 12px; } }
-
-/* Provider sign-in sits above the email fallback. */
-.gbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  width: 100%; height: 46px; margin: 10px 0 8px; border-radius: 12px; cursor: pointer;
-  font: inherit; font-weight: 600; border: 1px solid rgba(0,0,0,0.14);
-  background: #fff; color: #17150f; }
-.gbtn svg { width: 18px; height: 18px; }
-:root[data-theme="dark"] .gbtn { background: #f6f4ef; }
-
-.story { margin: 6px 0 4px; line-height: 1.55; opacity: 0.92; }
-.src { font-size: 12px; opacity: 0.62; margin: 2px 0 18px; }
-.src a { color: inherit; }
-
-/* ── BRAND TYPEFACE ─────────────────────────────────────────────────────────
- * The four Schibsted Grotesk woff2 files have been sitting in public/fonts and
- * preloaded from index.html since the prototype landed, but nothing ever
- * declared an @font-face for them and `--sans` never named the family. The
- * browser dutifully downloaded two variable fonts on every page load and then
- * rendered the entire app in -apple-system. Declared and wired here rather than
- * in the :root block above, so the verbatim prototype block stays untouched.
- */
 @font-face{
   font-family:"Schibsted Grotesk";
   src:url("/fonts/schibsted-grotesk-latin-wght-normal.woff2") format("woff2-variations");
@@ -526,320 +22,453 @@ button.logo { background: none; border: 0; padding: 0; font: inherit; color: inh
   font-weight:100 900;font-style:italic;font-display:swap;
   unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
-:root,:root[data-theme="light"],:root[data-theme="dark"]{
-  --sans:"Schibsted Grotesk",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Inter,system-ui,sans-serif;
-}
-
-/* One tile leads. Thirty-three tiles at equal weight is a taxonomy, not a recommendation —
-   the featured pick is what "right now" is actually worth. */
-@media(min-width:760px){.grid > .tile.lead{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}}
-.grid > .tile.lead .nm{font-size:24px;letter-spacing:-.032em}
-.grid > .tile.lead .ds{font-size:13px}
-#gridmore{margin-top:10px}
-/* `.grid{display:grid}` outranks the UA's `[hidden]{display:none}`, so "More occasions (27)"
-   hid nothing: all 33 tiles always rendered and pushed the results ~3,700px down on a phone. */
-.grid[hidden]{display:none}
-.moretog{display:block;margin:14px auto 0;padding:10px 18px;border:1px solid var(--line,rgba(0,0,0,.14));
-  background:transparent;border-radius:999px;font:inherit;font-size:13px;font-weight:600;
-  color:var(--ink2,inherit);cursor:pointer;transition:background .2s,border-color .2s}
-.moretog:hover{background:var(--surf)}
-.moretog:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-
-/* Phone: the first venue was a full screen below the fold, behind a tall photo-less hero,
-   a full-height search row and the period pills. Tighten the top so the occasion grid
-   and results arrive inside the first screen. Desktop is untouched. */
-@media(max-width:600px){
-  header{margin-bottom:10px;gap:8px}
-  .hero{min-height:0;padding-top:18px;padding-bottom:18px}
-  .hero:not(.has-photo){background:none;border:0;box-shadow:none}
-  .hero h1{font-size:30px;line-height:1.05}
-  .hero p{margin-top:6px;font-size:13px}
-  .hero .kick{margin-bottom:8px}
-  /* The plate's inner frame drew an empty card round the headline when there is no photo. */
-  .hero.ph:not(.has-photo)::before{content:none}
-  /* Header in two clean rows — name + theme, then city + hour — instead of wrapping the
-     theme button onto a third row of its own. */
-  header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
-  .hctrl{display:contents}
-  #home{grid-column:1;grid-row:1;justify-self:start}
-  #t{grid-column:2;grid-row:1}
-  #city{grid-column:1;grid-row:2;min-width:0;width:100%}
-  #hour{grid-column:2;grid-row:2}
-  /* A tile with no photograph was a tall grey void above its label — sixty percent of every
-     plate empty. Without a photo the label IS the tile, so it sizes to its content. */
-  .grid > .tile:has(> .ph:not(.has-photo)){aspect-ratio:auto;min-height:92px}
-  .grid > .tile:has(> .ph:not(.has-photo)) .bd{position:relative;inset:auto;height:100%;justify-content:flex-end}
-  .grid > .tile:has(> .ph:not(.has-photo)) > .ph{display:none}
-}
-
-/* The decision line on a venue page: will I make it, and what is the sky doing. */
-.moment{display:flex;flex-direction:column;gap:4px;padding:14px 16px;margin-bottom:18px;border-radius:var(--r2);
-  background:var(--surf);border:1px solid var(--line)}
-.moment b{font-size:15px;font-weight:640;letter-spacing:-.02em;color:var(--ink)}
-.moment span{font-size:13px;color:var(--ink2)}
-.moment .src{margin:4px 0 0}
-
-/* ── THE NEW LOOK (2026-11-25, revised from Lunika's Pinterest) ─────────────────
- * Studied his boards "design inspo", "Creative Art" and "really rich": editorial serif
- * headlines over food and hospitality photography, analogue film warmth, signal red
- * (a Porsche, a phone box, a cocktail), deep Riviera navy, prints set in paper borders.
- * So: one signal-red accent, a neutral paper ground (not the retired cream), a navy night
- * mode, and Instrument Serif for names and headlines. Contrast measured: ink3 ≈4.9:1
- * light, ≈5.9:1 dark; accent text ≈6.1:1 light, ≈6.8:1 dark. Four blocks, same order (§7).
- */
-:root{--bg:#F5F4F2;--surf:#FFFFFF;--surf2:#ECEBE7;--ink:#141414;--ink2:#55544F;--ink3:#6B6A65;--line:#E2E1DC;--line2:#C9C8C2;--accent:#B8261A;--on-accent:#FFFFFF;--tint:#F4E5E1}
-@media(prefers-color-scheme:dark){:root{--bg:#0B1220;--surf:#131C2C;--surf2:#1B2638;--ink:#F3F1EC;--ink2:#AEB4BF;--ink3:#8A93A1;--line:#212C3E;--line2:#33405A;--accent:#FF6B57;--on-accent:#1A0603;--tint:#1A2436}}
-:root[data-theme="dark"]{--bg:#0B1220;--surf:#131C2C;--surf2:#1B2638;--ink:#F3F1EC;--ink2:#AEB4BF;--ink3:#8A93A1;--line:#212C3E;--line2:#33405A;--accent:#FF6B57;--on-accent:#1A0603;--tint:#1A2436}
-:root[data-theme="light"]{--bg:#F5F4F2;--surf:#FFFFFF;--surf2:#ECEBE7;--ink:#141414;--ink2:#55544F;--ink3:#6B6A65;--line:#E2E1DC;--line2:#C9C8C2;--accent:#B8261A;--on-accent:#FFFFFF;--tint:#F4E5E1}
 @font-face{font-family:"Instrument Serif";src:url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
   font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Instrument Serif";src:url("/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
   font-weight:400;font-style:italic;font-display:swap}
-:root{--serif:"Instrument Serif","Times New Roman",Georgia,serif}
 
-/* Type: bold names, and italic only for the one emotional word. */
-/* Headlines and venue names in the serif, set large; everything you read to decide stays
-   in the grotesk. The emotional word is the serif italic, in red. */
-h1{font-family:var(--serif);font-weight:400;letter-spacing:-.02em;line-height:.95}
-h1 em{font-style:italic;font-weight:400;color:var(--accent)}
-.hero h1{font-size:clamp(40px,7vw,72px)}
-.dhero h2,.dhead h2{font-family:var(--serif);font-weight:400;letter-spacing:-.015em;font-size:clamp(38px,6vw,64px);line-height:.95}
-.logo{font-weight:700}
+/* ─── TOKENS ─────────────────────────────────────────────────────────────────
+   "Luxury, but make it food." Lunika's own palette, used structurally for the first
+   time instead of as a single red speck on grey:
+   - Riviera navy carries the frame of the site: the top bar, the masthead, the phone
+     tab bar, the map pins. It is what makes this read as a place, not a form.
+   - Paper is the reading ground. Cards sit on it in white.
+   - Signal red is spent only on selection and the one main action.
+   - Emerald says "open". Nothing else is green.
+   Four blocks, same values, in the order §7 requires. */
+:root{color-scheme:light;
+  --bg:#F5F4F2;--surf:#FFFFFF;--surf2:#ECEBE7;--plate:#E4E6EB;
+  --ink:#141414;--ink2:#55544F;--ink3:#6B6A65;--line:#E2E1DC;--line2:#C9C8C2;
+  --accent:#B8261A;--on-accent:#FFFFFF;--open:#1B5E3A;--tint:#F4E5E1;
+  --navy:#0B1220;--navy2:#16213A;--navy-line:#26324C;--on-navy:#F3F1EC;--on-navy2:#B4BBC7;--navy-accent:#FF6B57;
+  --on-photo:#FFFFFF;
+  --serif:"Instrument Serif","Times New Roman",Georgia,serif;
+  --sans:"Schibsted Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --r:16px;--r2:12px;--r3:10px;
+  --topH:64px;
+  --shadow:0 1px 2px rgba(11,18,32,.06),0 8px 24px rgba(11,18,32,.06);
+  --shadow-hi:0 2px 4px rgba(11,18,32,.08),0 18px 40px rgba(11,18,32,.14)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;
+  --bg:#0B1220;--surf:#131C2C;--surf2:#1B2638;--plate:#1B2638;
+  --ink:#F3F1EC;--ink2:#AEB4BF;--ink3:#8A93A1;--line:#212C3E;--line2:#33405A;
+  --accent:#FF6B57;--on-accent:#1A0603;--open:#5BC48A;--tint:#1A2436;
+  --navy:#060A14;--navy2:#0F1729;--navy-line:#1E2940;--on-navy:#F3F1EC;--on-navy2:#AEB4BF;--navy-accent:#FF6B57}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0B1220;--surf:#131C2C;--surf2:#1B2638;--plate:#1B2638;
+  --ink:#F3F1EC;--ink2:#AEB4BF;--ink3:#8A93A1;--line:#212C3E;--line2:#33405A;
+  --accent:#FF6B57;--on-accent:#1A0603;--open:#5BC48A;--tint:#1A2436;
+  --navy:#060A14;--navy2:#0F1729;--navy-line:#1E2940;--on-navy:#F3F1EC;--on-navy2:#AEB4BF;--navy-accent:#FF6B57}
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#F5F4F2;--surf:#FFFFFF;--surf2:#ECEBE7;--plate:#E4E6EB;
+  --ink:#141414;--ink2:#55544F;--ink3:#6B6A65;--line:#E2E1DC;--line2:#C9C8C2;
+  --accent:#B8261A;--on-accent:#FFFFFF;--open:#1B5E3A;--tint:#F4E5E1;
+  --navy:#0B1220;--navy2:#16213A;--navy-line:#26324C;--on-navy:#F3F1EC;--on-navy2:#B4BBC7;--navy-accent:#FF6B57}
 
-/* Results read as a list you can compare, not a stack of boxes: hairline rows. */
-#list .card{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;
-  padding:14px 0;gap:14px}
-#list .card:hover{border-color:var(--line)}
-#list .card:hover h3{color:var(--accent)}
-#list .card .th{width:72px;height:72px;border-radius:12px}
-#list .card h3{font-size:15px;font-weight:650;letter-spacing:-.02em}
-.st{font-size:11px}
-/* Tabular figures give this face a full-width comma ("1 , 4 km"); proportional reads right. */
-.mt{font-size:11px;font-variant-numeric:normal}
+/* ─── BASE ───────────────────────────────────────────────────────────────── */
+*{box-sizing:border-box}
+html{background:var(--bg);overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--sans);
+  -webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select{font-family:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.visually-hidden{position:static;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;display:inline-block}
+/* One centred container for every band. Landscape notches are consumed here, once. */
+.cx{width:100%;max-width:1680px;margin:0 auto;
+  padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+@media(min-width:1100px){.cx{padding-left:max(36px,env(safe-area-inset-left));padding-right:max(36px,env(safe-area-inset-right))}}
+h1,h2,h3{overflow-wrap:break-word;min-width:0}
 
-/* The pick: the answer, set apart. Editorial card with depth and atmosphere. */
-#list .card.pick{flex-direction:column;gap:0;padding:0;margin:0 0 24px;border-bottom:none;
-  border-radius:16px;overflow:hidden;background:var(--surf);
-  box-shadow:0 8px 32px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.04);transform:none}
-@media(prefers-color-scheme:dark){#list .card.pick{box-shadow:0 8px 32px rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.15)}}
-#list .card.pick .pk{margin:0;padding:16px 20px 0;font:700 10.5px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
-#list .card.pick .th{width:100%;height:auto;aspect-ratio:4/3;border-radius:0;margin:0;box-shadow:none}
-#list .card.pick > div:last-child{padding:0 20px 20px}
-#list .card.pick h3{font-family:var(--serif);font-size:32px;font-weight:400;letter-spacing:-.01em;line-height:1}
-#list .card.pick p{font-size:13px}
-#list .card.pick .why{margin-top:8px;font-size:14px;line-height:1.5;color:var(--ink)}
-#list .card.pick .st{font-size:12px}
-#list .card.pick .exit{padding-top:4px}
+/* ─── TOP BAR ────────────────────────────────────────────────────────────────
+   A real site header: wordmark, sections, the city and the hour. Sticky on desktop so
+   the sections are always one click away; in flow on a phone. */
+.top{background:var(--navy);color:var(--on-navy);border-bottom:1px solid var(--navy-line);z-index:40}
+@media(min-width:1100px){.top{position:sticky;top:0}}
+.top-in{display:flex;align-items:center;gap:28px;min-height:var(--topH)}
+.logo{background:none;border:0;padding:0;color:var(--on-navy);font:400 26px/1 var(--serif);letter-spacing:-.01em;white-space:nowrap}
+.logo em{font-style:italic;color:var(--navy-accent)}
+.tabs{display:flex;gap:28px;align-self:stretch}
+.tab{position:relative;background:none;border:0;padding:0 2px;color:var(--on-navy2);font:500 14px/1 var(--sans);
+  white-space:nowrap;border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
+.tab:hover{color:var(--on-navy)}
+.tab[aria-selected="true"]{color:var(--on-navy);border-bottom-color:var(--navy-accent)}
+.hctrl{margin-left:auto;display:flex;align-items:center;gap:14px}
+.fld{display:flex;align-items:center;gap:8px;color:var(--on-navy2);font-size:12px}
+.fld span{display:none}
+@media(min-width:1100px){.fld span{display:inline}}
+.sel{background:var(--navy2);color:var(--on-navy);border:1px solid var(--navy-line);border-radius:var(--r3);
+  font:500 16px/1 var(--sans);padding:0 12px;height:40px;min-width:0}
+#city{width:150px}
+.sel:focus{outline:none;border-color:var(--navy-accent)}
+.icb{width:40px;height:40px;display:grid;place-items:center;background:var(--navy2);border:1px solid var(--navy-line);
+  border-radius:var(--r3)}
+.icb svg{width:16px;height:16px;stroke:var(--on-navy);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
-/* Three alternatives: a horizontal strip of polished photo cards beneath the pick. */
-.alts{display:flex;gap:12px;padding:0 0 24px;margin-bottom:24px;border-bottom:1px solid var(--line)}
-#list .card.alt{flex:1 1 0;min-width:0;flex-direction:column;gap:0;padding:0;border:0;border-bottom:0;
-  border-radius:12px;overflow:hidden;background:var(--surf);
-  box-shadow:0 2px 12px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);
-  transition:transform .2s ease,box-shadow .2s ease}
-#list .card.alt:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.1),0 2px 6px rgba(0,0,0,.06)}
-@media(prefers-color-scheme:dark){#list .card.alt{box-shadow:0 2px 12px rgba(0,0,0,.2),0 1px 3px rgba(0,0,0,.12)}
-  #list .card.alt:hover{box-shadow:0 6px 20px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.2)}}
-#list .card.alt .th{width:100%;height:auto;aspect-ratio:3/4;border-radius:0;margin:0}
-#list .card.alt .th:not(.has-photo){display:block;background:var(--surf2)}
-#list .card.alt h3{font-family:var(--serif);font-size:15px;font-weight:400;line-height:1.15;
-  padding:10px 12px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#list .card.alt > div:last-child > p:not(.st){display:none}
-#list .card.alt .exit{padding:2px 12px 10px}
-#list .card.alt .st{color:var(--ink3)}
-#list .card.alt .mt,#list .card.alt .savebtn{display:none}
+/* Phone: the sections live in a bar at the bottom of the screen, where a thumb is. It is a
+   direct descendant of the header, which is never transformed, so fixed stays fixed. */
+@media(max-width:1099px){
+  .top-in{gap:12px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+  .hctrl{gap:8px}
+  #city{width:128px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--navy);border-top:1px solid var(--navy-line);
+    justify-content:space-around;gap:0;padding:0 8px env(safe-area-inset-bottom);height:auto}
+  .tab{flex:1;padding:16px 4px 14px;font-size:13px;border-bottom:0;border-top:2px solid transparent}
+  .tab[aria-selected="true"]{border-top-color:var(--navy-accent)}
+  .wrap{padding-bottom:88px}
+}
+@media(max-width:520px){.logo{font-size:23px}.hctrl{width:100%}#city{flex:1;width:auto}.fld:first-of-type{flex:1}}
 
-/* Numbers you act on — closing time, distance, spend — large and even-width. */
-.util dd b{font-size:22px;font-weight:650;letter-spacing:-.025em}
+/* ─── MASTHEAD ───────────────────────────────────────────────────────────────
+   The navy carries on from the bar into the masthead, so the top of the site is one
+   dark, quiet room with the headline in it. When the pick has a photograph it shows
+   through the navy, like a film still behind a title card. */
+.hero{position:relative;background:var(--navy) center/cover no-repeat;color:var(--on-navy);isolation:isolate}
+.hero.has-photo::before{content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(100deg,rgba(11,18,32,.97) 0%,rgba(11,18,32,.9) 42%,rgba(11,18,32,.62) 100%)}
+.hero-in{display:grid;gap:26px;padding-top:40px;padding-bottom:34px;align-items:end}
+@media(min-width:1100px){.hero-in{grid-template-columns:minmax(0,1fr) minmax(420px,560px);gap:56px;padding-top:56px;padding-bottom:44px}}
+.kick{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--on-navy2);font-size:13px}
+.kick i{width:6px;height:6px;border-radius:50%;background:var(--navy-accent);animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+h1{margin:0;font:400 clamp(44px,5.4vw,80px)/.95 var(--serif);letter-spacing:-.015em;text-wrap:balance;color:var(--on-navy)}
+h1 em{font-style:italic;color:var(--navy-accent)}
+#hsub{margin:14px 0 0;max-width:46ch;color:var(--on-navy2);font-size:15px;line-height:1.55}
+@media(max-width:1099px){#hsub{display:none}h1{font-size:clamp(40px,11vw,56px)}.hero-in{padding-top:28px;padding-bottom:24px;gap:20px}}
 
-/* "In their words": the venue's own description, quoted, with its source. */
-.words{margin:0 0 22px}
-.words blockquote{margin:6px 0 0;font-family:var(--serif);font-size:22px;line-height:1.3;font-style:italic;color:var(--ink);max-width:60ch}
-.hours .src{margin:8px 0 0}
-.know{margin:0 0 22px}
-.know ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.know li{padding:7px 12px;border:1px solid var(--line,currentColor);border-radius:999px;font-size:13.5px;color:var(--ink)}
-.know .src{margin:8px 0 0}
+.search{display:flex;align-items:center;gap:10px;background:var(--surf);border-radius:var(--r2);padding:6px 6px 6px 16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.search svg{width:18px;height:18px;stroke:var(--ink3);fill:none;stroke-width:1.7;flex:0 0 auto}
+.search input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font-size:16px;padding:12px 0;outline:0}
+.search input::placeholder{color:var(--ink3)}
+.search button{border:0;background:var(--accent);color:var(--on-accent);font:600 14px/1 var(--sans);padding:0 20px;height:44px;
+  border-radius:var(--r3);transition:filter .2s}
+.search button:hover{filter:brightness(1.08)}
+.parsed{display:flex;flex-wrap:wrap;gap:6px 10px;margin:10px 0 0;font-size:12.5px;color:var(--on-navy2)}
+.parsed:empty{display:none}
+.parsed b{color:var(--on-navy);font-weight:600}
+.pz{font-size:12.5px;color:var(--on-navy)}
 
-/* The selected occasion and the main action carry the accent; nothing else does. */
-.tab[aria-selected="true"]{color:var(--ink)}
-.srcnote{background:var(--tint);color:var(--ink)}
+/* Time of day: three words with an underline, like the section tabs. Not a pill. */
+.time{display:flex;gap:26px;margin-top:20px;border-bottom:1px solid var(--navy-line)}
+.time .glide{display:none}
+.per{position:relative;background:none;border:0;padding:0 0 12px;color:var(--on-navy2);text-align:left;
+  border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .2s,border-color .2s}
+.per:hover{color:var(--on-navy)}
+.per u{display:block;text-decoration:none;font-size:11.5px;margin-bottom:4px;opacity:.8;font-variant-numeric:tabular-nums}
+.per b{font:400 22px/1 var(--serif)}
+.per em{font:italic 400 15px/1 var(--serif);color:var(--navy-accent);margin-left:4px}
+.per[aria-pressed="true"]{color:var(--on-navy);border-bottom-color:var(--navy-accent)}
 
-/* The hero is always clean text-on-paper; detail pages keep the scrim. */
-.dhero h2 em{color:inherit}
-/* No photograph, no picture frame: a pick without one leads on its words instead. */
+/* ─── THE BROWSE LAYOUT ──────────────────────────────────────────────────────
+   Desktop: filters | results | map, the way a city guide or a booking site uses a wide
+   screen. The page scrolls; the filters and the map stay put beside it. */
+.stage{display:grid;gap:28px;padding-top:28px;padding-bottom:40px;align-items:start}
+@media(min-width:760px){.stage{grid-template-columns:220px minmax(0,1fr);gap:32px}}
+@media(min-width:1100px){.stage{grid-template-columns:232px minmax(0,1fr) minmax(400px,38%);gap:36px;padding-top:0;padding-right:0}}
+@media(min-width:1100px){
+  .rail{position:sticky;top:calc(var(--topH) + 28px);padding-top:28px;max-height:calc(100dvh - var(--topH) - 28px);
+    overflow-y:auto;scrollbar-width:thin;padding-bottom:24px}
+  .res{padding-top:28px}
+  .mapcol{position:sticky;top:var(--topH);height:calc(100dvh - var(--topH));align-self:start}
+}
+.mapcol{display:none}
+@media(min-width:1100px){.mapcol{display:block}.maptog{display:none}}
+@media(max-width:1099px){
+  body[data-map="on"] .mapcol{display:block;grid-column:1/-1;grid-row:1;height:58dvh;min-height:320px;border-radius:var(--r);overflow:hidden}
+}
+body[data-tab="cook"] .mapcol,body[data-tab="cook"] .maptog,
+body[data-tab="saved"] .mapcol{display:none}
+@media(min-width:1100px){body[data-tab="cook"] .stage{grid-template-columns:232px minmax(0,1fr);padding-right:max(36px,env(safe-area-inset-right))}}
+
+/* The rail. Headings are sentence case in the body face (anti-slop floor 8). */
+.lbl{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 12px}
+.lbl b{font:400 26px/1 var(--serif);color:var(--ink)}
+.lbl span{font-size:12px;color:var(--ink3)}
+.rail .grid{display:flex;flex-direction:column;gap:2px}
+.rail .grid[hidden]{display:none}
+.rail .tile{position:relative;display:block;width:100%;text-align:left;background:none;border:0;padding:8px 0 8px 16px;
+  border-radius:0;color:var(--ink2)}
+.rail .tile .ph,.rail .tile .ring,.rail .tile svg.ic,.rail .tile .ds{display:none}
+.rail .tile .nm{font:400 20px/1.15 var(--serif);transition:color .18s}
+.rail .tile::before{content:"";position:absolute;left:0;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;
+  background:transparent;transition:background .18s}
+.rail .tile:hover{color:var(--ink)}
+.rail .tile[aria-pressed="true"]{color:var(--accent)}
+.rail .tile[aria-pressed="true"]::before{background:var(--accent)}
+.moretog{display:inline-block;margin:10px 0 0 16px;background:none;border:0;padding:0;color:var(--ink3);
+  font:italic 400 16px/1.3 var(--serif);border-bottom:1px solid var(--line2)}
+.moretog:hover{color:var(--accent);border-color:var(--accent)}
+#gridmore{margin-top:8px}
+
+.refine{margin-top:28px;padding-top:22px;border-top:1px solid var(--line);opacity:.45;pointer-events:none;transition:opacity .3s}
+.refine.on{opacity:1;pointer-events:auto}
+.sliders{display:grid;gap:18px}
+.sl label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.sl label b{font-size:13px;font-weight:600;color:var(--ink)}
+.sl label span{font-size:13px;font-weight:600;color:var(--accent)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;margin:0;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);
+  margin-top:-7px;border:3px solid var(--surf);box-shadow:0 0 0 1px var(--accent)}
+input[type=range]::-moz-range-track{height:2px;background:var(--line2)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:3px solid var(--surf)}
+.nearby{margin-top:22px}
+.nearby .lbl b{font:600 13px/1 var(--sans)}
+.chips{display:flex;flex-wrap:wrap;gap:4px 16px}
+.chip{position:relative;background:none;border:0;padding:6px 0;color:var(--ink2);font-size:14px;border-bottom:1px solid transparent}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* Phone and tablet: the filters are one quiet card above the results. */
+@media(max-width:759px){
+  .rail{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:20px 18px}
+  .rail .grid:not([hidden]){flex-direction:row;flex-wrap:wrap;gap:6px 20px}
+  .rail .tile{padding:4px 0;width:auto}
+  .rail .tile::before{display:none}
+  .rail .tile[aria-pressed="true"] .nm{border-bottom:2px solid var(--accent)}
+  .moretog{margin-left:0}
+  .stage{gap:20px}
+}
+
+/* ─── RESULTS ────────────────────────────────────────────────────────────── */
+.rhead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;
+  padding-bottom:14px;border-bottom:1px solid var(--line)}
+.rhead b{display:block;font:400 32px/1.05 var(--serif);letter-spacing:-.01em}
+.rhead span{display:block;margin-top:6px;font-size:13px;color:var(--ink3)}
+.maptog{flex:0 0 auto;background:var(--surf);border:1px solid var(--line2);border-radius:var(--r3);height:40px;padding:0 14px;
+  font:600 13px/1 var(--sans);color:var(--ink)}
+.maptog[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.srcnote{margin:0 0 18px;padding:12px 14px;background:var(--tint);border-radius:var(--r3);font-size:13px;line-height:1.5;color:var(--ink)}
+.empty{color:var(--ink2);font-size:15px;line-height:1.55}
+
+.card{display:flex;width:100%;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit}
+.card h3{margin:0;font:400 22px/1.1 var(--serif);letter-spacing:-.005em;transition:color .18s}
+.card p{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--ink2)}
+.exit{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin-top:10px}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--open)}
+.st i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.st.w,.st.u{color:var(--ink3)}
+.mt{font-size:12.5px;color:var(--ink3)}
+.said{color:var(--accent)!important;font-weight:600}
+.savebtn{position:relative;margin-left:auto;background:none;border:0;padding:4px 0;font:600 12.5px/1 var(--sans);color:var(--ink3);
+  border-bottom:1px solid var(--line2)}
+.savebtn::before{content:"";position:absolute;inset:-12px -8px}
+.savebtn:hover{color:var(--ink);border-color:var(--ink)}
+.savebtn[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+
+/* Monogram plate: a venue with no photograph gets a set, quiet plate, not a hole. */
+.ph{position:relative;overflow:hidden;background:var(--plate) center/cover no-repeat}
+.ph[data-mono]:not(.has-photo)::after{content:attr(data-mono);position:absolute;inset:0;display:grid;place-items:center;
+  font:400 clamp(28px,22%,64px)/1 var(--serif);font-style:italic;color:var(--ink3);opacity:.7}
+
+/* The pick. On a wide screen it is a feature: the photograph, then the case for it. */
+#list .card.pick{display:grid;grid-template-columns:1fr;background:var(--surf);border-radius:var(--r);overflow:hidden;
+  box-shadow:var(--shadow);margin-bottom:28px;transition:box-shadow .25s,transform .25s}
+#list .card.pick .pk{margin:0;padding:18px 22px 0;font-size:13px;font-weight:600;color:var(--accent)}
+#list .card.pick .th{aspect-ratio:16/10;position:relative}
 #list .card.pick .th:not(.has-photo){display:none}
-
-/* Phone: the occasions become one swipeable rail of chips, so the pick arrives on the first
-   screen instead of after two screens of tiles. One rail only (§11.4). */
-@media(max-width:600px){
-  .grid{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 0 6px;
-    scrollbar-width:none;max-width:100%}
-  /* A grid track is min-content by default, so a scrolling rail would widen the whole page. */
-  .stage > *,.stage > div:first-child > *{min-width:0}
-  /* Pick an occasion, see the answer, THEN refine — distance and spend sat between the two. */
-  .stage{gap:0}
-  .stage > div:first-child{display:contents}
-  .stage .res{order:1;margin-top:22px}
-  .stage .refine{order:2;margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}
-  .grid::-webkit-scrollbar{display:none}
-  .grid > .tile,.grid > .tile.lead{flex:0 0 auto;aspect-ratio:auto;min-height:0;border-radius:var(--r3);
-    background:var(--surf);border:1px solid var(--line);scroll-snap-align:start;opacity:1;transform:none}
-  .grid > .tile > .ph,.grid > .tile .ring,.grid > .tile .ds{display:none}
-  .grid > .tile .bd,.grid > .tile:has(> .ph:not(.has-photo)) .bd{position:static;flex-direction:row;align-items:center;
-    gap:7px;padding:11px 15px;background:transparent;height:auto}
-  .grid > .tile .nm,.grid > .tile.lead .nm{font-size:13.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
-  .grid > .tile svg.ic{width:16px;height:16px}
-  .grid > .tile[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-  .grid > .tile[aria-pressed="true"] svg.ic{transform:none}
-  .grid[hidden]{display:none}
-  #gridmore{margin-top:8px}
+#list .card.pick .ov{position:absolute;inset:auto 0 0 0;padding:70px 22px 18px;
+  background:linear-gradient(to top,rgba(0,0,0,.62),rgba(0,0,0,0))}
+#list .card.pick .ov h3{color:var(--on-photo);font-size:clamp(34px,3.2vw,48px);line-height:.98}
+#list .card.pick > div:last-child{padding:10px 22px 22px}
+#list .card.pick h3{font-size:40px;line-height:1}
+#list .card.pick .why{margin-top:12px;font:italic 400 19px/1.4 var(--serif);color:var(--ink)}
+@media(min-width:1280px){
+  #list .card.pick{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto 1fr}
+  #list .card.pick .th{grid-column:1;grid-row:1 / span 2;aspect-ratio:auto;min-height:340px}
+  #list .card.pick .pk{grid-column:2;padding:28px 28px 0}
+  #list .card.pick > div:last-child{grid-column:2;padding:10px 28px 28px;display:flex;flex-direction:column}
+  #list .card.pick .exit{margin-top:auto;padding-top:18px}
+  #list .card.pick:not(:has(.th.has-photo)){grid-template-columns:1fr}
+  #list .card.pick:not(:has(.th.has-photo)) .pk,#list .card.pick:not(:has(.th.has-photo)) > div:last-child{grid-column:1}
 }
-/* An empty parse line held 44px of nothing between the search and the time of day. */
-.parsed:empty{min-height:0;margin-bottom:12px}
-.util dd b{font-variant-numeric:normal}
+#list .card.pick:hover,#list .card.pick.lit{box-shadow:var(--shadow-hi)}
+#list .card.pick:hover h3{color:var(--accent)}
+#list .card.pick .ov h3{transition:none}
+#list .card.pick:hover .ov h3{color:var(--on-photo)}
 
-/* ── Pass 2 (2026-11-28, Lunika's design-inspo board: Ma Joie, Zanzibar, Leemo) ──────
-   The signature: the pick's photograph carries its name, set large in the serif over a
-   legibility scrim, the way the boards' restaurant sites lead with the room and the name. */
-:root{--on-photo:#FFFFFF}
-#list .card.pick .th{position:relative;overflow:hidden;border-radius:0}
-#list .card.pick .ov{position:absolute;left:0;right:0;bottom:0;padding:56px 20px 16px;
-  background:linear-gradient(to top,rgb(0 0 0 / .65),rgb(0 0 0 / 0))}
-#list .card.pick .ov h3{color:var(--on-photo);font-size:clamp(34px,9vw,52px);line-height:.95;
-  letter-spacing:-.02em;text-wrap:balance}
-#list .card .said{margin-top:6px;font:600 12.5px/1.3 var(--sans);color:var(--accent)}
-.side .verdict,.side .elsewhere{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;
-  padding-top:14px;border-top:1px solid var(--line)}
-.side .verdict p,.side .elsewhere p{flex-basis:100%;margin:0;font:600 13px/1.2 var(--sans);color:var(--ink2)}
-.side .verdict .vb{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--line2);
-  background:var(--surf);color:var(--ink);font:600 14px/1 var(--sans);cursor:pointer}
-.side .verdict .vb[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.side .elsewhere .cta2{flex:1;text-align:center;text-decoration:none}
-/* A row with no photograph is a line of type, not an empty grey box: the boards' lists
-   are hairline-ruled text, and a wall of blank squares read as a page still loading. */
-#list .card:not(.pick) .th:not(.has-photo){display:none}
-
-/* 2026-12-10 ATMOSPHERIC REDESIGN — Dine layout architecture + Pinterest palette.
-   Full-bleed hero photo with dark gradient, floating occasion card, editorial pick card,
-   three-alternative photo grid. Palette stays Instrument Serif + red + navy. */
-
-/* ── Full-bleed hero with dark gradient ── */
-.hero{position:relative;min-height:340px!important;border-radius:0;align-items:flex-end;
-  padding:0 0 0!important;overflow:hidden;background-color:var(--surf2);
-  background-size:cover!important;background-position:center!important}
-.hero::before{content:""!important;position:absolute;inset:0;
-  background:linear-gradient(to bottom,rgba(0,0,0,.12) 0%,rgba(0,0,0,.55) 70%,rgba(0,0,0,.78) 100%)!important;
-  z-index:1;border-radius:0!important;width:auto!important;height:auto!important;
-  filter:none!important;opacity:1!important;transform:none!important}
-.hero::after{content:none!important}
-.hero .in{position:relative;z-index:2;margin:0;max-width:none;text-align:left;
-  padding:0 20px 28px;width:100%;box-sizing:border-box}
-.hero .kick{justify-content:flex-start;color:rgba(255,255,255,.7)}
-.hero h1{color:#fff;font-size:clamp(44px,12vw,60px);line-height:.98;margin:10px 0 0;
-  text-shadow:0 2px 12px rgba(0,0,0,.3)}
-.hero h1 em{color:var(--accent)}
-@media(prefers-color-scheme:dark){.hero h1 em{color:var(--accent)}}
-.hero p#hsub{display:none}
-
-/* The occasion/mood selection is contained by the panel card (.stage > div:first-child,
-   styled further below). The grid itself is just a wrapping row of words now — the old
-   separate float pulled up over the hero with margin:-32px and clipped the "Set the mood"
-   label, which is the overlay bug Lunika flagged. Gone. */
-.search{margin-bottom:12px}
-#moretog{margin:2px 0 0}
-#srcnote{display:none}
-@media(max-width:959px){
-  .time{margin-bottom:14px;padding:3px}
-  .per{padding:7px 8px}
-  .per u{display:none}
-  #list .card.pick .th{aspect-ratio:16/10}
-  .rhead{margin-bottom:8px}
+/* Everything else: rows on a phone, photo cards beside the map on a desktop. */
+.rgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.rgrid .card{gap:14px;padding:14px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.rgrid .card .th{flex:0 0 auto;width:84px;height:84px;border-radius:var(--r3)}
+.rgrid .card > div:last-child{flex:1;min-width:0}
+.rgrid .card h3{font-size:21px}
+.rgrid .card:hover h3,.rgrid .card.lit h3{color:var(--accent)}
+@media(min-width:760px){
+  .rgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 22px}
+  .rgrid .card{flex-direction:column;gap:0;padding:0;border:0;border-radius:var(--r2);transition:transform .25s}
+  .rgrid .card .th{width:100%;height:auto;aspect-ratio:4/3;border-radius:var(--r2);transition:box-shadow .25s}
+  .rgrid .card > div:last-child{width:100%;padding-top:12px}
+  .rgrid .card:hover,.rgrid .card.lit{transform:translateY(-3px)}
+  .rgrid .card:hover .th,.rgrid .card.lit .th{box-shadow:var(--shadow-hi)}
+  .rgrid .card.lit .th{outline:2px solid var(--accent);outline-offset:3px}
 }
-.stage .grid[hidden]{display:none}
-@media(max-width:959px){.hero h1{font-size:clamp(38px,10.5vw,48px)}.hero .in p#hsub{display:none}.search{margin-bottom:8px}}
-@media(min-width:960px){.hero h1{font-size:clamp(44px,12vw,60px)}}
+@media(min-width:1800px){.rgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card.in,.card{opacity:1}
 
-/* ── Pick-first order on phones: hero, floating occasion card, THE PICK, then the
-   tools (search, time of day, distance) and the tab bar pinned at the bottom. */
-@media(max-width:959px){
-  .browse{display:flex;flex-direction:column}
-  .browse > .stage{display:contents}
-  .browse .hero{order:0;min-height:300px!important}
-  .browse .stage .grid:not(#gridmore){order:1}
-  .browse #moretog{order:2}
-  .browse #gridmore{order:3}
-  .browse .stage .res{order:4;margin-top:8px;border-top:0;padding-top:0}
-  .browse .search{order:5;margin-top:18px}
-  .browse .parsed{order:6}
-  .browse .time{order:7}
-  .browse .stage .refine{order:8}
-  .wrap{padding-bottom:110px}
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0;border-radius:0;gap:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));
-    background:var(--bg);border-top:1px solid var(--line);justify-content:space-around}
-  .tab{background:transparent;box-shadow:none;border-radius:0;min-width:0;padding:12px 4px;font-size:12.5px;color:var(--ink3)}
-  .tab[aria-selected="true"]{background:transparent;box-shadow:none;color:var(--accent)}
-}
-@media(max-width:959px){.browse .stage .grid:not(#gridmore){flex:0 0 auto;align-items:flex-start;height:auto}.grid > .tile,.grid > .tile.lead{height:auto;min-height:0;aspect-ratio:auto}}
+/* Recipes in Stay in: a gallery, not a list. */
+body[data-tab="cook"] #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:24px}
+body[data-tab="cook"] #list > .empty{grid-column:1/-1}
+.rc{display:block;width:100%;text-align:left;background:var(--surf);border:0;padding:0;border-radius:var(--r2);overflow:hidden;
+  box-shadow:var(--shadow);transition:transform .25s,box-shadow .25s}
+.rc:hover{transform:translateY(-3px);box-shadow:var(--shadow-hi)}
+.rc .ph{aspect-ratio:4/3}
+.rc .bd2{padding:14px 16px 16px}
+.rc h3{margin:0;font:400 22px/1.1 var(--serif)}
+.rc p{margin:6px 0 0;font-size:13px;color:var(--ink2)}
+.rc .meta{display:flex;margin-top:12px}
 
+/* ─── MAP ────────────────────────────────────────────────────────────────── */
+.map{position:relative;width:100%;height:100%;overflow:hidden;background:var(--plate);touch-action:none;cursor:grab;user-select:none}
+.map.grab{cursor:grabbing}
+.map .tiles,.map .pins{position:absolute;inset:0}
+.map .tiles img{position:absolute;width:256px;height:256px;max-width:none}
+.pin{position:absolute;transform:translate(-50%,-100%);background:none;border:0;padding:0 0 8px;z-index:1}
+.pin b{display:grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:var(--navy);
+  color:var(--on-navy);font:600 12.5px/1 var(--sans);box-shadow:0 2px 8px rgba(0,0,0,.3);border:2px solid var(--surf);
+  transition:background .15s,transform .15s}
+.pin::after{content:"";position:absolute;left:50%;bottom:2px;width:8px;height:8px;margin-left:-4px;transform:rotate(45deg);
+  background:var(--navy);border-right:2px solid var(--surf);border-bottom:2px solid var(--surf)}
+.pin span{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;
+  background:var(--surf);color:var(--ink);font:400 17px/1 var(--serif);padding:8px 12px;border-radius:var(--r3);
+  box-shadow:var(--shadow-hi);opacity:0;pointer-events:none;transition:opacity .15s}
+.pin.lead b,.pin.lead::after{background:var(--accent);color:var(--on-accent)}
+.pin.on{z-index:3}
+.pin.on b{background:var(--accent);color:var(--on-accent);transform:scale(1.15)}
+.pin.on::after{background:var(--accent)}
+.pin.on span,.pin:hover span{opacity:1}
+.map .zoom{position:absolute;right:16px;top:16px;display:flex;flex-direction:column;background:var(--surf);border-radius:var(--r3);
+  box-shadow:var(--shadow);overflow:hidden;z-index:4}
+.map .zoom button{width:40px;height:40px;border:0;background:none;font:500 20px/1 var(--sans);color:var(--ink)}
+.map .zoom button+button{border-top:1px solid var(--line)}
+.map .credit{position:absolute;right:0;bottom:0;margin:0;padding:3px 8px;background:var(--surf);font-size:10.5px;color:var(--ink3);
+  z-index:4;opacity:.9}
+.map .credit a{text-decoration:none}
+.map.empty .pins{display:none}
 
+/* ─── VENUE AND RECIPE PAGES ─────────────────────────────────────────────── */
+.detail{display:none;max-width:1280px;padding-top:24px;padding-bottom:48px}
+body[data-view="detail"] .detail{display:block}
+body[data-view="detail"] .browse{display:none}
+.back{position:relative;background:none;border:0;padding:8px 0;margin-bottom:16px;font:600 14px/1 var(--sans);color:var(--ink2)}
+.back::before{content:"";position:absolute;inset:-6px 0}
+.back:hover{color:var(--accent)}
+.dhero{position:relative;display:flex;align-items:flex-end;min-height:320px;border-radius:var(--r);padding:28px;color:var(--on-photo)}
+@media(min-width:1100px){.dhero{min-height:460px;padding:44px}}
+.dhero.has-photo::before{content:"";position:absolute;inset:0;border-radius:inherit;
+  background:linear-gradient(to top,rgba(0,0,0,.78) 0%,rgba(0,0,0,.45) 35%,rgba(0,0,0,0) 75%)}
+.dhero .in{position:relative;z-index:2}
+.dhero h2,.dhead h2{margin:0;font:400 clamp(44px,6vw,88px)/.95 var(--serif);letter-spacing:-.015em}
+.dhero .sub{margin:10px 0 0;font-size:15px;color:var(--on-photo);opacity:.88}
+.dhero:not(.has-photo){color:var(--ink)}
+.dhero:not(.has-photo) .sub{color:var(--ink2)}
+.dhead{padding:8px 0 6px}
+.dhead .kind{margin:14px 0 0;font-size:16px;font-weight:600}
+.dhead .addr{margin:4px 0 0;font-size:15px;color:var(--ink2)}
+.gal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.galb{border:0;padding:0;aspect-ratio:1/1;border-radius:var(--r3);cursor:zoom-in}
+.util{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 28px;margin:28px 0 0;padding:0;border-top:1px solid var(--line2)}
+.util>div{padding:16px 0;border-bottom:1px solid var(--line)}
+.util dt{font-size:13px;color:var(--ink2)}
+.util dd{margin:4px 0 0}
+.util dd b{font:400 30px/1.05 var(--serif)}
+.util dd span{display:block;margin-top:2px;font-size:13px;color:var(--ink3)}
+.unpub{grid-column:1/-1;margin:0;padding:14px 0;font-size:14px;color:var(--ink2)}
+.dgrid{display:grid;gap:32px;margin-top:32px}
+@media(min-width:900px){.dgrid{grid-template-columns:minmax(0,1fr) 340px;gap:56px}
+  .dgrid > div:last-child{position:sticky;top:calc(var(--topH) + 24px);align-self:start}}
+@media(max-width:899px){.dgrid>div:last-child{order:-1}}
+h4{margin:28px 0 12px;font:400 24px/1.1 var(--serif);color:var(--ink)}
+.words h4{margin-top:0}
+.words blockquote{margin:0;font:italic 400 24px/1.35 var(--serif);max-width:60ch}
+.src{margin:8px 0 0;font-size:12.5px;color:var(--ink3)}
+.src a{color:inherit}
+.story{margin:6px 0 4px;line-height:1.6}
+.know ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.know li{padding:7px 12px;border:1px solid var(--line2);border-radius:6px;font-size:13.5px}
+.socials{display:flex;flex-wrap:wrap;gap:10px}
+.soc{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:var(--r3);
+  text-decoration:none;font-weight:600;font-size:14px;color:var(--ink);transition:border-color .2s,color .2s}
+.soc:hover{border-color:var(--accent);color:var(--accent)}
+.soc svg{width:17px;height:17px;fill:currentColor}
+.side{display:flex;flex-wrap:wrap;gap:8px;background:var(--surf);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.side .cta{flex:1 1 100%;display:grid;place-items:center;min-height:52px;border:0;border-radius:var(--r3);background:var(--accent);
+  color:var(--on-accent);font:600 15px/1 var(--sans);text-decoration:none}
+.side .cta2{flex:1 1 40%;display:grid;place-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line2);border-radius:var(--r3);
+  background:var(--surf);color:var(--ink);font:600 13.5px/1 var(--sans);text-decoration:none;text-align:center}
+.side .cta2:hover{border-color:var(--ink)}
+.side .cta2[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.side .sh{flex-basis:100%;margin:0 0 6px}
+.side .verdict,.side .elsewhere{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;padding-top:16px;border-top:1px solid var(--line)}
+.side .verdict p,.side .elsewhere p{flex-basis:100%;margin:0;font-size:13px;font-weight:600;color:var(--ink2)}
+.vb{flex:1;min-height:44px;border:1px solid var(--line2);border-radius:var(--r3);background:var(--surf);font:600 14px/1 var(--sans)}
+.vb[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.hours{flex-basis:100%;margin-top:10px;font-size:13px;color:var(--ink2);line-height:1.8}
+.hours .now{color:var(--ink);font-weight:600}
+.moment{display:flex;flex-direction:column;gap:4px;padding:16px 18px;margin:0 0 22px;border-radius:var(--r2);background:var(--tint)}
+.moment b{font-size:15px}
+.moment span{font-size:13.5px;color:var(--ink2)}
+.rtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.rtags .pz{padding:6px 10px;border:1px solid var(--line2);border-radius:6px;color:var(--ink2)}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 18px 40px;font-size:15px;line-height:1.65;color:var(--ink2)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;font:400 26px/1 var(--serif);color:var(--accent)}
+.ings{flex-basis:100%;border-top:1px solid var(--line);margin-bottom:10px}
+.ing{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border-radius:var(--r2);overflow:hidden}
+.fact{background:var(--surf);padding:14px}
+.dish{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+body[data-view="detail"] .gal>*,body[data-view="detail"] .dgrid>*{animation:settle .5s cubic-bezier(.22,.8,.3,1) both}
+body[data-view="detail"] .dgrid>*:nth-child(2){animation-delay:.08s}
+@keyframes settle{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
-/* ── 2026-12-10: editorial mood selector — NO stadium pills (Lunika) ─────────────────
-   creative-director gate: feeling = editorial, confident, calm; the one job = choose a
-   mood → get one great place; signature = the serif name in red when active, like the
-   DINE/COOK/SAVED underline nav in the design. The moods were stadium-pill buttons; they
-   become serif text, the active one red with an underline. High specificity + !important
-   to beat the earlier chip/rail/desktop-pill rules. */
-/* The selection panel becomes a contained "Set the mood" card (the DINE reference):
-   a bordered white surface that holds the label, the wrapping mood words, and the
-   sliders — so the moods read as one deliberate control, never a naked strip that
-   scrolls off the screen edge. */
-.browse .stage > div:first-child{background:var(--surf)!important;border:1px solid var(--line)!important;
-  border-radius:20px!important;padding:26px 24px!important;box-shadow:0 1px 2px rgba(0,0,0,.04)!important}
-/* Mobile: ONE card holds the label, moods and sliders, overlapping the hero photo
-   like the DINE reference. The earlier layer floated the moods on their own and left
-   the label stranded behind it — strip that and make the panel itself the card. */
-@media(max-width:600px){
-  .browse > .stage{display:grid!important}
-  .browse .stage > div:first-child{display:block!important;order:1;position:relative;z-index:3;
-    margin:-34px 0 0!important;padding:20px 18px 22px!important;border-radius:18px!important;
-    box-shadow:0 8px 26px rgba(0,0,0,.14)!important}
-  .stage .grid:not(#gridmore){background:transparent!important;margin:0!important;padding:0!important;
-    box-shadow:none!important;border-radius:0!important}
-  .stage .lbl b{font-size:23px!important}
-}
-@media(min-width:601px) and (max-width:959px){.browse > .stage{display:grid!important}
-  .browse .stage > div:first-child{margin-top:16px}}
-/* Label visible again, serif italic, like "Set the mood" in the design. */
-.stage .lbl{display:flex!important;margin:0 0 18px!important}
-.stage .lbl b{font-family:var(--serif)!important;font-style:italic!important;font-weight:400!important;
-  font-size:26px!important;color:var(--ink)!important;letter-spacing:0!important}
-/* Moods: serif words that WRAP, active one red with an underline — no pills, no cut-off. */
-.stage .grid .tile,.stage .grid .tile.lead{background:transparent!important;border:0!important;
-  border-radius:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;
-  height:auto!important;aspect-ratio:auto!important;opacity:1!important;transform:none!important}
-.stage .grid .tile>.ph,.stage .grid .tile .ring,.stage .grid .tile svg.ic,.stage .grid .tile .ds{display:none!important}
-.stage .grid .tile .bd{position:static!important;inset:auto!important;background:transparent!important;
-  padding:0!important;height:auto!important;flex-direction:row!important;gap:0!important}
-.stage .grid .tile .nm{font-family:var(--serif)!important;font-size:21px!important;font-weight:400!important;
-  color:var(--ink2)!important;letter-spacing:0!important;line-height:1.15!important;
-  border-bottom:2px solid transparent!important;padding-bottom:2px!important;transition:color .18s,border-color .18s}
-.stage .grid .tile:hover .nm{color:var(--ink)!important}
-.stage .grid .tile[aria-pressed="true"] .nm{color:var(--accent)!important;border-bottom-color:var(--accent)!important}
-.stage .grid:not(#gridmore){display:flex!important;flex-wrap:wrap!important;gap:14px 24px!important;
-  align-items:baseline!important;overflow:visible!important}
-@media(max-width:600px){.stage .grid .tile .nm{font-size:19px!important}
-  .stage .grid:not(#gridmore){gap:12px 20px!important}}
-/* Neighbourhood words: same editorial treatment, not pills. */
-.chips .chip{background:transparent!important;border:0!important;border-radius:0!important;padding:4px 0!important;
-  color:var(--ink3)!important;font-size:14px!important;border-bottom:2px solid transparent!important}
-.chips .chip[aria-pressed="true"]{color:var(--accent)!important;border-bottom-color:var(--accent)!important}
-.chips{gap:4px 18px!important}
-/* The refine sliders sit inside the card now; drop the mobile top divider. */
-@media(max-width:600px){.stage .refine{border-top:0!important;padding-top:4px!important;margin-top:18px!important}}
-/* "More occasions" as an editorial text link, not a stadium pill. */
-.moretog{border:0!important;background:transparent!important;border-radius:0!important;
-  margin:14px 0 0!important;padding:0!important;color:var(--ink3)!important;font-family:var(--serif)!important;
-  font-size:16px!important;font-style:italic!important;border-bottom:1px solid var(--line2)!important;
-  padding-bottom:1px!important}
-.moretog:hover{background:transparent!important;color:var(--accent)!important;border-bottom-color:var(--accent)!important}
+/* ─── SAVED ──────────────────────────────────────────────────────────────── */
+#savedwrap{padding-top:32px;padding-bottom:40px}
+#savedwrap > *{max-width:960px}
+.who{display:flex;flex-direction:column;gap:4px;padding:20px;background:var(--surf);border-radius:var(--r);box-shadow:var(--shadow)}
+.who b{font:400 26px/1.1 var(--serif)}
+.who span{font-size:13.5px;color:var(--ink2)}
+.segs{display:flex;gap:26px;border-bottom:1px solid var(--line)}
+.seg{position:relative;background:none;border:0;padding:12px 0;font:600 14px/1 var(--sans);color:var(--ink3);border-bottom:2px solid transparent;margin-bottom:-1px}
+.seg[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+#savedwrap .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:22px;margin-top:22px}
+#savedwrap .tile{display:block;background:none;border:0;padding:0;text-align:left}
+#savedwrap .tile .ph{display:block;aspect-ratio:4/3;border-radius:var(--r2)}
+#savedwrap .tile .ring,#savedwrap .tile svg.ic{display:none}
+#savedwrap .tile .nm{display:block;margin-top:10px;font:400 22px/1.1 var(--serif)}
+#savedwrap .tile .ds{display:block;margin-top:2px;font-size:13px;color:var(--ink2)}
+#savedwrap .tile:hover .nm{color:var(--accent)}
+#savedwrap .empty{margin-top:22px}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;height:46px;margin:12px 0 8px;
+  border-radius:var(--r3);font-weight:600;border:1px solid var(--line2);background:var(--surf)}
+.gbtn svg{width:18px;height:18px}
+.siform{display:flex;gap:8px;flex-wrap:wrap}
+.siform input{flex:1 1 200px;min-width:0;font-size:16px;background:var(--bg);border:1px solid var(--line2);border-radius:var(--r3);padding:0 14px;height:44px;outline:0}
+.siform input:focus{border-color:var(--accent)}
+.siform button{border:0;background:var(--accent);color:var(--on-accent);font:600 14px/1 var(--sans);padding:0 18px;height:44px;border-radius:var(--r3)}
+.siform button:disabled{opacity:.55}
+.simsg{font-size:12.5px;color:var(--ink3)}
+.simsg:not(:empty){margin-top:8px}
+.simsg.bad{color:var(--accent)}
+.auth{background:var(--surf);border-radius:var(--r);padding:26px;text-align:center;max-width:400px;margin:0 auto;box-shadow:var(--shadow)}
+
+/* ─── PHOTO VIEWER ───────────────────────────────────────────────────────── */
+.viewer{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(6,10,20,.94);padding:24px}
+.viewer img{max-width:min(96vw,1200px);max-height:86dvh;border-radius:var(--r2);display:block}
+.vclose{position:absolute;top:16px;right:16px;height:44px;padding:0 18px;border:0;border-radius:var(--r3);background:var(--surf);color:var(--ink);font-weight:600}
+.vnav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border:0;border-radius:var(--r3);background:var(--surf);color:var(--ink);font-size:26px;line-height:1}
+.vprev{left:16px}.vnext{right:16px}
+.vcount{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);color:var(--on-navy);font-size:13px}
+
+/* ─── FOOTER ─────────────────────────────────────────────────────────────── */
+.foot{border-top:1px solid var(--line);margin-top:8px}
+.note{margin:0;padding:22px 0 28px;font-size:12.5px;color:var(--ink3)}
+body[data-view="browse"] .foot{background:var(--bg)}
+
+/* ─── TOUCH TARGETS (§11.3): invisible 44px boxes, no grown ink ─────────── */
+.tab,.per,.chip,.seg,.moretog,.rail .tile{touch-action:manipulation}
+.chip::after,.moretog::after,.per::after{content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);min-height:44px}
+.chip,.moretog{position:relative}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

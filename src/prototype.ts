@@ -593,6 +593,7 @@ const monogram = (name?: string) => (name || '')
    as the default state. Reusing this one response costs no extra Places call, so the grid
    is alive on arrival for the price we were already paying for the hero. */
 import { assignTilePhotos } from './tilePhotos';
+import { mountMap, setPins, hiPin, refit } from './map';
 
 const heroCache: Record<string, string[]> = {};
 async function heroPreview() {
@@ -707,6 +708,8 @@ function periods() {
 function build() {
   const t = T(), C = cityMeta(city), P2 = t.per.find((p) => p.k === period) || t.per[0];
   document.body.dataset.view = 'browse';
+  document.body.dataset.tab = tab;
+  setPins([], () => {});
   /* Two clocks used to disagree on screen: the header select said 23:00 while this line
      said 23:24 — because it spliced the SELECTED hour onto the LIVE minutes. Now it is one
      or the other, and it says which: the live time when the app set the period itself, and
@@ -825,7 +828,7 @@ function renderSaved() {
   (document.querySelector('.search') as HTMLElement).style.display = 'none';
   ($('parsed') as HTMLElement).style.display = 'none';
   let h = document.getElementById('savedwrap');
-  if (!h) { h = document.createElement('div'); h.id = 'savedwrap'; $('time').parentNode!.insertBefore(h, $('time')); }
+  if (!h) { h = document.createElement('div'); h.id = 'savedwrap'; $('stage').parentNode!.insertBefore(h, $('stage')); h.className = 'cx'; }
   h.style.display = '';
   /* Three states, and each one says only what is true of it.
      The old gate said "They stay on your account, on every device" while accepting any
@@ -1191,7 +1194,7 @@ async function render() {
        practically a wasted journey. closingSoon is already computed from the hours the
        search returned, so say the more useful thing when it applies. */
     const status = v.openNow === undefined
-      ? (i >= 1 && i <= 3 ? '<span class="st">Hours unknown</span>' : '')
+      ? '<span class="st u">Hours unknown</span>'
       : v.openNow
         ? (v.closingSoon
             ? '<span class="st w"><i></i>Closing soon' + (v.closesAt ? ' · ' + esc(v.closesAt) : '') + '</span>'
@@ -1239,13 +1242,19 @@ async function render() {
         { subtitle: v.cuisine || v.address, image: v.photoUrl });
     });
     c.onclick = () => venue(i);
-    if (i >= 1 && i <= 3) {
-      c.classList.add('alt');
-      let al = $('list').querySelector('.alts') as HTMLDivElement | null;
-      if (!al) { al = document.createElement('div'); al.className = 'alts'; $('list').appendChild(al); }
-      al.appendChild(c);
-    } else {
+    c.dataset.i = String(i);
+    c.addEventListener('mouseenter', () => hiPin(i));
+    c.addEventListener('mouseleave', () => hiPin(null));
+    c.addEventListener('focus', () => hiPin(i));
+    /* The pick stands alone; everything after it is one comparable grid, which the
+       stylesheet lays out as rows on a phone and as photo cards beside the map on a
+       desktop. */
+    if (i === 0) {
       $('list').appendChild(c);
+    } else {
+      let al = $('list').querySelector('.rgrid') as HTMLDivElement | null;
+      if (!al) { al = document.createElement('div'); al.className = 'rgrid'; $('list').appendChild(al); }
+      al.appendChild(c);
     }
     setTimeout(() => c.classList.add('in'), 35 + i * 58);
   });
@@ -1254,6 +1263,14 @@ async function render() {
      city change and took the app down with "Quota exceeded ... SearchTextRequest per day"
      on 2026-08-14 — so the tiles cannot be filled before the first search without
      reintroducing exactly that. These photographs are already paid for and in memory. */
+  setPins(venues.slice(0, 60).map((v, i) => ({ i, lat: v.latitude as number, lon: v.longitude as number, name: v.name })), (i) => {
+    const card = document.querySelector<HTMLElement>('#list .card[data-i="' + i + '"]');
+    if (!card) return;
+    document.querySelectorAll('#list .card.lit').forEach((c) => c.classList.remove('lit'));
+    card.classList.add('lit');
+    hiPin(i);
+    card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  });
   const shots = venues.map((v) => v.photoUrl).filter((u): u is string => !!u);
   dressTiles(shots);
   savePhotos(city + '|' + tab, shots);
@@ -1273,6 +1290,7 @@ async function renderRecipes() {
     return;
   }
   recipes = list;
+  setPins([], () => {});
   heroPhoto(list.find((m) => m.image)?.image);
   $('rc').textContent = list.length + ' recipes';
   $('list').innerHTML = '';
@@ -1900,7 +1918,7 @@ function syncThemeColor() {
   }
   /* Read the canvas token, never restate it: a hardcoded pair outlived the palette once
      and would tint the browser chrome the old colour (§13.3 item 4). */
-  el.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || el.content;
+  el.content = getComputedStyle(document.documentElement).getPropertyValue('--navy').trim() || el.content;
   if (document.head.firstChild !== el) document.head.prepend(el);
 }
 
@@ -1915,6 +1933,16 @@ addEventListener('popstate', () => {
   window.scrollTo(0, listScrollY);
 });
 document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+mountMap($('map'));
+/* On a phone the map is one tap away rather than always on screen. */
+const mapTog = $('maptog') as HTMLButtonElement;
+mapTog.onclick = () => {
+  const on = document.body.dataset.map !== 'on';
+  document.body.dataset.map = on ? 'on' : '';
+  mapTog.setAttribute('aria-pressed', String(on));
+  mapTog.textContent = on ? 'Hide map' : 'Show map';
+  if (on) requestAnimationFrame(refit);
+};
 period = auto(hour);
 ti();
 syncThemeColor();

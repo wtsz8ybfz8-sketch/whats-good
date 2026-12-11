@@ -94,8 +94,8 @@
       Two tags with media queries, matching the two canvases exactly, so the browser
       chrome and the app become one continuous surface in either mode.
     -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F4F2" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1220" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0B1220" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#060A14" />
 
     <!--
       Without color-scheme the UA renders its own furniture — scrollbars, form controls,
@@ -175,36 +175,42 @@
     </script>
   </head>
   <body>
-    <div class="wrap">
-      <header>
-        <button class="logo" id="home" type="button" aria-label="Back to the start">What's Good</button>
+    <header class="top">
+      <div class="top-in cx">
+        <button class="logo" id="home" type="button" aria-label="Back to the start">What&rsquo;s <em>Good</em></button>
+        <nav class="tabs" role="tablist" id="tabs" aria-label="Sections"></nav>
         <div class="hctrl">
-          <input class="sel" id="city" list="citylist" aria-label="City" autocomplete="off" spellcheck="false" placeholder="Any city" />
+          <label class="fld"><span>City</span><input class="sel" id="city" list="citylist" aria-label="City" autocomplete="off" spellcheck="false" placeholder="Any city" /></label>
           <datalist id="citylist"></datalist>
-          <select class="sel" id="hour" aria-label="Hour"></select>
+          <label class="fld"><span>Time</span><select class="sel" id="hour" aria-label="Hour"></select></label>
           <button class="icb" id="t" title="Theme" aria-label="Switch colour theme"><svg id="tico" viewBox="0 0 24 24"></svg></button>
         </div>
-      </header>
+      </div>
+    </header>
 
-      <div class="tabs" role="tablist" id="tabs"></div>
-
+    <div class="wrap">
       <div class="browse">
-        <div class="hero ph" id="hero"><div class="in">
-          <p class="kick"><i></i><span id="ctx"></span></p>
-          <h1 id="h1"></h1><p id="hsub"></p></div></div>
+        <section class="hero ph" id="hero">
+          <div class="hero-in cx">
+            <div class="in">
+              <p class="kick"><i></i><span id="ctx"></span></p>
+              <h1 id="h1"></h1><p id="hsub"></p>
+            </div>
+            <div class="hero-tools">
+              <div class="search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <label class="visually-hidden" for="q">Search</label>
+                <input id="q" placeholder="Somewhere quiet for two" autocomplete="off">
+                <button id="go">Search</button>
+              </div>
+              <div class="parsed" id="parsed"></div>
+              <div class="time" id="time" role="group" aria-label="Time of day"><div class="glide" id="glide"></div></div>
+            </div>
+          </div>
+        </section>
 
-        <div class="search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <label class="visually-hidden" for="q">Search</label>
-          <input id="q" placeholder="Somewhere quiet for two" autocomplete="off">
-          <button id="go">Search</button>
-        </div>
-        <div class="parsed" id="parsed"></div>
-
-        <div class="time" id="time"><div class="glide" id="glide"></div></div>
-
-        <div class="stage" data-v="d" id="stage">
-          <div>
+        <div class="stage cx" data-v="d" id="stage">
+          <aside class="rail" aria-label="Filters">
             <h2 class="lbl"><b id="lbl">The occasion</b><span id="why"></span></h2>
             <div class="grid" id="grid"></div>
             <button class="moretog" id="moretog" type="button" aria-expanded="false" aria-controls="gridmore">More occasions</button>
@@ -216,29 +222,23 @@
                 <div class="sl"><label for="price"><b>Spend</b><span id="o-price">Mid</span></label>
                   <input type="range" id="price" min="0" max="3" step="1" value="1"></div>
               </div>
-              <div style="margin-top:20px" id="nearbywrap"><p class="lbl"><b>Nearby</b><span id="geo"></span></p>
+              <div class="nearby" id="nearbywrap"><p class="lbl"><b>Neighbourhood</b><span id="geo"></span></p>
                 <div class="chips" id="areas"></div></div>
             </div>
-          </div>
-          <div class="res">
-            <div class="rhead"><b id="rt">Nothing picked yet</b><span id="rc"></span></div>
-            <!--
-              Why a list is not what it should be. Empty and display:none until a search
-              actually falls back off Google Places, at which point it names the cause —
-              unset key, rejected key, spent quota, unreachable — because those are four
-              different problems with four different fixes, and collapsing them into one
-              silent screen is what left "the restaurants aren't working and they're not
-              showing pics" undiagnosable for two sessions.
-            -->
+          </aside>
+          <section class="res" aria-label="Results">
+            <div class="rhead"><div><b id="rt">Nothing picked yet</b><span id="rc"></span></div>
+              <button class="maptog" id="maptog" type="button" aria-pressed="false">Show map</button></div>
             <p class="srcnote" id="srcnote" style="display:none"></p>
             <div id="list"><p class="empty">Pick an occasion, or just type what you're after.</p></div>
-          </div>
+          </section>
+          <div class="mapcol" id="mapcol"><div class="map" id="map" aria-label="Map of these places"></div></div>
         </div>
       </div>
 
-      <div class="detail" id="detail"></div>
+      <div class="detail cx" id="detail"></div>
 
-      <p class="note" id="attrib">Place data: Overture Maps Foundation · © OpenStreetMap contributors</p>
+      <footer class="foot"><div class="cx"><p class="note" id="attrib">Place data: Overture Maps Foundation · © OpenStreetMap contributors</p></div></footer>
     </div>
     <script type="module" src="/src/prototype.ts"></script>
   </body>
