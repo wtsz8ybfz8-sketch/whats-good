@@ -229,7 +229,11 @@ def _img_key(u: str) -> str:
     """The same photograph at different sizes is one photograph."""
     u = u.split("?")[0]
     u = re.sub(r"/v1/fill/.*$", "", u)
-    return re.sub(r"-\d{2,4}x\d{2,4}(?=\.\w+$)", "", u).lower()
+    u = re.sub(r"-\d{2,4}x\d{2,4}(?=\.\w+$)", "", u).lower()
+    # The same file name on the same site is the same photo, even from another folder
+    # (a hero image copied into uploads/, for example).
+    host = re.sub(r"^https?://(www\.)?", "", u).split("/")[0]
+    return host + "/" + u.rsplit("/", 1)[-1]
 
 
 def page_images(page: str, base: str) -> list[str]:
