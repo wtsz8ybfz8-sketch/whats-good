@@ -20,7 +20,8 @@ const any = async (p: Page, sel: string, r: () => number) => {
   return all.length ? all[Math.floor(r() * all.length)] : null;
 };
 const ACTIONS: Action[] = [
-  ['search', (p, r) => search(p, WORDS[Math.floor(r() * WORDS.length)])],
+  /* Only where a person could type: Saved has no search box by design. */
+  ['search', async (p, r) => { if (await p.locator('#q').isVisible()) await search(p, WORDS[Math.floor(r() * WORDS.length)]); }],
   ['mood', async (p, r) => {
     if (r() < 0.3 && await p.locator('#moretog').isVisible() && (await p.locator('#moretog').getAttribute('aria-expanded')) !== 'true') await p.locator('#moretog').click();
     const t = await any(p, '.tile', r); if (t) { await t.click(); await settle(p); }

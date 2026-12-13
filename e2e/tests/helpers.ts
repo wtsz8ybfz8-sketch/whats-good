@@ -76,6 +76,7 @@ export async function healthy(page: Page, errors: string[], step: string, want: 
       body: (document.body.innerText || '').trim().length,
       overflow: document.documentElement.scrollWidth - innerWidth,
       typed: (document.getElementById('q') as HTMLInputElement | null)?.value.trim() || '',
+      searchbox: vis(document.getElementById('q')),
     };
   });
   const where = `[${step}] view=${s.view} tab=${s.tab} title="${s.title}" cards=${s.cards} empty="${s.empty.slice(0, 80)}"`;
@@ -86,10 +87,17 @@ export async function healthy(page: Page, errors: string[], step: string, want: 
   if (s.view === 'detail') expect(s.detail, where + ' place page is empty').toBeGreaterThan(40);
   if (s.view === 'browse' && (s.tab === 'eat' || s.tab === 'out')) {
     expect(s.tiles, where + ' moods missing').toBeGreaterThan(0);
+    expect(s.searchbox, where + ' search box missing').toBe(true);
     expect(s.looking, where + ' stuck on loading').toBe(false);
     expect(s.cards > 0 || s.empty.length > 0, where + ' results area is blank: no places and no message').toBe(true);
     if (want.results) expect(s.cards, where + ' a mood with nothing typed returned no places').toBeGreaterThan(0);
   }
   if (s.view === 'browse' && s.tab === 'saved') expect(s.listText, where + ' Saved shows nothing').toBeGreaterThan(10);
   if (want.noErrors !== false) expect(errors, where + ' console errors').toEqual([]);
+}
+
+/** Name and kind of place on the first few cards, e.g. "Tashas — Breakfast And Brunch Restaurant". */
+export async function leadKinds(page: Page, n = 3): Promise<string[]> {
+  return page.evaluate((n) => [...document.querySelectorAll('#list .card')].slice(0, n)
+    .map((c) => (c.querySelector('h3')?.textContent || '') + ' — ' + (c.querySelector('.sub')?.textContent || '').split(' · ')[0]), n);
 }

@@ -16,6 +16,8 @@ export interface Venue {
   name: string;
   /** True when the venue actually matches the occasion picked, not just fills the screen. */
   fits?: boolean;
+  /** How well it fits the mood or search: 3 kind and words, 2 kind, 1 words, 0 padding. */
+  fit?: number;
   address: string;
   cuisine: string;
   /**

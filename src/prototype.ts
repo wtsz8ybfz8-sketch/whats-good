@@ -1268,7 +1268,10 @@ function lookUpOn(site: string, v: Venue): string {
   return 'https://duckduckgo.com/?q=' + encodeURIComponent('site:' + site + ' "' + v.name + '" ' + area);
 }
 
-function pickLabel(): string {
+function pickLabel(v?: Venue): string {
+  /* "Tonight's pick" on a brunch place that shut at three is a promise the card cannot keep.
+     When the best fit is not open now, it is the pick, not tonight's. */
+  if (v && v.openNow !== true) return 'The pick';
   const h = hour;
   return h < 11 ? 'This morning’s pick' : h < 17 ? 'This afternoon’s pick' : 'Tonight’s pick';
 }
@@ -1366,12 +1369,22 @@ async function render() {
     const km = venueKm(v);
     return v.openNow === true && (km === undefined || km <= 8) ? 2 : 1;
   };
-  inRange.sort((a, b) => openRank(b.v) - openRank(a.v) || (a.km ?? Infinity) - (b.km ?? Infinity));
+  /* Fit comes before open. The city file returns the places that match the mood first and
+     pads a short list with the rest of the city; sorting the whole list on open-and-near
+     threw that order away, so at 21:40 "Slow morning" led with an open curry house and KFC
+     while every brunch place sat at the bottom. A place that is open but wrong is not an
+     answer. Within each band, open and near still lead. */
+  const fitRank = (v: Venue) => v.fit ?? (v.fits === false ? 0 : 1);
+  /* Then a photograph: 24 of 40 Date night cards were blank tiles, and a decision is easier
+     over a picture. Distance breaks the remaining ties. */
+  const hasPhoto = (v: Venue) => (v.photoUrl ? 1 : 0);
+  inRange.sort((a, b) => fitRank(b.v) - fitRank(a.v) || openRank(b.v) - openRank(a.v)
+    || hasPhoto(b.v) - hasPhoto(a.v) || (a.km ?? Infinity) - (b.km ?? Infinity));
   venues = inRange.map((x) => x.v);
   /* The first card is the featured one, drawn large. It leads with a photo where any
      place in the list has one, so the biggest tile on the screen is not a grey box. */
   if (!venues[0]?.photoUrl) {
-    const at = venues.findIndex((v) => v.photoUrl && openRank(v) >= openRank(venues[0]));
+    const at = venues.findIndex((v) => v.photoUrl && fitRank(v) >= fitRank(venues[0]) && openRank(v) >= openRank(venues[0]));
     if (at > 0) venues.unshift(...venues.splice(at, 1));
   }
   const kmOf = new Map(inRange.map((x) => [x.v.id, x.km]));
@@ -1516,7 +1529,7 @@ async function render() {
     if (lead) c.classList.add('pick');
     const reason = lead ? pickReason(v) : '';
     const said = verdicts[v.name];
-    c.innerHTML = (lead ? '<p class="pk">' + esc(pickLabel()) + '</p>' : '')
+    c.innerHTML = (lead ? '<p class="pk">' + esc(pickLabel(v)) + '</p>' : '')
       + '<div ' + phAttrs(v.photoUrl, v.name, 'th', v.cuisine || '') + '>'
       + (lead && v.photoUrl ? '<span class="ov"><h3>' + esc(v.name) + '</h3></span>' : '') + '</div>'
       + '<div style="min-width:0;flex:1">'

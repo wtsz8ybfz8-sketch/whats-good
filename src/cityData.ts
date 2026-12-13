@@ -575,7 +575,8 @@ export async function fetchCityVenues(
     seen.add(k);
     return true;
   });
-  return one.slice(0, 40).map((v) => toVenue(v, fitting.has(v.id)));
+  const scoreOf = new Map(scored.map((x) => [x.v.id, x.s]));
+  return one.slice(0, 40).map((v) => ({ ...toVenue(v, fitting.has(v.id)), fit: scoreOf.get(v.id) ?? 0 }));
 }
 
 /* Counters, cafés and chains: fine for lunch, wrong for a night out. */

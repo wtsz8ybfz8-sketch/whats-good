@@ -1,4 +1,4 @@
-import { test, expect, home, search, mood, tab, settle, healthy } from './helpers';
+import { test, expect, home, search, mood, tab, settle, healthy, leadKinds } from './helpers';
 
 /* Real paths a person takes, chained, with the screen checked after every step. Each test
    starts from a fresh visit so one failure does not hide the next. */
@@ -10,6 +10,12 @@ test('search, then a mood (the "hotel" then Slow morning report)', async ({ page
   await mood(page, 'Slow morning');
   await healthy(page, errors, 'tapped Slow morning', { results: true });
   await expect(page.locator('#q')).toHaveValue('');
+  /* What Lunika saw at 21:40: the list "worked" but led with a curry house and KFC, because
+     open-and-near outranked fitting the mood. Results are not enough; they must be relevant. */
+  const kinds = await leadKinds(page);
+  expect(kinds.every((k) => /breakfast|brunch|caf|coffee|bakery|pancake|bagel|deli|juice|tea/i.test(k)),
+    'Slow morning led with ' + kinds.join(', ')).toBe(true);
+  await expect(page.locator('#list .card').first().locator('.pk')).not.toHaveText(/Tonight/);
   await mood(page, 'Date night');
   await healthy(page, errors, 'then Date night', { results: true });
   await search(page, 'pizza');
@@ -126,6 +132,10 @@ test('make a list and see the share link', async ({ page, errors }) => {
   await name.fill('Test list');
   await page.getByRole('button', { name: /^Start it$/ }).click();
   await page.waitForTimeout(600);
+  /* Starting a list opens the sheet for adding places to it; Done closes it. */
+  const done = page.locator('#lpick.on [data-done]');
+  if (await done.isVisible()) await done.click();
+  await expect(page.locator('#lpick.on')).toHaveCount(0);
   await healthy(page, errors, 'started a list');
   await tab(page, /^Out/);
   await healthy(page, errors, 'Out after a list', { results: true });
@@ -242,3 +252,14 @@ test('changing city mid-flow', async ({ page, errors }) => {
   await settle(page);
   await healthy(page, errors, 'back to Cape Town', { results: true });
 });
+
+/* "Rendering is not relevance": each mood must lead with places of its own kind, at any hour. */
+for (const [m, kind] of [['Sushi', /sushi|japanese/i], ['Pizza', /pizza|italian/i], ['Coffee & a laptop', /coffee|caf/i], ['Breakfast', /breakfast|brunch|caf|coffee|bakery|pancake/i]] as const) {
+  test(`the ${m} mood leads with ${m.toLowerCase()} places`, async ({ page, errors }) => {
+    await home(page);
+    await mood(page, m);
+    await healthy(page, errors, m, { results: true });
+    const kinds = await leadKinds(page);
+    expect(kinds.every((k) => kind.test(k)), m + ' led with ' + kinds.join(', ')).toBe(true);
+  });
+}

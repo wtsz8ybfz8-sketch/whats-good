@@ -61,79 +61,14 @@ jobs:
       - name: Build
         run: npm run build
 
-      # The regression suite. Every check in it corresponds to a defect that SHIPPED and
-      # was found by the user rather than by any check. Running it here means it runs
-      # whether or not an agent remembers to.
-      # playwright-core ships no browser, and until 2026-07-27 this step pointed at
-      # /opt/pw-browsers/chromium-1194 — the agent container's path, absent on a runner.
-      # So the launch threw on EVERY run: the 9 static checks ran, the browser half
-      # never did, and the claim that these checks run "whether or not an agent
-      # remembers" was false for the life of the file. Install a real browser.
-      - name: Install Chromium for the harness
-        run: npx --yes playwright install --with-deps chromium
-        env:
-          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/pw-browsers
-
-      - name: Regression checks (verify/checks.mjs)
-        run: |
-          npm --prefix verify ci || npm --prefix verify install
-          VITE_GOOGLE_PLACES_KEY=ci-fixture-key npx vite --port 3000 &
-          npx wait-on -t 60000 http://localhost:3000/ || sleep 10
-          node verify/checks.mjs
-        env:
-          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/pw-browsers
-
-      # The same suite, on the engine the USER's phone actually runs.
-      #
-      # Every measurement this project has ever made was headless Chromium, which
-      # reports the CORRECT value for every iOS-shaped bug this app has shipped:
-      # safe-area insets, the URL-bar-hidden viewport behind `vh`, backdrop-filter
-      # scheduling. CLAUDE.md §13.2 lists "iOS Safari behaviour of any kind" as
-      # unverifiable, and it has been true for the project's whole life — WebKit cannot
-      # be installed in the agent container (the proxy blocks the Playwright CDN,
-      # re-confirmed 2026-07-28). A runner installs it in seconds. This is the only
-      # place WebKit has ever rendered this app.
-      #
-      # WebKit on Linux is not Safari on iOS: same engine and same viewport/safe-area/
-      # backdrop-filter semantics, different OS and no real device chrome. It closes
-      # most of the gap, not all of it. Report it as "WebKit", never as "iOS".
-      #
-      # continue-on-error is deliberate AND TEMPORARY. This engine has never run against
-      # this app, so its arrival state is genuinely unknown; a step that is red on
-      # arrival for unknown reasons is the variant that teaches everyone to ignore the
-      # pipeline. It is an OBSERVATION channel until one green run exists — then flip
-      # this to a gate and delete this paragraph. Note what is NOT softened: a WebKit
-      # that fails to LAUNCH exits 3 from browser.mjs and is recorded as such, because a
-      # suite that quietly drops its browser reports green while measuring nothing.
-      - name: WebKit render sweep (observation, not yet a gate)
-        continue-on-error: true
-        run: |
-          npx --yes playwright install --with-deps webkit
-          echo "### WebKit (${{ github.sha }})" >> "$GITHUB_STEP_SUMMARY"
-          if PW_ENGINE=webkit node verify/checks.mjs 2>&1 | tee webkit.log ; then
-            echo "- WebKit suite: **passed**" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "- WebKit suite: **FAILED or did not launch** — see the step log." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          grep -E '✗|⚠|checks passed|SKIPPED' webkit.log | head -40 >> "$GITHUB_STEP_SUMMARY" || true
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-
-      # Screenshots from WebKit at the user's real phone width, downloadable from the
-      # run. "Anything visible must be looked at before you claim it works" (§6) has
-      # meant looking at a Chromium picture of a WebKit app. These are the real thing.
-      - name: WebKit screenshots at 393x852
-        continue-on-error: true
-        run: |
-          PW_ENGINE=webkit node verify/driver.mjs || true
-          PW_ENGINE=webkit node verify/driver.mjs --dark || true
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: webkit-screenshots
-          path: verify/out/*.png
-          if-no-files-found: warn
+      # The old browser half of this file (verify/checks.mjs, its WebKit rerun and the
+      # WebKit screenshots) was written for the Google Places version of the app. Since
+      # the static city data replaced Places it has exited 3 on every run ("no venue
+      # card rendered": it looks for a Places fixture card that no longer exists), so
+      # main had been red since 10 Dec for a reason that said nothing about the app.
+      # Every browser check now lives in e2e/ and runs in "User journeys" (e2e.yml):
+      # chained user paths and seeded random walks at phone and desktop width, which
+      # assert results, header, nav and a clean console after every step.
 
       # --- Guards for rules CLAUDE.md states as prose and nothing enforces ---
       #
@@ -220,9 +155,8 @@ jobs:
           # the files that actually exist.
 
           # §6 — src/locale.ts is the ONLY module allowed to format for a human reader.
-          # toFixed is a serialiser: it always emits "." and always pads. Ceiling 0, and
-          # verify/checks.mjs asserts the same rule independently so it holds with or
-          # without a browser. locale.ts is exempt — the Intl calls and their fallbacks
+          # toFixed is a serialiser: it always emits "." and always pads. Ceiling 0.
+          # locale.ts is exempt — the Intl calls and their fallbacks
           # live there.
           c=$(grep -rnoE '\.toFixed\(' src --include='*.ts' \
                 | grep -v '^src/locale.ts' | grep -c . || true)
