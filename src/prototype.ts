@@ -1355,7 +1355,13 @@ async function render() {
     : measured;
   /* Open first, then nearest. Sorting on distance alone undid the open-first ranking, and a
      place shut until Tuesday became Sunday's "Tonight's pick" because it was 650 m away. */
-  const openRank = (v: Venue) => v.openNow === true ? 2 : v.openNow === false ? 0 : 1;
+  /* "Open" only earns the lead nearby: an open brewery 20 km away is not tonight's answer
+     over a place round the corner whose hours we don't know. Closed always sinks. */
+  const openRank = (v: Venue) => {
+    if (v.openNow === false) return 0;
+    const km = venueKm(v);
+    return v.openNow === true && (km === undefined || km <= 8) ? 2 : 1;
+  };
   inRange.sort((a, b) => openRank(b.v) - openRank(a.v) || (a.km ?? Infinity) - (b.km ?? Infinity));
   venues = inRange.map((x) => x.v);
   /* The first card is the featured one, drawn large. It leads with a photo where any
