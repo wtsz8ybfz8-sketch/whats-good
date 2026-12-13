@@ -60,6 +60,11 @@ inspecting, update the row with the date, the method, and — critically — wha
 | `auth.ts` | **NEVER INSPECTED** | — | Declared 2026-08-14 so the gate passes. Supabase magic-link sign-in. Never opened, never traced; the failure paths (expired link, wrong email, no publishable key) have never been rendered. |
 | `savedStore.ts` | **NEVER INSPECTED** | — | Declared 2026-08-14 so the gate passes. Local + remote saved items and the merge between them. Never tested for quota failure, corrupt data, or a merge conflict between local and remote. |
 | ~~`App.tsx`, `main.tsx`, `ErrorBoundary.tsx`, `EateryView.tsx`, `RecipeView.tsx`, `HappyHourView.tsx`, `Sidebar.tsx`, `StatusStates.tsx`, `useSavedRecipes.ts`~~ | — | — | **DELETED at `206fe11`** ("Transplant the prototype: it is now the app"). Their rows above are kept as history, not as live coverage. Do not read them as statements about the current app — see CLAUDE.md §0. |
+| `src/tips.ts` / `src/tipsUi.ts` (paste-a-tip) | 2026-12-13 | Remote Chromium, Vercel preview, 500×844 and 1280×900 | **INSPECTED** — Try an example, save, done state, Add to a list sheet; dish parse fixed (016092a). **NOT checked: 390 px, iPhone safe area, console, offline, screen reader.**
+| `src/lists.ts` (named lists, shared list page) | 2026-12-13 | Remote Chromium, Vercel preview, 500×844 and 1280×900 | **INSPECTED** — lists grid, empty state, list page with and without photos, shared link, Save this list, broken link error. **NOT checked: 390 px, iPhone safe area, console, offline, screen reader.**
+| `src/photoTrust.ts` | — | — | **NEVER INSPECTED** — declared so CI can see it; no browser check recorded.
+| `api/place.ts` (link previews for bots) | — | — | **NEVER INSPECTED** — declared so CI can see it; no real crawler preview recorded.
+| `api/street.ts` | — | — | **NEVER INSPECTED** — declared so CI can see it; no browser check recorded.
 
 ---
 
