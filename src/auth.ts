@@ -305,3 +305,132 @@ export function signOut(): void {
     /* Nothing stored, nothing to clear. */
   }
 }
+
+/* ─── Google's own button ─────────────────────────────────────────────────────────────
+ *
+ * The redirect above sends people through Supabase's OAuth endpoint, so Google's screen
+ * reads "Sign in to <project-ref>.supabase.co": a random string that looks like a
+ * phishing page, on the one screen where trust decides whether anyone signs up. The fix
+ * Supabase documents without paying for a custom domain is Google Identity Services:
+ * Google's own button runs on THIS page, Google names this site's address, and the ID
+ * token it hands back is exchanged with Supabase directly (grant_type=id_token). That
+ * exchange checks the token's audience against the client ID; it never uses the client
+ * secret, so a wrong secret in the Supabase dashboard cannot break it.
+ *
+ * The client ID is public by design (Google prints it in every sign-in URL). An env var
+ * can override it; the fallback is the ID the Supabase Google provider already uses, so
+ * the token's audience matches without any dashboard change. */
+export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)
+  || '750718763855-pcqioa76bpmnjcmbb9d4rsaafd4j991b.apps.googleusercontent.com';
+
+interface GsiApi {
+  initialize(opts: Record<string, unknown>): void;
+  renderButton(el: HTMLElement, opts: Record<string, unknown>): void;
+}
+declare global { interface Window { google?: { accounts?: { id?: GsiApi } } } }
+
+let gsiLoad: Promise<GsiApi | null> | null = null;
+
+/** Loads Google's script once. Resolves null if it is blocked or does not arrive in 6 s,
+ *  so the caller can keep the plain button instead of leaving an empty gap. */
+function loadGsi(): Promise<GsiApi | null> {
+  if (gsiLoad) return gsiLoad;
+  gsiLoad = new Promise((resolve) => {
+    if (window.google?.accounts?.id) { resolve(window.google.accounts.id); return; }
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    const timer = window.setTimeout(() => resolve(null), 6000);
+    s.onload = () => { window.clearTimeout(timer); resolve(window.google?.accounts?.id ?? null); };
+    s.onerror = () => { window.clearTimeout(timer); gsiLoad = null; resolve(null); };
+    document.head.appendChild(s);
+  });
+  return gsiLoad;
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Swaps Google's ID token for a Supabase session. The raw nonce goes to Supabase; Google
+ *  only ever saw its hash, which is what stops a captured token being replayed. */
+async function exchangeIdToken(idToken: string, nonce: string): Promise<{ session?: AuthSession; error?: string }> {
+  try {
+    const res = await fetch(`${URL_BASE}/auth/v1/token?grant_type=id_token`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({ provider: 'google', id_token: idToken, nonce }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.access_token) {
+      return { error: friendlyAuthError(data?.msg || data?.error_description || data?.error) };
+    }
+    const session = await verify(data.access_token);
+    if (!session) return { error: friendlyAuthError() };
+    persist(session, data.refresh_token);
+    return { session };
+  } catch {
+    return { error: 'No connection. Check your network and try again.' };
+  }
+}
+
+/**
+ * Puts Google's own "Continue with Google" button into `slot`. Returns false when the
+ * script could not load, so the caller keeps its fallback button. `onDone` gets either a
+ * session or a plain-English error to show under the button.
+ */
+export async function mountGoogleButton(
+  slot: HTMLElement,
+  onDone: (out: { session?: AuthSession; error?: string }) => void,
+): Promise<boolean> {
+  if (!isAuthConfigured() || !window.crypto?.subtle) return false;
+  const gsi = await loadGsi();
+  if (!gsi || !slot.isConnected) return false;
+
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  const nonce = base64url(bytes);
+  const hashed = await sha256Hex(nonce);
+
+  gsi.initialize({
+    client_id: GOOGLE_CLIENT_ID,
+    nonce: hashed,
+    ux_mode: 'popup',
+    use_fedcm_for_button: true,
+    itp_support: true,
+    callback: async (resp: { credential?: string }) => {
+      if (!resp?.credential) { onDone({ error: friendlyAuthError() }); return; }
+      onDone(await exchangeIdToken(resp.credential, nonce));
+    },
+  });
+  gsi.renderButton(slot, {
+    type: 'standard', theme: 'outline', size: 'large', shape: 'pill',
+    text: 'continue_with', logo_alignment: 'center',
+    width: Math.min(400, Math.max(200, Math.round(slot.getBoundingClientRect().width) || 320)),
+  });
+  return true;
+}
+
+/** Plain-English line for a failed sign-in. The raw provider text ("invalid_client",
+ *  "Unable to exchange external code") means nothing to the person holding the phone. */
+function friendlyAuthError(raw?: string): string {
+  const r = (raw || '').toLowerCase();
+  if (r.includes('cancel') || r.includes('access_denied')) return 'Sign-in was cancelled. Your saved places are still here on this device.';
+  return 'Google sign-in didn’t go through, so you’re still signed out. Your saved places are safe on this device. Try again, or use the email link below.';
+}
+
+/**
+ * A provider sign-in that fails comes back with ?error=… (or #error=…) and used to be
+ * ignored, so the page simply looked as if nothing had happened. Reads it, clears it
+ * from the address bar, and returns a line to show; null when there was no error.
+ */
+export function takeAuthErrorFromUrl(): string | null {
+  const q = new URLSearchParams(window.location.search);
+  const h = new URLSearchParams(window.location.hash.slice(1));
+  const err = q.get('error') || h.get('error');
+  if (!err) return null;
+  const desc = q.get('error_description') || h.get('error_description') || err;
+  window.history.replaceState({}, '', window.location.pathname);
+  return friendlyAuthError(desc);
+}

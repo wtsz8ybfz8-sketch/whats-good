@@ -480,6 +480,9 @@ body[data-view="detail"] .dgrid>*:nth-child(2){animation-delay:.08s}
 .gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;height:46px;margin:12px 0 8px;
   border-radius:var(--r3);font-weight:600;border:1px solid var(--line2);background:var(--surf)}
 .gbtn svg{width:18px;height:18px}
+.gbtn[hidden]{display:none}
+.gsi{display:flex;justify-content:center;margin:12px 0 8px}
+.gsi:empty{display:none}
 .siform{display:flex;gap:8px;flex-wrap:wrap}
 .siform input{flex:1 1 200px;min-width:0;font-size:16px;background:var(--bg);border:1px solid var(--line2);border-radius:var(--r3);padding:0 14px;height:44px;outline:0}
 .siform input:focus{border-color:var(--accent)}
@@ -565,3 +568,8 @@ body[data-view="detail"] .rgal .mos:not(.sk),body[data-view="detail"] .menu{anim
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}
 @media(prefers-reduced-motion:reduce){.mt img{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Mapillary asks for credit on every street photo it lends. */
+.ph[data-credit]{position:relative}
+.ph[data-credit]::after{content:attr(data-credit);position:absolute;right:6px;bottom:5px;padding:2px 6px;border-radius:4px;
+  font:500 10.5px/1.2 var(--sans);color:var(--on-photo);background:color-mix(in srgb,var(--navy) 55%,transparent);pointer-events:none}

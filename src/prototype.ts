@@ -40,6 +40,7 @@ import { fetchVenues, detectCityFromCoords } from './placesService';
 import { formatDistance, formatQuantity } from './locale';
 import {
   isAuthConfigured, sendMagicLink, captureSessionFromUrl, restoreSession, signOut,
+  mountGoogleButton, takeAuthErrorFromUrl,
   signInWithGoogle,
   type AuthSession,
 } from './auth';
@@ -316,6 +317,8 @@ const LS = {
 const saved: { places: string[]; recipes: string[] } = readLocal();
 /** Null until a session is restored or a magic link is followed. */
 let session: AuthSession | null = null;
+/* A failed provider sign-in used to land back on the page with nothing said at all. */
+let authNote: string | null = null;
 let savedSeg: 'places' | 'recipes' = 'places';
 const isSaved = (t: 'places' | 'recipes', n: string) => saved[t].includes(n);
 function toggleSave(t: 'places' | 'recipes', n: string, el?: HTMLElement, detail?: SavedDetail) {
@@ -873,12 +876,16 @@ function renderSaved() {
           /* One tap with an identity you already have, and the email link kept underneath
              for anyone who would rather not hand over a provider account. Typing an
              address and going to fetch a mail is three chances to lose someone. */
+          /* Google's own button goes in #gsi; the plain one is only the fallback for
+             when Google's script is blocked, and is hidden once the real one renders. */
+          + '<div id="gsi" class="gsi"></div>'
           + '<button id="goog" class="gbtn" type="button">'
           + 'Continue with Google</button>'
           + '<form id="sif" class="siform"><input id="em" type="email" required '
           + 'placeholder="or your email address" autocomplete="email" aria-label="Email address">'
           + '<button id="si" type="submit">Email me a link</button></form>'
-          + '<span id="simsg" class="simsg" role="status"></span></div>'
+          + '<span id="simsg" class="simsg' + (authNote ? ' bad' : '') + '" role="status">'
+          + esc(authNote || '') + '</span></div>'
       : '<div class="who"><b>Kept on this device</b>'
           + '<span>' + total + ' saved · this browser only, nothing sent anywhere</span></div>';
   const list = saved[savedSeg];
@@ -910,6 +917,14 @@ function renderSaved() {
 
   const goog = document.getElementById('goog');
   if (goog) goog.onclick = () => signInWithGoogle();
+  const gsiSlot = document.getElementById('gsi');
+  if (gsiSlot && goog) {
+    void mountGoogleButton(gsiSlot, async (out) => {
+      if (out.session) { authNote = null; await adoptSession(out.session); return; }
+      const msg = document.getElementById('simsg');
+      if (msg) { msg.textContent = out.error || ''; msg.className = 'simsg bad'; }
+    }).then((ok) => { if (ok) goog.hidden = true; });
+  }
   const form = document.getElementById('sif') as HTMLFormElement | null;
   if (form) {
     form.onsubmit = async (e) => {
@@ -1322,10 +1337,15 @@ async function render() {
   savePhotos(city + '|' + tab, shots);
 }
 
-/* Cities we have not built ahead come from OpenStreetMap with no photos. A card whose venue
-   has its own website asks /api/og for that site's share photo once the card is near the
-   screen; the list never waits on it, and initials stay if nothing usable comes back. */
+/* Cards with no photo of their own fill in once they are near the screen; the list never
+   waits on it, and initials stay if nothing usable comes back. Two sources, in order:
+   1. For OpenStreetMap venues with a website, /api/og reads that site's share photo.
+   2. For any venue with coordinates, /api/street asks Mapillary for a street photo that
+      faces the door. It answers {off:true} until a Mapillary token is set in Vercel, and
+      after the first such answer this page stops asking. */
 const ogSeen = new Map<string, string | null>();
+const streetSeen = new Map<string, { photo?: string; credit?: string } | null>();
+let streetOff = false;
 function lazyOwnPhotos(venues: Venue[]) {
   if (!('IntersectionObserver' in window)) return;
   const io = new IntersectionObserver((entries) => {
@@ -1336,28 +1356,49 @@ function lazyOwnPhotos(venues: Venue[]) {
       const v = venues[Number(card.dataset.i)];
       const ph = card.querySelector<HTMLElement>('.ph[data-mono]');
       if (!v || !ph) return;
-      const site = v.externalLink;
-      const apply = (u: string | null | undefined) => {
-        if (!u) return;
+      /* Resolves true only once a real photo is on the card. */
+      const apply = (u: string | null | undefined, credit?: string) => new Promise<boolean>((done) => {
+        if (!u) { done(false); return; }
         const img = new Image();
         img.onload = () => {
-          if (img.naturalWidth < 300 || img.naturalHeight < 200) return; // a logo, not a photo
+          if (img.naturalWidth < 300 || img.naturalHeight < 200) { done(false); return; } // a logo, not a photo
           ph.classList.add('has-photo');
           ph.style.backgroundImage = "url('" + u.replace(/'/g, '%27') + "')";
           ph.removeAttribute('data-mono');
+          if (credit) ph.dataset.credit = credit;
           v.photoUrl = u;
+          done(true);
         };
+        img.onerror = () => done(false);
         img.src = u;
+      });
+      const own = async (): Promise<boolean> => {
+        const site = v.externalLink;
+        if (!site || !v.hasOwnWebsite || !v.id.startsWith('osm-')) return false;
+        if (!ogSeen.has(site)) {
+          const d = await fetch('/api/og?u=' + encodeURIComponent(site))
+            .then((r) => (r.ok ? r.json() : {})).catch(() => ({})) as { photo?: string };
+          ogSeen.set(site, d.photo || null);
+        }
+        return apply(ogSeen.get(site));
       };
-      if (ogSeen.has(site)) { apply(ogSeen.get(site)); return; }
-      fetch('/api/og?u=' + encodeURIComponent(site))
-        .then((r) => (r.ok ? r.json() : {}))
-        .then((d: { photo?: string }) => { ogSeen.set(site, d.photo || null); apply(d.photo); })
-        .catch(() => ogSeen.set(site, null));
+      const street = async (): Promise<boolean> => {
+        if (streetOff || typeof v.latitude !== 'number' || typeof v.longitude !== 'number') return false;
+        const key = v.latitude.toFixed(5) + ',' + v.longitude.toFixed(5);
+        if (!streetSeen.has(key)) {
+          const d = await fetch('/api/street?lat=' + v.latitude.toFixed(6) + '&lon=' + v.longitude.toFixed(6))
+            .then((r) => (r.ok ? r.json() : {})).catch(() => ({})) as { photo?: string; credit?: string; off?: boolean };
+          if (d.off) { streetOff = true; return false; }
+          streetSeen.set(key, d.photo ? d : null);
+        }
+        const hit = streetSeen.get(key);
+        return apply(hit?.photo, hit?.credit);
+      };
+      void own().then((ok) => (ok ? true : street()));
     });
   }, { rootMargin: '300px 0px' });
   venues.forEach((v, i) => {
-    if (v.photoUrl || !v.hasOwnWebsite || !v.id.startsWith('osm-')) return;
+    if (v.photoUrl) return;
     const card = document.querySelector<HTMLElement>('#list .card[data-i="' + i + '"]');
     if (card) io.observe(card);
   });
@@ -2231,12 +2272,18 @@ void Promise.race([ipCity, new Promise((r) => setTimeout(r, 1200))]).then(() => 
    happening, and nothing on screen waits for a network round trip. When a session turns
    up — either from the link just followed or from a previous visit — anything saved on
    this device is merged up, and only then does the Saved tab redraw. */
-(async () => {
-  if (!isAuthConfigured()) return;
-  session = (await captureSessionFromUrl()) || (await restoreSession());
-  if (!session) return;
-  const merged = await mergeLocalIntoRemote(session);
+async function adoptSession(s: AuthSession) {
+  session = s;
+  const merged = await mergeLocalIntoRemote(s);
   saved.places = merged.places;
   saved.recipes = merged.recipes;
   if (tab === 'saved') renderSaved();
+}
+
+(async () => {
+  if (!isAuthConfigured()) return;
+  authNote = takeAuthErrorFromUrl();
+  if (authNote) { tab = 'saved'; if (booted) build(); return; }
+  const s = (await captureSessionFromUrl()) || (await restoreSession());
+  if (s) await adoptSession(s);
 })();
