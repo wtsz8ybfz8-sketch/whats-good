@@ -1,0 +1,12 @@
+name: img-peek
+on: { push: { branches: [ci/img-peek] } }
+permissions: { contents: write }
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir out; i=0
+          while read u; do i=$((i+1)); curl -sL -m 30 "https://wsrv.nl/?url=$u&w=360&output=jpg" -o out/$i.jpg || true; done < urls.txt
+          cd out && git init -q && git checkout -q -b ci/img-peek-out && git add . && git -c user.name=ci -c user.email=ci@x commit -qm out && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci/img-peek-out
