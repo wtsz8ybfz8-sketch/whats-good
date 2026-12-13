@@ -773,3 +773,6 @@ body[data-view="list"] .browse{display:none}
 .time{min-height:54px}
 @media(max-width:1099px){.time{min-height:50px}}
 @media(max-width:1099px){.tabs:empty{min-height:46px}}
+/* A place with no photo: a clean text card, not an empty plate */
+.lvi.np .lvcard{padding:22px 0 4px;border-top:1px solid var(--line)}
+.lvi.np .lvtx{margin-top:0}

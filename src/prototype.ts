@@ -2486,6 +2486,9 @@ function openListView(title: string, by: string, count: number) {
   ($('lvexplore') as HTMLButtonElement).onclick = () => leave(false);
   ($('lvshare') as HTMLButtonElement).onclick = () => void shareLink(title, location.href, $('lvshare'));
 }
+/* A venue's own web blurb is often an advert ("Order today!"). On a list a friend sent,
+   that reads as spam, so those are left off and the name and area speak for the place. */
+const SALESY = /!|\b(order (now|today|online)|contact us|call us|book (now|today)|for more information|click here|visit us|shop now)\b/i;
 function fillListView(title: string, list: Venue[]) {
   const ol = document.getElementById('lvlist');
   if (!ol) return;
@@ -2513,13 +2516,14 @@ function fillListView(title: string, list: Venue[]) {
   } else bare();
   ol.innerHTML = list.map((v, i) => {
     const area = shortAddr(v.address);
-    return '<li class="lvi" style="--i:' + i + '">'
+    const about = v.about && !SALESY.test(v.about) ? v.about : '';
+    return '<li class="lvi' + (v.photoUrl ? '' : ' np') + '" style="--i:' + i + '">'
       + '<a class="lvcard" href="' + esc(placePath(v)) + '" data-lv="' + i + '">'
-      + '<span ' + phAttrs(v.photoUrl, v.name, 'lvph', v.cuisine || '') + '></span>'
+      + (v.photoUrl ? '<span ' + phAttrs(v.photoUrl, v.name, 'lvph', v.cuisine || '') + '></span>' : '')
       + '<span class="lvtx"><span class="lvn">' + String(i + 1).padStart(2, '0') + '</span>'
       + '<span class="lvnm">' + esc(v.name) + '</span>'
       + '<span class="lvds">' + esc([v.cuisine, area].filter(Boolean).join(' · ')) + '</span>'
-      + (v.about ? '<span class="lvab">' + esc(v.about) + '</span>' : '')
+      + (about ? '<span class="lvab">' + esc(about) + '</span>' : '')
       + '</span></a>'
       + '<span class="lvrow"><a class="lvlink" href="' + esc(directions(v)) + '" target="_blank" rel="noopener noreferrer">Directions</a>'
       + '<button type="button" class="savebtn" data-lvs="' + i + '" aria-pressed="' + isSaved('places', v.name) + '">'
