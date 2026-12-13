@@ -39,7 +39,7 @@ for (const [label, w, h] of sizes) {
   await step('03-place', async () => { await page.locator('#list .card').first().click(); await page.waitForTimeout(1500); });
   await step('04-saved-and-signin', async () => { await home(); await page.getByRole('tab', { name: /Saved/ }).click(); });
   await step('05-lists', async () => { await page.getByRole('button', { name: /^Lists/ }).first().click(); });
-  await step('06-tip', async () => { await home(); await page.locator('#tipfab').click(); });
+  await step('06-tip', async () => { await home(); const fab = page.locator('#tipfab'); if (await fab.isVisible().catch(() => false)) await fab.click(); else await page.getByRole('button', { name: /paste a tip/i }).filter({ visible: true }).first().click(); await page.waitForTimeout(600); });
   await step('07-empty-search', async () => { await home(); await page.fill('#q', 'zzqxvplonk'); await page.click('#go'); });
   await step('08-shared-list', async () => { await page.goto(BASE + '/l?t=' + encodeURIComponent('Friday dinner') + '&by=Lunika&p=' + REFS, { waitUntil: 'networkidle' }); });
   await step('09-shared-list-dead-link', async () => { await page.goto(BASE + '/l?t=Old%20list&p=cape-town:00000000', { waitUntil: 'networkidle' }); });
