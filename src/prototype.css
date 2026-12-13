@@ -722,8 +722,6 @@ body[data-view="list"] .browse{display:none}
 .trtx{display:flex;flex-direction:column;font-size:13px;line-height:1.25;color:var(--on-navy2);white-space:nowrap}
 .trtx b{font:400 19px/1.1 var(--serif);color:var(--on-navy)}
 .tray .lvbtn{min-height:44px;padding:0 18px;font-size:14px;white-space:nowrap}
-/* On a phone the Saved tab carries the count instead, so the bottom of the screen has one
-   action, not two stacked bars over the cards. */
 /* The Saved count lives on the Saved tab at every width, so nothing floats over the cards or the map. */
 .tray{display:none}
 .tabn{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:999px;
