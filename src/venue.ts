@@ -18,6 +18,8 @@ export interface Venue {
   fits?: boolean;
   /** How well it fits the mood or search: 3 kind and words, 2 kind, 1 words, 0 padding. */
   fit?: number;
+  /** The photo was picked from the venue's own gallery, not one it chose to share. */
+  photoPicked?: boolean;
   address: string;
   cuisine: string;
   /**

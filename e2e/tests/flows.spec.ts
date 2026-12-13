@@ -263,3 +263,18 @@ for (const [m, kind] of [['Sushi', /sushi|japanese/i], ['Pizza', /pizza|italian/
     expect(kinds.every((k) => kind.test(k)), m + ' led with ' + kinds.join(', ')).toBe(true);
   });
 }
+
+/* Photos first (Lunika, 13 Dec): within the places that fit, photographed ones lead, so the
+   first screen is pictures, not fork-icon tiles. Before: Breakfast 7, Slow morning 9 and
+   Date night 3 blank tiles in the first 12. The big tile always carries a photo. */
+for (const m of ['Breakfast', 'Slow morning', 'Date night'] as const) {
+  test(`${m} leads with photos, not blank tiles`, async ({ page, errors }) => {
+    await home(page);
+    await mood(page, m);
+    await healthy(page, errors, m, { results: true });
+    const blanks = await page.evaluate(() => [...document.querySelectorAll('#list .card')].slice(0, 12)
+      .map((c) => !!c.querySelector('.ph[data-mono]')));
+    expect(blanks[0], m + ': the big tile has no photo').toBe(false);
+    expect(blanks.filter(Boolean).length, m + ' blank tiles in the first 12').toBeLessThanOrEqual(3);
+  });
+}

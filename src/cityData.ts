@@ -374,6 +374,7 @@ interface Ctx {
   uses: Map<string, number>;
   specFor: (v: CityVenue) => string | undefined;
   toVenue: (v: CityVenue, fits?: boolean) => Venue;
+  photoKept: (v: CityVenue) => boolean;
 }
 const ctxCache: Record<string, Ctx> = {};
 function cityCtx(slug: string, all: CityVenue[]): Ctx {
@@ -383,6 +384,14 @@ function cityCtx(slug: string, all: CityVenue[]): Ctx {
      never opens on six identical Ocean Basket cards. Delivery depots are not places to eat. */
   const uses = new Map<string, number>();
   for (const v of all) if (v.photo) uses.set(v.photo, (uses.get(v.photo) || 0) + 1);
+  /* A photo shared by branches of ONE brand is that brand's own picture (KAUAI, Mugg & Bean):
+     the list shows one branch per brand, so it can never repeat down the screen. Dropping it
+     left every brunch chain in Cape Town as a blank tile. A photo shared across DIFFERENT
+     brands is a mall's or a platform's image, not the venue's, and is still dropped. */
+  const brandsOf = new Map<string, Set<string>>();
+  for (const v of all) if (v.photo) (brandsOf.get(v.photo) || brandsOf.set(v.photo, new Set()).get(v.photo)!).add(brandKey(v));
+  const brandShared = (v: CityVenue) => !!v.photo && v.pf !== 's' && (uses.get(v.photo) || 0) > 1;
+  const photoKept = (v: CityVenue) => !brandShared(v) || brandsOf.get(v.photo!)!.size === 1;
   /* The same rule for hours: a chain site's one schema.org block is the brand's hours, not
      this branch's. A site-published spec shared by several venues is not trusted; the
      branch's own OpenStreetMap hours always are. */
@@ -391,7 +400,7 @@ function cityCtx(slug: string, all: CityVenue[]): Ctx {
   const specFor = (v: CityVenue) => v.osm?.opening_hours
     || (v.hours && (hourUses.get(v.hours) || 0) === 1 ? v.hours : undefined);
   const toVenue = (row: CityVenue, fits?: boolean): Venue => {
-    const v = row.photo && row.pf !== 's' && (uses.get(row.photo) || 0) > 1 ? { ...row, photo: undefined } : row;
+    const v = photoKept(row) ? row : { ...row, photo: undefined };
     return {
     id: `eat-ov-${v.id}`,
     name: v.name,
@@ -404,7 +413,10 @@ function cityCtx(slug: string, all: CityVenue[]): Ctx {
     longitude: v.lon,
     phone: v.phone || '',
     photoUrl: heroOk(v.photo) ? sized(v.photo!, 720) : undefined,
-    photoNote: heroOk(v.photo) && v.pf === 's' && v.ps ? `Photo from ${v.ps}, the brand's own site` : undefined,
+    photoPicked: heroOk(v.photo) && v.pf === 'g' ? true : undefined,
+    photoNote: !heroOk(v.photo) ? undefined
+      : v.pf === 's' && v.ps ? `Photo from ${v.ps}, the brand's own site`
+      : brandShared(v) ? 'The brand\'s own photo, shared by its branches' : undefined,
     spend: spendOk(v.spend),
     priceTier: /^[R$€£]{1,4}$/.test(v.price || '') ? (v.price!.length as 1 | 2 | 3 | 4) : undefined,
     about: ownWords(v),
@@ -418,7 +430,7 @@ function cityCtx(slug: string, all: CityVenue[]): Ctx {
     ...hoursFields(specFor(v), slug),
     };
   };
-  return (ctxCache[slug] = { uses, specFor, toVenue });
+  return (ctxCache[slug] = { uses, specFor, toVenue, photoKept });
 }
 
 /** The city a prebuilt file covers, as a person would type it. */
@@ -529,7 +541,7 @@ export async function fetchCityVenues(
   const slug = fileFor(city, coords);
   if (!slug) return [];
   const all = await load(slug);
-  const { uses, specFor, toVenue } = cityCtx(slug, all);
+  const { specFor, toVenue, photoKept } = cityCtx(slug, all);
   const pool = all
     .filter((v) => FOODISH.test(v.category) && !NOT_FOODISH.test(v.category) && !SHOP_NAME.test(v.name))
     .filter((v) => (kind === 'bar') === isBar(v.category))
@@ -540,17 +552,25 @@ export async function fetchCityVenues(
     .filter((v) => fitsOccasion(v, occasion))
     /* A chain's own photo (`pf: 's'`) is shared on purpose and labelled as the brand's; the list
        already shows one branch per brand, so it can never repeat down the screen. */
-    .map((v) => (v.photo && v.pf !== 's' && (uses.get(v.photo) || 0) > 1 ? { ...v, photo: undefined } : v));
+    .map((v) => (photoKept(v) ? v : { ...v, photo: undefined }));
   /* The tile's category is matched against the venue's real Overture category; typed words
      and area names against category, name and address. Before this, "Quick lunch" matched
      only a venue NAMED Lunchworks and the screen showed one card. */
   const words = query.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2 && !STOP.has(w));
   const stem = (w: string) => w.replace(/(es|s)$/, '');
   const cats = typeWords(type);
+  /* The kind can be in the venue's category, in its OpenStreetMap cuisine ("breakfast;coffee")
+     or in its own words ("all-day breakfast"). Only the category counted before, so Slow
+     morning found 9 brunch places and padded the screen with curry houses while 20 cafés that
+     say they serve breakfast sat outside the list. Category or cuisine is the strong signal;
+     the place's own description is the weaker one. */
+  const catRes = cats.map((c) => new RegExp('\\b' + c.replace(/_/g, '[ _-]?') + '(e?s)?\\b', 'i'));
   const score = (v: CityVenue) => {
-    let n = cats.some((c) => v.category.includes(c)) ? 2 : 0;
+    const cuisine = (v.osm?.cuisine || '').toLowerCase().split(';').map((c) => c.trim());
+    let n = cats.some((c) => v.category.includes(c) || cuisine.some((k) => k.includes(c))) ? 2 : 0;
     const hay = `${v.category} ${v.name} ${v.address || ''} ${v.about || ''} ${v.osm?.cuisine || ''}`.toLowerCase();
     if (words.some((w) => hay.includes(stem(w)))) n += 1;
+    else if (n === 0 && catRes.some((re) => re.test(v.about || ''))) n = 1;
     return n;
   };
   /* With no position to sort by, the place that tells you more about itself leads. */
@@ -565,8 +585,9 @@ export async function fetchCityVenues(
   const rank = (list: CityVenue[]) => list
     .map((v) => ({ v, d: coords ? km(coords, v.lat, v.lon) : 0, o: openRank(v) }))
     .filter((x) => !(occasion === 'late' && x.o === 0))
-    /* Open first. Then photographed venues: a decision is easier over a picture. Then nearest, then confidence. */
-    .sort((a, b) => b.o - a.o || Number(okPhoto(b.v)) - Number(okPhoto(a.v)) || a.d - b.d
+    /* Photographed venues first: a decision is easier over a picture, and a blank tile reads
+       as a gap in the app (Lunika's call, 13 Dec). Then open, nearest, confidence. */
+    .sort((a, b) => Number(okPhoto(b.v)) - Number(okPhoto(a.v)) || b.o - a.o || a.d - b.d
       || rich(b.v) - rich(a.v) || (b.v.confidence ?? 0) - (a.v.confidence ?? 0))
     .map((x) => x.v);
   const scored = pool.map((v) => ({ v, s: score(v) }));

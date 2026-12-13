@@ -1375,16 +1375,27 @@ async function render() {
      while every brunch place sat at the bottom. A place that is open but wrong is not an
      answer. Within each band, open and near still lead. */
   const fitRank = (v: Venue) => v.fit ?? (v.fits === false ? 0 : 1);
-  /* Then a photograph: 24 of 40 Date night cards were blank tiles, and a decision is easier
-     over a picture. Distance breaks the remaining ties. */
+  /* Photos first among the places that fit (Lunika's call, 13 Dec). Every brunch chain in
+     Cape Town has no usable photo, so ranking strict category matches above cafés that say
+     they serve breakfast left Breakfast with 7 blank tiles in its first 12; photos first
+     inside the fitting places leaves 1. A place that does not fit never jumps one that does.
+     Then how well it fits, then open, then distance. */
+  const fits = (v: Venue) => (fitRank(v) > 0 ? 1 : 0);
   const hasPhoto = (v: Venue) => (v.photoUrl ? 1 : 0);
-  inRange.sort((a, b) => fitRank(b.v) - fitRank(a.v) || openRank(b.v) - openRank(a.v)
-    || hasPhoto(b.v) - hasPhoto(a.v) || (a.km ?? Infinity) - (b.km ?? Infinity));
+  inRange.sort((a, b) => fits(b.v) - fits(a.v) || hasPhoto(b.v) - hasPhoto(a.v) || fitRank(b.v) - fitRank(a.v)
+    || openRank(b.v) - openRank(a.v) || (a.km ?? Infinity) - (b.km ?? Infinity));
   venues = inRange.map((x) => x.v);
   /* The first card is the featured one, drawn large. It leads with a photo where any
      place in the list has one, so the biggest tile on the screen is not a grey box. */
   if (!venues[0]?.photoUrl) {
     const at = venues.findIndex((v) => v.photoUrl && fitRank(v) >= fitRank(venues[0]) && openRank(v) >= openRank(venues[0]));
+    if (at > 0) venues.unshift(...venues.splice(at, 1));
+  }
+  /* The big tile carries a photo the place chose to be seen by (its own share image or brand
+     photo) over one lifted from its gallery: Lily's gallery gave chicken strips, which then led
+     Breakfast. Only among the next few, and only a place that fits and is not known closed. */
+  if (venues[0]?.photoPicked) {
+    const at = venues.slice(0, 8).findIndex((v) => v.photoUrl && !v.photoPicked && fits(v) >= fits(venues[0]) && openRank(v) > 0);
     if (at > 0) venues.unshift(...venues.splice(at, 1));
   }
   const kmOf = new Map(inRange.map((x) => [x.v.id, x.km]));
@@ -1467,8 +1478,10 @@ async function render() {
   /* A place that fits the occasion beats a better-photographed one that does not: a sushi
      bar is not a slow morning however good its picture. */
   const anyFits = venues.some((v) => v.fits);
+  /* A photo lifted from the venue's gallery earns nothing here: it is whatever dish came
+     first, and it put Lily's chicken strips on the big Breakfast tile at 22:00. */
   const evidence = (v: Venue) => (v.openNow === true ? 3 : v.openNow === false ? -2 : 0)
-    + (v.about ? 1 : 0) + (v.photoUrl ? 3 : 0) + (anyFits && v.fits === false ? -10 : 0);
+    + (v.about ? 1 : 0) + (v.photoUrl && !v.photoPicked ? 3 : 0) + (anyFits && v.fits === false ? -10 : 0);
   const verdicts = readVerdicts();
   /* "Not for me" sinks to the end, and can never be the pick. */
   venues = [...venues.filter((v) => verdicts[v.name] !== 'no'), ...venues.filter((v) => verdicts[v.name] === 'no')];
