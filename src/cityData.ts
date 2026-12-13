@@ -328,6 +328,18 @@ function brandKey(v: CityVenue): string {
 }
 
 const label = (c: string) => c.replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
+/* A bare "Restaurant" tells a diner nothing, and a breakfast mood that leads with one reads as
+   a mistake. Where the category is that generic and OpenStreetMap names the cuisine, the card
+   says it ("Breakfast Restaurant"). Vague cuisines (regional, international) keep the plain label. */
+const VAGUE_CUISINE = /^(regional|international|local|yes|other|various)$/;
+const kindOf = (v: { category: string; osm?: { cuisine?: string } }) => {
+  if (v.category !== 'restaurant') return label(v.category);
+  const c = (v.osm?.cuisine || '').split(';')[0].trim().toLowerCase();
+  if (!/^[a-z_]+$/.test(c) || VAGUE_CUISINE.test(c)) return label(v.category);
+  if (c === 'coffee_shop') return 'Coffee Shop';
+  if (c === 'steak_house') return 'Steakhouse';
+  return label(c) + ' Restaurant';
+};
 
 function km(a: [number, number], lat: number, lon: number): number {
   const r = Math.PI / 180, dLat = (lat - a[0]) * r, dLon = (lon - a[1]) * r;
@@ -385,7 +397,7 @@ function cityCtx(slug: string, all: CityVenue[]): Ctx {
     name: v.name,
     fits,
     address: v.address || '',
-    cuisine: label(v.category),
+    cuisine: kindOf(v),
     externalLink: v.website || `https://www.google.com/maps/search/${encodeURIComponent(`${v.name} ${v.address || ''}`)}`,
     hasOwnWebsite: Boolean(v.website),
     latitude: v.lat,
