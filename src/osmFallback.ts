@@ -230,7 +230,7 @@ const NOT_A_CUISINE = new Set([
  * more honest reply than "here is everything open nearby". The caller says which of the
  * two happened, so the screen never implies a filter that did not run.
  */
-export function narrowByQuery(elements: OsmElement[], query: string): OsmElement[] {
+export function narrowByQuery(elements: OsmElement[], query: string, strict = false): OsmElement[] {
   const words = query.toLowerCase().split(/[^a-z]+/)
     .filter((w) => w.length > 2 && !NOT_A_CUISINE.has(w));
   if (!words.length) return elements;
@@ -247,6 +247,9 @@ export function narrowByQuery(elements: OsmElement[], query: string): OsmElement
       .toLowerCase().replace(/_/g, ' ');
     return words.some((w) => hay.includes(w));
   });
+  /* A typed search keeps only what matches the typed words: "zzqxvbn" in Council Bluffs listed
+     20 unrelated places, and "pizza" padded seven pizza places with Thai and steak. */
+  if (strict) return matches;
   if (!matches.length) return elements;
   /* Lovable-style fullness: a real finder is never a two-card screen. When an occasion
      matches only a few venues, lead with those matches, then fill the board with the rest
@@ -268,6 +271,7 @@ export async function fetchOsmVenues(
   kind: 'restaurant' | 'bar',
   terms = '',
   coords?: [number, number] | null,
+  strict = false,
 ): Promise<Venue[]> {
   /*
    * THROUGH OUR OWN ENDPOINT, NOT STRAIGHT AT OVERPASS.
@@ -305,14 +309,15 @@ export async function fetchOsmVenues(
     routes = cityRoutes;
   }
 
-  for (const url of routes) {
+  for (let i = 0; i < routes.length; i++) {
+    const url = routes[i];
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
       if (!res.ok) continue;
       const data = (await res.json()) as { elements?: OsmElement[] };
       /* Narrowed on the RAW TAGS, before mapping: `amenity` is the tag that answers
          type-shaped occasions and it is deliberately not carried onto Venue. */
-      const venues = narrowByQuery(data.elements || [], terms)
+      const venues = narrowByQuery(data.elements || [], terms, strict)
         .map((el) => toVenue(el, city)).filter((v): v is Venue => v !== null);
       if (venues.length) {
         /* Open venues first — the app's whole question is "what's good RIGHT NOW" — then
@@ -320,6 +325,13 @@ export async function fetchOsmVenues(
            order stands; there is no rating to sort by and inventing one is forbidden. */
         const rank = (v: Venue) => (v.openNow === true ? 0 : v.openNow === undefined ? 1 : 2);
         return venues.sort((a, b) => rank(a) - rank(b)).slice(0, 20);
+      }
+      /* A typed search that matched nothing in a sweep that did answer is an answer. A local
+         sweep gets one wider try over the whole city; after that, stop instead of asking
+         every mirror the same question. */
+      if (strict && (data.elements || []).length) {
+        if (coords && i < 2) { i = 1; continue; }
+        return [];
       }
     } catch {
       /* Try the next route. */

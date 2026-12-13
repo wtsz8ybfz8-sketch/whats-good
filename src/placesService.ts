@@ -592,7 +592,7 @@ export async function fetchVenues(
      city with no file now goes straight to OpenStreetMap: same list, one failed request fewer.
      The Places code below stays for the day a key is funded; flip this to bring it back. */
   if (!USE_PLACES) {
-    const osm = await fetchOsmVenues(city, kind, query, filters.coords).catch(() => []);
+    const osm = await fetchOsmVenues(city, kind, query, filters.coords, filters.strictWords).catch(() => []);
     if (abortSignal.aborted) return { status: 'aborted' };
     return { status: 'ok', venues: osm, source: 'osm' };
   }
@@ -691,7 +691,7 @@ export async function fetchVenues(
        * must stay silent, not race a fallback onto the screen.
        */
       if (worst.status !== 'aborted') {
-        const osm = await fetchOsmVenues(city, kind, query, filters.coords);
+        const osm = await fetchOsmVenues(city, kind, query, filters.coords, filters.strictWords);
         if (osm.length) return { status: 'ok', venues: osm, source: 'osm', reason: worst.status };
       }
       return worst;
