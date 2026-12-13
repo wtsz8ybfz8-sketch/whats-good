@@ -1353,12 +1353,15 @@ async function render() {
   const inRange = here && d !== 'any'
     ? measured.filter(({ km }) => km === undefined || km <= (d as number))
     : measured;
-  inRange.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+  /* Open first, then nearest. Sorting on distance alone undid the open-first ranking, and a
+     place shut until Tuesday became Sunday's "Tonight's pick" because it was 650 m away. */
+  const openRank = (v: Venue) => v.openNow === true ? 2 : v.openNow === false ? 0 : 1;
+  inRange.sort((a, b) => openRank(b.v) - openRank(a.v) || (a.km ?? Infinity) - (b.km ?? Infinity));
   venues = inRange.map((x) => x.v);
   /* The first card is the featured one, drawn large. It leads with a photo where any
      place in the list has one, so the biggest tile on the screen is not a grey box. */
   if (!venues[0]?.photoUrl) {
-    const at = venues.findIndex((v) => v.photoUrl);
+    const at = venues.findIndex((v) => v.photoUrl && openRank(v) >= openRank(venues[0]));
     if (at > 0) venues.unshift(...venues.splice(at, 1));
   }
   const kmOf = new Map(inRange.map((x) => [x.v.id, x.km]));

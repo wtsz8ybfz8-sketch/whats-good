@@ -48,6 +48,10 @@ function priceOk(p: string): boolean {
   const floor = FLOOR.find(([re]) => re.test(cur))?.[1] ?? 1.5;
   return n >= floor;
 }
+/** A baked "R3–5 a dish" range is the same misread as the dishes under it: drop it. */
+export function spendOk(spend?: string): string | undefined {
+  return spend && priceOk(spend) ? spend : undefined;
+}
 export function realDishes(raw: { n: string; p?: string }[]): Dish[] {
   const named = raw.filter((d) => d.n && d.n.trim().length > 2 && !NOT_DISH.test(d.n.trim()));
   const ok = named.filter((d) => !d.p || priceOk(d.p));

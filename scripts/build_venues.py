@@ -798,7 +798,9 @@ def finish_city(slug: str) -> None:
                 # Above these a "menu" is catering platters, venue hire or pottery, not a meal.
                 cap = {"R": 380, "$": 60, "£": 45, "€": 45, "¥": 7000, "KSh": 4000, "Ksh": 4000, "MX$": 700, "A$": 70}.get(sym, 0)
                 v.pop("spend", None)
-                if cap and hi <= cap:
+                # Below these a "dish" is an add-on or a misread (Massimo's pizzas at R4).
+                floor = {"R": 20, "KSh": 100, "Ksh": 100, "¥": 150, "MX$": 25}.get(sym, 1.5)
+                if cap and hi <= cap and lo >= floor:
                     v["spend"] = f"{sym}{lo}" if lo == hi else f"{sym}{lo}–{hi}"
     with open(path, "w") as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))

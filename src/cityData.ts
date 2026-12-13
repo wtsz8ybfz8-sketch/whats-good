@@ -8,6 +8,7 @@
 import { heroOk } from './photoTrust';
 import { Venue } from './venue';
 import { zoneFor, wallDate } from './cityClock';
+import { spendOk } from './enrich';
 
 interface CityVenue {
   id: string; name: string; category: string; confidence?: number;
@@ -392,7 +393,7 @@ function cityCtx(slug: string, all: CityVenue[]): Ctx {
     phone: v.phone || '',
     photoUrl: heroOk(v.photo) ? sized(v.photo!, 720) : undefined,
     photoNote: heroOk(v.photo) && v.pf === 's' && v.ps ? `Photo from ${v.ps}, the brand's own site` : undefined,
-    spend: v.spend,
+    spend: spendOk(v.spend),
     priceTier: /^[R$€£]{1,4}$/.test(v.price || '') ? (v.price!.length as 1 | 2 | 3 | 4) : undefined,
     about: ownWords(v),
     aboutSource: ownWords(v) && v.website ? hostOf(v.website) : undefined,
