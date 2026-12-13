@@ -816,7 +816,8 @@ function periods() {
 }
 
 function build() {
-  const t = T(), C = cityMeta(city), P2 = t.per.find((p) => p.k === period) || t.per[0];
+  const t = T(), C = cityMeta(city);
+  let P2 = t.per.find((p) => p.k === period) || t.per[0];
   if (!listOpen) document.body.dataset.view = 'browse';
   document.body.dataset.tab = tab;
   queueMicrotask(updateTray);
@@ -830,6 +831,9 @@ function build() {
   const z = zoneFor(city), nowT = nowIn(z.zone);
   if (!manual) {
     hour = nowT.h; period = auto(hour);
+    /* The moods follow the period just set: a New York browser opening Cape Town at 20:00
+       was shown "Evening" over a list of lunch moods from the phone's 13:00. */
+    P2 = t.per.find((p) => p.k === period) || t.per[0];
     const hs = document.getElementById('hour') as HTMLSelectElement | null;
     if (hs) hs.value = String(hour);
   }
