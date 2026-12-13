@@ -880,7 +880,6 @@ body[data-view="list"] .browse{display:none}
 .tsk{margin:0 0 4px;font:600 13px/1.2 var(--sans);color:var(--accent)}
 .tsdone h3{margin:0;font:400 clamp(32px,7vw,42px)/1.05 var(--serif)}
 .tsdone p{margin:6px 0 0;color:var(--ink2)}
-.tsdone .tscount{margin-top:14px;font-size:13px;color:var(--ink3)}
 .tsacts{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
 .tsacts .tssave{margin-top:0;flex:1 1 180px;width:auto}
 .tsacts .tsghost{flex:1 1 160px}

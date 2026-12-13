@@ -311,7 +311,7 @@ function draw(isExample: boolean, append = false) {
     + '<input id="tipfrom" autocomplete="off" placeholder="A friend, a creator, your mom" value="' + e(r.from || '') + '"></div>';
   const html = (append ? '' : '<div class="tschips">' + chips.join('') + '</div>') + reelNote + noCity + cands + typed + occ + who
     + '<button type="button" class="tssave" id="tipsave">Save to my guide</button>'
-    + (isExample ? '<p class="tsnote">Example message. The place is real; Thandi and her words are a sample.</p>' : '');
+    + (isExample ? '<p class="tsnote">Example message. The place is real; Thandi and the words are a sample.</p>' : '');
   if (append) (document.getElementById('tsrest') as HTMLElement).innerHTML = html;
   else out().innerHTML = html;
   wire();
@@ -376,10 +376,9 @@ function save() {
   keepTip(tip);
   D.save(name, { subtitle: [occasionName(occasion), chosen?.cuisine].filter(Boolean).join(' · ') || 'From a tip', image: chosen?.photoUrl, ref });
   D.changed();
-  const count = readTips().length;
   out().innerHTML = '<div class="tsdone"><p class="tsk">Saved to your guide</p><h3>' + D.esc(name) + '</h3>'
     + '<p>' + D.esc([from ? 'From ' + from : '', occasionName(occasion) || ''].filter(Boolean).join(' · ') || 'Kept with today’s date')
-    + '</p><p class="tscount">' + count + (count === 1 ? ' place' : ' places') + ' in your guide</p>'
+    + '</p>'
     + '<div class="tsacts"><button type="button" class="tssave" id="tipmore">Paste another</button>'
     + '<button type="button" class="tsghost" id="tiplist">Add to a list</button>'
     + '<button type="button" class="tsghost" id="tipsee">See my saves</button></div>'
