@@ -364,6 +364,7 @@ function toggleSave(t: 'places' | 'recipes', n: string, el?: HTMLElement, detail
      wall of monogram plates because a name was all that was ever stored — on a product
      whose pitch is photography, on the exact items the reader chose to keep. */
   if (adding && detail) rememberDetail(n, detail);
+  if (adding && t === 'places') count('place_save', listOpen && listLanding ? { lid: listId(listLanding.refs) } : {});
   if (t === 'places') queueMicrotask(updateTray);
   if (el) {
     el.setAttribute('aria-pressed', String(adding));
@@ -672,6 +673,7 @@ import {
 } from './lists';
 import { mountMap, setPins, hiPin, refit } from './map';
 import { richFor, type Rich } from './enrich';
+import { count, countVisit, listId, listIdFromUrl } from './loop';
 
 const heroCache: Record<string, string[]> = {};
 async function heroPreview() {
@@ -2528,6 +2530,8 @@ initTips({
    The city comes from the link, not from where the reader is, and the home address is put
    underneath first, so Back lands on that city's list instead of leaving the site. */
 if (listLanding) openListView(listLanding.title, listLanding.by, listLanding.refs.length);
+if (listLanding) count('list_open', { lid: listId(listLanding.refs) });
+countVisit();
 void Promise.race([linkCity ? Promise.resolve() : ipCity, new Promise((r) => setTimeout(r, 1200))]).then(async () => {
   ($('city') as HTMLInputElement).value = city;
   booted = true;
@@ -2693,6 +2697,7 @@ function fillListView(title: string, list: Venue[], by = '') {
   syncSaveAll();
   all.onclick = () => {
     if (kept() && !unsaved().length) { savedSeg = 'lists'; leaveListTo('saved'); return; }
+    if (listLanding) count('list_save', { lid: listId(listLanding.refs) });
     unsaved().forEach((v) => toggleSave('places', v.name, undefined, detailOf(v)));
     /* Keeping a friend's list keeps it AS a list, with their name on it, as well as saving
        its places. So it can be sent on whole, and it never melts into your own saves. */
@@ -2733,11 +2738,14 @@ function toast(text: string) {
    it), the clipboard where there is not, and the bare link as a last resort. */
 async function shareLink(title: string, url: string, btn?: HTMLElement): Promise<boolean> {
   const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
+  const lid = listIdFromUrl(url);
+  const n = lid ? (new URL(url, location.origin).searchParams.get('p') || '').split(',').length : 0;
   if (nav.share) {
-    try { await nav.share({ title, url }); return true; } catch { return false; }
+    try { await nav.share({ title, url }); if (lid) count('list_sent', { lid, n }); return true; } catch { return false; }
   }
   try {
     await navigator.clipboard.writeText(url);
+    if (lid) count('list_sent', { lid, n });
     toast('Link copied. Paste it into WhatsApp.');
     if (btn) { const was = btn.textContent; btn.textContent = 'Link copied'; setTimeout(() => { btn.textContent = was; }, 2200); }
     return true;

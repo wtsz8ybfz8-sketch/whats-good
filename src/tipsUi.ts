@@ -10,6 +10,7 @@
  * fetches are the city file (already used by the app) and, for a screenshot, Tesseract's
  * engine and English model, loaded once on first use.
  */
+import { count } from './loop';
 import type { Venue } from './venue';
 import {
   readTip, readTips, keepTip, dropTip, OCCASIONS, occasionName, SOURCE_NAME,
@@ -368,6 +369,7 @@ function save() {
     (out().querySelector('#tipname') as HTMLInputElement)?.focus();
     return;
   }
+  count('tip_paste');
   const ref = chosen ? placeRef(chosen) : undefined;
   const tip: Tip = {
     name, ref, from, dish: read?.dish, occasion, source: read?.source || 'message', url: read?.url,
