@@ -121,7 +121,8 @@ export function readTip(raw: string, fromImage = false): ReadTip {
   const from = wa?.[1] || FROM_RE.exec(words)?.[1] || SAYS_RE.exec(words)?.[1];
   if (from && !NOT_NAMES.test(from.trim())) tip.from = tidyName(from).slice(0, 40);
   const body = wa ? words.slice((wa.index || 0) + wa[0].length) : words;
-  const dish = DISH_RE.exec(body)?.[1] || DISH_IS_RE.exec(body)?.[1];
+  /* "the burrata at Giovanni's is unreal" names a dish and a place: keep only the dish. */
+  const dish = (DISH_RE.exec(body)?.[1] || DISH_IS_RE.exec(body)?.[1])?.split(/\s+(?:at|from|in)\s+/i)[0];
   if (dish && dish.length > 2 && !/^(place|spot|one|vibe|vibes|food|menu)$/i.test(dish)) tip.dish = dish.toLowerCase();
   tip.occasion = OCCASIONS.find((o) => o.re.test(body))?.k;
   tip.cityName = CITY_WORDS.find(([re]) => re.test(words))?.[1];
