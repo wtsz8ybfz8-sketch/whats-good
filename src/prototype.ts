@@ -321,6 +321,25 @@ let session: AuthSession | null = null;
 let authNote: string | null = null;
 let savedSeg: 'places' | 'recipes' = 'places';
 const isSaved = (t: 'places' | 'recipes', n: string) => saved[t].includes(n);
+const saveBtn = (t: 'places' | 'recipes', n: string) => {
+  const on = isSaved(t, n);
+  return '<button type="button" class="savebtn" aria-pressed="' + on + '">' + (on ? 'Saved' : 'Save') + '</button>';
+};
+/* A card's address as street and area, one line: no unit or shop numbers, no postcode, and
+   not the city again (the page already names it). The full address is on the place's page. */
+function shortAddr(a = ''): string {
+  const here = (city || '').toLowerCase().trim();
+  const parts = a.split(/\s*,\s*/).map((p) => p.trim()).filter(Boolean);
+  const keep = parts.filter((p) => !/^\d{4,6}$/.test(p) && p.toLowerCase() !== here
+    && !/^(shop|unit|suite|gate|floor|level|flat|balcony|by the|and)\b/i.test(p)
+    && !/(\band|&)$/i.test(p) && p.length > 1);
+  if (!keep.length) return parts[0] || '';
+  const road = /\b(st|street|rd|road|ave|avenue|dr|drive|blvd|boulevard|way|lane|ln|square|sq|main)\b/i;
+  const street = keep.find((p) => /^\d+[a-z]?\s+\S/i.test(p))
+    || keep.find((p) => road.test(p) && !/^(cnr|corner)\b/i.test(p)) || keep[0];
+  const tail = keep[keep.length - 1];
+  return street === tail ? street : street + ', ' + tail;
+}
 function toggleSave(t: 'places' | 'recipes', n: string, el?: HTMLElement, detail?: SavedDetail) {
   /* Saving used to bounce you to a sign-in gate that could not save anything anywhere.
      It saves. */
@@ -332,7 +351,11 @@ function toggleSave(t: 'places' | 'recipes', n: string, el?: HTMLElement, detail
      wall of monogram plates because a name was all that was ever stored — on a product
      whose pitch is photography, on the exact items the reader chose to keep. */
   if (adding && detail) rememberDetail(n, detail);
-  if (el) el.setAttribute('aria-pressed', String(adding));
+  if (el) {
+    el.setAttribute('aria-pressed', String(adding));
+    /* The word says the state too, not only the colour. */
+    if (/^Saved?$/.test((el.textContent || '').trim())) el.textContent = adding ? 'Saved' : 'Save';
+  }
   /* Optimistic: the button flips now and the account catches up. A save that waits on a
      round trip on a phone outside a restaurant feels broken. */
   if (session) {
@@ -1281,7 +1304,7 @@ async function render() {
     /* Type AND neighbourhood, not one or the other. "Italian" alone does not tell you
        whether it is worth the trip; "Italian · Sea Point" does, and both were already
        loaded. Falls back cleanly when Google gives us only one of them. */
-    const sub = [v.cuisine, v.address].filter(Boolean).join(' · ');
+    const sub = [v.cuisine, shortAddr(v.address)].filter(Boolean).join(' · ');
     /* The first place is the answer, not row one of a directory: a large photograph and
        one sentence of reasons, each clause a real field (kind, area, hours, distance, its
        own words). The rest follow as comparable rows. */
@@ -1293,13 +1316,13 @@ async function render() {
       + '<div ' + phAttrs(v.photoUrl, v.name, 'th', v.cuisine || '') + '>'
       + (lead && v.photoUrl ? '<span class="ov"><h3>' + esc(v.name) + '</h3></span>' : '') + '</div>'
       + '<div style="min-width:0;flex:1">'
-      + (lead && v.photoUrl ? '' : '<h3>' + esc(v.name) + '</h3>') + '<p>' + esc(sub) + '</p>'
+      + (lead && v.photoUrl ? '' : '<h3>' + esc(v.name) + '</h3>') + '<p class="sub">' + esc(sub) + '</p>'
       + (said ? '<p class="said">' + (said === 'yes' ? 'You said: worth it' : 'You said: not for me') + '</p>' : '')
       + (reason ? '<p class="why">' + esc(reason) + '</p>' : '')
       + '<div class="exit">'
       + status
       + (meta ? '<span class="mt">' + esc(meta) + '</span>' : '')
-      + '<button class="savebtn" aria-pressed="' + isSaved('places', v.name) + '">Save</button></div>'
+      + saveBtn('places', v.name) + '</div>'
       + '</div>';
     c.querySelector('.savebtn')!.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1459,7 +1482,7 @@ async function renderRecipes() {
     b.innerHTML = '<div ' + phAttrs(m.image, m.title) + '></div><div class="bd2"><h3>' + esc(m.title) + '</h3>'
       + '<p>' + esc([m.publisher, m.cuisine || m.category, m.timeLabel,
         m.rating && m.ratings ? m.rating + '★ (' + m.ratings.toLocaleString() + ')' : ''].filter(Boolean).join(' · ')) + '</p>'
-      + '<div class="meta"><button class="savebtn" aria-pressed="' + isSaved('recipes', m.title) + '">Save</button></div></div>';
+      + '<div class="meta">' + saveBtn('recipes', m.title) + '</div></div>';
     b.querySelector('.savebtn')!.addEventListener('click', (e) => {
       e.stopPropagation();
       toggleSave('recipes', m.title, e.currentTarget as HTMLElement,
@@ -1503,7 +1526,7 @@ function recipe(idx: number) {
       + (m.video
           ? '<a class="cta" style="text-align:center;text-decoration:none" href="' + esc(m.video) + '" target="_blank" rel="noopener noreferrer">Watch it made</a>'
           : '')
-      + '<button class="cta2" id="sv" aria-pressed="' + isSaved('recipes', m.title) + '">Save</button>'
+      + '<button class="cta2" id="sv" aria-pressed="' + isSaved('recipes', m.title) + '">' + (isSaved('recipes', m.title) ? 'Saved' : 'Save') + '</button>'
     + '</div></div></div>';
 
   listScrollY = window.scrollY;
@@ -1620,7 +1643,7 @@ function venue(idx: number, hop = false) {
       + (v.menuUrl ? '<a class="cta2" style="text-align:center;text-decoration:none" href="' + esc(v.menuUrl) + '" target="_blank" rel="noopener noreferrer">Menu</a>' : '')
       + (v.bookable && v.hasOwnWebsite ? '<a class="cta2" style="text-align:center;text-decoration:none" href="' + esc(v.externalLink) + '" target="_blank" rel="noopener noreferrer">Book</a>' : '')
       + (v.externalLink && !v.menuUrl ? '<a class="cta2" style="text-align:center;text-decoration:none" href="' + esc(v.externalLink) + '" target="_blank" rel="noopener noreferrer">' + (v.hasOwnWebsite ? 'Their site' : 'Find online') + '</a>' : '')
-      + '<button class="cta2" id="sv" aria-pressed="' + isSaved('places', v.name) + '">Save</button>'
+      + '<button class="cta2" id="sv" aria-pressed="' + isSaved('places', v.name) + '">' + (isSaved('places', v.name) ? 'Saved' : 'Save') + '</button>'
       + '<div class="verdict" role="group" aria-label="Been here? Worth it?"><p>Been here?</p>'
         + '<button type="button" class="vb" data-v="yes" aria-pressed="' + (readVerdicts()[v.name] === 'yes') + '">Worth it</button>'
         + '<button type="button" class="vb" data-v="no" aria-pressed="' + (readVerdicts()[v.name] === 'no') + '">Not for me</button></div>'
