@@ -151,5 +151,10 @@
     "api/place.ts": {
       "includeFiles": "public/data/*.json"
     }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "ci/*": false
+    }
   }
 }

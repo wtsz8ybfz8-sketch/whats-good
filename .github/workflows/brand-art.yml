@@ -1,0 +1,23 @@
+name: Brand art contact sheets (one-off)
+on:
+  push:
+    branches: [ci/brand-art-run]
+permissions:
+  contents: write
+jobs:
+  sheets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow==11.0.0
+      - run: python scripts/brand_art_sheet.py
+      - name: Publish to ci/brand-art (never deployed)
+        run: |
+          cd out
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q . && git config user.email noreply@anthropic.com && git config user.name "Brand art sheets"
+          git checkout -q --orphan ci/brand-art && git add -A && git commit -q -m "Brand art contact sheets"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci/brand-art
