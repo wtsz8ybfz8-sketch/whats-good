@@ -1010,7 +1010,9 @@ function renderSaved() {
       + '<button class="seg" data-s="lists" aria-pressed="' + (savedSeg === 'lists') + '">Lists · ' + lists.length + '</button>'
       + '<button class="seg" data-s="recipes" aria-pressed="' + (savedSeg === 'recipes') + '">Recipes · ' + saved.recipes.length + '</button></div>'
     + body
-    + account;
+    /* Signing in carries saves between devices; lists don't travel yet, so the Lists view
+       doesn't offer it, or it would promise something untrue. */
+    + (savedSeg === 'lists' ? '' : account);
   const gofind = document.getElementById('gofind');
   if (gofind) gofind.onclick = () => { tab = savedSeg === 'recipes' ? 'cook' : 'eat'; build(); window.scrollTo(0, 0); };
   h.querySelectorAll('.seg').forEach((b) => { (b as HTMLElement).onclick = () => { savedSeg = (b as HTMLElement).dataset.s as typeof savedSeg; renderSaved(); }; });
