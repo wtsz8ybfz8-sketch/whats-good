@@ -8,7 +8,10 @@
   "display": "standalone",
   "theme_color": "#0B1220",
   "background_color": "#0B1220",
-  "categories": ["food", "lifestyle"],
+  "categories": [
+    "food",
+    "lifestyle"
+  ],
   "icons": [
     {
       "src": "/assets/icon-192-v2.png",
@@ -33,6 +36,22 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "Paste a tip",
+      "short_name": "Paste a tip",
+      "url": "/?tip=1"
     }
   ]
 }
