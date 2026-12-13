@@ -1,0 +1,95 @@
+import { expect, test as base, type Page } from '@playwright/test';
+
+/* Console noise that is not the app breaking: the Vercel analytics script only exists on
+   Vercel, the free street-photo proxy is outside our control, and remote images can 404. */
+const IGNORE = /_vercel\/insights|api\/(street|place)|Failed to load resource|favicon|net::ERR_INTERNET_DISCONNECTED|net::ERR_NAME_NOT_RESOLVED/;
+
+type Fixtures = { errors: string[] };
+export const test = base.extend<Fixtures>({
+  errors: async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push('page error: ' + String(e).slice(0, 300)));
+    page.on('console', (m) => { if (m.type() === 'error' && !IGNORE.test(m.text())) errors.push('console: ' + m.text().slice(0, 300)); });
+    await use(errors);
+  },
+});
+export { expect };
+
+export async function home(page: Page, city = 'Cape Town') {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.locator('#city').fill(city);
+  await page.locator('#city').press('Enter');
+  await settle(page);
+}
+
+/** Waits until the list has stopped "looking". */
+export async function settle(page: Page) {
+  await page.waitForFunction(() => !document.querySelector('#list .lsk'), null, { timeout: 20_000 }).catch(() => {});
+  await page.waitForTimeout(300);
+}
+
+export async function search(page: Page, words: string) {
+  await page.locator('#q').fill(words);
+  await page.locator('#go').click();
+  await settle(page);
+}
+
+/** Taps a mood by its name, opening "More occasions" when it is folded away. */
+export async function mood(page: Page, name: string | RegExp) {
+  const tile = page.locator('.tile').filter({ has: page.locator('.nm', { hasText: name }) }).first();
+  if (!(await tile.isVisible())) {
+    const more = page.locator('#moretog');
+    if (await more.isVisible() && (await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+  }
+  await tile.click();
+  await settle(page);
+}
+
+export async function tab(page: Page, name: RegExp) {
+  await page.locator('#tabs .tab').filter({ hasText: name }).filter({ visible: true }).first().click();
+  await settle(page);
+}
+
+type Expect = { results?: boolean; noErrors?: boolean };
+/**
+ * The invariants every screen must keep after every step: the header and the navigation
+ * are there, nothing hangs on "looking", the page has not gone blank, nothing scrolls
+ * sideways, and the console is clean. On a browse screen with a mood picked and nothing
+ * typed, there must be places to look at.
+ */
+export async function healthy(page: Page, errors: string[], step: string, want: Expect = {}) {
+  await settle(page);
+  const s = await page.evaluate(() => {
+    const vis = (el: Element | null) => !!el && (el as HTMLElement).getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    return {
+      view: document.body.dataset.view || 'browse',
+      tab: document.body.dataset.tab || '',
+      header: vis(document.getElementById('home')),
+      tabs: [...document.querySelectorAll('#tabs .tab')].filter(vis).length,
+      tiles: [...document.querySelectorAll('#grid .tile')].filter(vis).length,
+      cards: [...document.querySelectorAll('#list .card')].filter(vis).length,
+      empty: (document.querySelector('#list .empty')?.textContent || '').trim(),
+      listText: (document.getElementById('savedwrap')?.innerText || '').trim().length,
+      looking: !!document.querySelector('#list .lsk'),
+      title: (document.getElementById('rt')?.textContent || '').trim(),
+      detail: (document.getElementById('detail')?.innerText || '').trim().length,
+      body: (document.body.innerText || '').trim().length,
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      typed: (document.getElementById('q') as HTMLInputElement | null)?.value.trim() || '',
+    };
+  });
+  const where = `[${step}] view=${s.view} tab=${s.tab} title="${s.title}" cards=${s.cards} empty="${s.empty.slice(0, 80)}"`;
+  expect(s.header, where + ' header missing').toBe(true);
+  expect(s.body, where + ' page is blank').toBeGreaterThan(200);
+  expect(s.overflow, where + ' page scrolls sideways').toBeLessThanOrEqual(1);
+  if (s.view !== 'list') expect(s.tabs, where + ' navigation missing').toBeGreaterThanOrEqual(4);
+  if (s.view === 'detail') expect(s.detail, where + ' place page is empty').toBeGreaterThan(40);
+  if (s.view === 'browse' && (s.tab === 'eat' || s.tab === 'out')) {
+    expect(s.tiles, where + ' moods missing').toBeGreaterThan(0);
+    expect(s.looking, where + ' stuck on loading').toBe(false);
+    expect(s.cards > 0 || s.empty.length > 0, where + ' results area is blank: no places and no message').toBe(true);
+    if (want.results) expect(s.cards, where + ' a mood with nothing typed returned no places').toBeGreaterThan(0);
+  }
+  if (s.view === 'browse' && s.tab === 'saved') expect(s.listText, where + ' Saved shows nothing').toBeGreaterThan(10);
+  if (want.noErrors !== false) expect(errors, where + ' console errors').toEqual([]);
+}

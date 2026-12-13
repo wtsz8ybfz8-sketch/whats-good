@@ -1,0 +1,40 @@
+name: User journeys
+# Chained end-to-end tests on every push and pull request. Builds the site and serves it
+# locally inside the runner; it never deploys (Vercel deploys come from its own Git hook).
+on:
+  push:
+    branches-ignore: ['ci/**']
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build the site
+        run: npm ci && npm run build
+      - name: Serve the build
+        run: (npx vite preview --port 4173 --strictPort > preview.log 2>&1 &) && npx --yes wait-on -t 60000 http://localhost:4173/
+      - name: Install the test browser
+        working-directory: e2e
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Run the journeys at phone and desktop width
+        working-directory: e2e
+        run: npx playwright test
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journeys-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+            e2e/results.json
+          retention-days: 14
