@@ -286,7 +286,7 @@ const TABS = [
       { k: 'pm', n: 'Late', t: '21–late', keys: ['dance', 'cocktails', 'live', 'late', 'drinks', 'quietdrink'] }],
   },
   {
-    k: 'saved', n: 'Saved', h: 'What you <em>kept</em>.', s: 'Everything you kept, and what it says about you.',
+    k: 'saved', n: 'Saved', h: 'What you <em>kept</em>.', s: 'The places you keep for yourself, and the lists you make to send.',
     per: [{ k: 'am', n: 'Recent', t: '7 days', keys: ['recent', 'loved', 'lists', 'been', 'local', 'nu'] },
       { k: 'mid', n: 'Lists', t: 'all', keys: ['lists', 'loved', 'been', 'recent', 'local', 'nu'] },
       { k: 'pm', n: 'Been', t: 'history', keys: ['been', 'loved', 'lists', 'recent', 'local', 'nu'] }],
@@ -324,7 +324,7 @@ const LOOKING = '<div class="lsk" role="status"><span class="visually-hidden">Lo
 let session: AuthSession | null = null;
 /* A failed provider sign-in used to land back on the page with nothing said at all. */
 let authNote: string | null = null;
-let savedSeg: 'places' | 'recipes' = 'places';
+let savedSeg: 'places' | 'lists' | 'recipes' = 'places';
 const isSaved = (t: 'places' | 'recipes', n: string) => saved[t].includes(n);
 const saveBtn = (t: 'places' | 'recipes', n: string) => {
   const on = isSaved(t, n);
@@ -656,6 +656,12 @@ const monogram = (name?: string) => (name || '')
    as the default state. Reusing this one response costs no extra Places call, so the grid
    is alive on arrival for the price we were already paying for the hero. */
 import { assignTilePhotos } from './tilePhotos';
+import { initTips, renderGuide, listLabel } from './tipsUi';
+import { readTips } from './tips';
+import {
+  readLists, makeList, deleteList, renameList, listsWith, initPicker, pickListsFor, pickPlacesFor,
+  type ListItem, type PlaceList,
+} from './lists';
 import { mountMap, setPins, hiPin, refit } from './map';
 import { richFor, type Rich } from './enrich';
 
@@ -938,42 +944,76 @@ function renderSaved() {
           + '<span id="simsg" class="simsg' + (authNote ? ' bad' : '') + '" role="status">'
           + esc(authNote || '') + '</span></div>'
       : '';
-  const list = saved[savedSeg];
   const details = readDetails();
+  const lists = readLists();
   let maker = '';
   try { maker = localStorage.getItem('wg_maker') || ''; } catch { /* private mode */ }
-  const empty = savedSeg === 'places'
-    ? '<div class="start"><h2>Start a <em>list</em></h2><ol class="lsteps">'
-      + '<li><span><b>Save</b> the places you’d send a friend.</span></li>'
-      + '<li><span><b>Name</b> the list, like “Sunday brunch”.</span></li>'
-      + '<li><span><b>Send</b> the link. It opens on any phone, no app needed.</span></li></ol>'
-      + '<button type="button" class="lvbtn pri" id="gofind">Find places in ' + esc(city) + '</button></div>'
-    : '<div class="start"><h2>No recipes <em>yet</em></h2><p>Tap Save on a recipe and it waits here for the night you cook it.</p>'
-      + '<button type="button" class="lvbtn pri" id="gofind">Browse recipes</button></div>';
+  /* SAVING IS PRIVATE, A LIST IS WHAT YOU SEND. The old Saved tab had one Send button for
+     everything kept, so the place saved for a work lunch went to the friend you were
+     planning a date with. Saves are notes to yourself and have no Send. Lists are named on
+     purpose, a place can sit in several, and only a list goes out as a link. */
+  const tipNames = new Set(readTips().map((t) => t.name));
+  const card = (n: string, kind: 'places' | 'recipes') => {
+    const dt = details[n] || {};
+    return '<div class="gcard"><button class="tile in" type="button" data-open="' + esc(n) + '" data-kind="' + kind + '">'
+      + '<span ' + phAttrs(dt.image, n) + '></span><span class="ring"></span>'
+      + '<span class="bd"><span><span class="nm">' + esc(n) + '</span><span class="ds">'
+      + esc(dt.subtitle || (kind === 'places' ? 'Saved place' : 'Saved recipe'))
+      + '</span></span></span></button>'
+      + (kind === 'places' ? '<span class="gacts"><button type="button" class="gadd" data-add="' + esc(n) + '">' + listLabel(listsWith(n)) + '</button></span>' : '')
+      + '</div>';
+  };
+  const lcard = (l: PlaceList) => {
+    const pics = l.items.slice(0, 4);
+    const names = l.items.map((i) => i.name);
+    const named = names.slice(0, 3).join(' · ') + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '');
+    return '<article class="lcard" data-lid="' + l.id + '">'
+      + '<div class="lcpics" aria-hidden="true">' + (pics.length ? pics.map((i) => '<span ' + phAttrs(i.image, i.name, 'lcph') + '></span>').join('') : '<span class="lcph lcnone"></span>') + '</div>'
+      + '<div class="lcbody"><p class="tsk">' + (l.from ? 'Sent to you by ' + esc(l.from) : l.items.length + (l.items.length === 1 ? ' place' : ' places')) + '</p>'
+      + '<h3 class="lctitle">' + esc(l.title) + '</h3>'
+      + '<p class="lcnames">' + (named ? esc(named) : 'Nothing in it yet. Choose places from what you’ve saved.') + '</p>'
+      + '<div class="lcacts">'
+      + (l.items.length
+        ? '<button type="button" class="lvbtn pri" data-send>Send</button><button type="button" class="lvbtn" data-pick>Choose places</button>'
+        : '<button type="button" class="lvbtn pri" data-pick>Choose places</button>')
+      + '<button type="button" class="gdrop" data-ren>Rename</button><button type="button" class="gdrop" data-del>Delete</button></div>'
+      + '<span class="simsg" role="status" data-msg></span></div></article>';
+  };
+  let body = '';
+  if (savedSeg === 'places') {
+    const loose = saved.places.filter((n) => !tipNames.has(n));
+    body = '<p class="srule"><b>Only you see what you save.</b> A list is what you send.</p>'
+      + '<div id="guide" class="guide"></div>'
+      + (loose.length ? '<h3 class="gplain">Saved while browsing</h3><div class="grid">' + loose.map((n) => card(n, 'places')).join('') + '</div>' : '')
+      + (!saved.places.length ? '<p class="gfind"><button type="button" class="lvbtn" id="gofind">Or find places in ' + esc(city) + '</button></p>' : '');
+  } else if (savedSeg === 'lists') {
+    body = '<p class="srule"><b>Lists are what you send.</b> Each one goes as a link that opens on any phone, no app needed.</p>'
+      + '<form class="lnew" id="lnf"><label class="tslbl" for="nl">Start a list</label><div class="lpnewrow">'
+      + '<input id="nl" maxlength="60" autocomplete="off" placeholder="Date night, Mum’s birthday, out-of-towners">'
+      + '<button type="submit" class="tssave sm">Start it</button></div></form>'
+      + (lists.length ? '<div class="lcards">' + lists.map(lcard).join('') + '</div>'
+        : '<div class="start"><h2>Your first <em>list</em></h2><ol class="lsteps">'
+          + '<li><span><b>Name</b> it for the occasion or the person, like “Sunday brunch”.</span></li>'
+          + '<li><span><b>Pick</b> places from what you’ve saved. The rest stay private.</span></li>'
+          + '<li><span><b>Send</b> the link. It opens on any phone, no app needed.</span></li></ol></div>')
+      + '<label class="lmaker"><span>Your name on lists you send <i>(optional)</i></span>'
+      + '<input id="lby" maxlength="40" autocomplete="given-name" value="' + esc(maker) + '" placeholder="So friends know who it’s from"></label>'
+      + '<p class="lnote">Lists are kept on this phone.</p>';
+  } else {
+    body = saved.recipes.length ? '<div class="grid">' + saved.recipes.map((n) => card(n, 'recipes')).join('') + '</div>'
+      : '<div class="start"><h2>No recipes <em>yet</em></h2><p>Tap Save on a recipe and it waits here for the night you cook it.</p>'
+        + '<button type="button" class="lvbtn pri" id="gofind">Browse recipes</button></div>';
+  }
   h.innerHTML = ''
     + '<div class="segs">'
-      + '<button class="seg" data-s="places" aria-pressed="' + (savedSeg === 'places') + '">Places · ' + saved.places.length + '</button>'
+      + '<button class="seg" data-s="places" aria-pressed="' + (savedSeg === 'places') + '">Saved · ' + saved.places.length + '</button>'
+      + '<button class="seg" data-s="lists" aria-pressed="' + (savedSeg === 'lists') + '">Lists · ' + lists.length + '</button>'
       + '<button class="seg" data-s="recipes" aria-pressed="' + (savedSeg === 'recipes') + '">Recipes · ' + saved.recipes.length + '</button></div>'
-    + (savedSeg === 'places' && list.length
-      ? '<form class="sharelist" id="slf"><p class="slh">Send these as a list</p>'
-        + '<div class="slgrid"><label><span>List name</span><input id="lt" maxlength="60" autocomplete="off" value="' + esc('My places in ' + city) + '"></label>'
-        + '<label><span>Your name <i>(shows on the list)</i></span><input id="lby" maxlength="40" autocomplete="given-name" value="' + esc(maker) + '" placeholder="Optional"></label></div>'
-        + '<button class="lvbtn pri" id="ls" type="submit">Send the list</button>'
-        + '<span id="lsmsg" class="simsg" role="status"></span></form>'
-      : '')
-    + (list.length ? '<div class="grid">' + list.map((n) => {
-        const dt = details[n] || {};
-        return '<button class="tile in" type="button" data-open="' + esc(n) + '" aria-pressed="false">'
-          + '<span ' + phAttrs(dt.image, n) + '></span><span class="ring"></span>'
-          + '<span class="bd"><span><span class="nm">' + esc(n) + '</span><span class="ds">'
-          + esc(dt.subtitle || (savedSeg === 'places' ? 'Saved place' : 'Saved recipe'))
-          + '</span></span></span></button>';
-      }).join('') + '</div>'
-      : empty)
+    + body
     + account;
   const gofind = document.getElementById('gofind');
-  if (gofind) gofind.onclick = () => { tab = savedSeg === 'places' ? 'eat' : 'cook'; build(); window.scrollTo(0, 0); };
-  h.querySelectorAll('.seg').forEach((b) => { (b as HTMLElement).onclick = () => { savedSeg = (b as HTMLElement).dataset.s as 'places' | 'recipes'; renderSaved(); }; });
+  if (gofind) gofind.onclick = () => { tab = savedSeg === 'recipes' ? 'cook' : 'eat'; build(); window.scrollTo(0, 0); };
+  h.querySelectorAll('.seg').forEach((b) => { (b as HTMLElement).onclick = () => { savedSeg = (b as HTMLElement).dataset.s as typeof savedSeg; renderSaved(); }; });
   /* THE SAVED TILES WERE DEAD. They rendered, they had a pressed state, and nothing was
      bound to them — you could keep a place and then never open it again from the one
      screen built to hold it. A saved place re-searches itself by name in the current city
@@ -981,25 +1021,69 @@ function renderSaved() {
   h.querySelectorAll('[data-open]').forEach((b) => {
     (b as HTMLElement).onclick = () => openSaved((b as HTMLElement).dataset.open!);
   });
+  h.querySelectorAll<HTMLElement>('[data-add]').forEach((b) => { b.onclick = () => pickListsFor(itemFor(b.dataset.add!)); });
+  const guideHost = document.getElementById('guide');
+  if (guideHost) renderGuide(guideHost, details);
 
-  const slf = document.getElementById('slf') as HTMLFormElement | null;
-  if (slf) slf.onsubmit = async (e) => {
+  const lby = document.getElementById('lby') as HTMLInputElement | null;
+  if (lby) lby.onchange = () => { try { localStorage.setItem('wg_maker', lby.value.trim()); } catch { /* private mode */ } };
+  const lnf = document.getElementById('lnf') as HTMLFormElement | null;
+  if (lnf) lnf.onsubmit = (e) => {
     e.preventDefault();
-    const msg = $('lsmsg');
-    const title = ($('lt') as HTMLInputElement).value.trim() || 'My places';
-    const by = ($('lby') as HTMLInputElement).value.trim();
-    try { localStorage.setItem('wg_maker', by); } catch { /* private mode */ }
-    const { refs, missing } = await savedRefs();
-    if (!refs.length) {
-      msg.textContent = 'These places came from a live search, so they can’t go in a list yet. Save places from a city’s own list instead.';
-      msg.className = 'simsg bad';
-      return;
-    }
-    const url = listLink(title, refs, by);
-    msg.textContent = missing ? missing + (missing === 1 ? ' place' : ' places') + ' from a live search couldn’t be added.' : '';
-    msg.className = 'simsg';
-    await shareLink(title, url, $('ls'));
+    const t = ($('nl') as HTMLInputElement).value.trim();
+    if (!t) { ($('nl') as HTMLInputElement).focus(); return; }
+    const l = makeList(t);
+    renderSaved();
+    pickPlacesFor(l.id);
   };
+  h.querySelectorAll<HTMLElement>('.lcard').forEach((c) => {
+    const id = c.dataset.lid!;
+    const l = lists.find((x) => x.id === id)!;
+    const msg = c.querySelector('[data-msg]') as HTMLElement;
+    c.querySelector<HTMLElement>('[data-pick]')!.onclick = () => pickPlacesFor(id);
+    const send = c.querySelector<HTMLElement>('[data-send]');
+    if (send) send.onclick = async () => {
+      const file = fileFor(city);
+      const refs: string[] = [];
+      let missing = 0;
+      for (const i of l.items) {
+        const r = i.ref || details[i.name]?.ref || (file ? await refByName(file, i.name) : undefined);
+        if (r) refs.push(r); else missing++;
+      }
+      if (!refs.length) {
+        msg.textContent = 'These places came from a live search, so they can’t go in a link yet. Save places from a city’s own list instead.';
+        msg.className = 'simsg bad';
+        return;
+      }
+      const by = (lby?.value ?? maker).trim();
+      try { localStorage.setItem('wg_maker', by); } catch { /* private mode */ }
+      msg.textContent = missing ? missing + (missing === 1 ? ' place' : ' places') + ' from a live search couldn’t be added.' : '';
+      msg.className = 'simsg';
+      await shareLink(l.title, listLink(l.title, [...new Set(refs)], by), send);
+    };
+    c.querySelector<HTMLElement>('[data-ren]')!.onclick = () => {
+      const h3 = c.querySelector('.lctitle') as HTMLElement;
+      const inp = document.createElement('input');
+      inp.className = 'lcren';
+      inp.maxLength = 60;
+      inp.value = l.title;
+      inp.setAttribute('aria-label', 'List name');
+      h3.replaceWith(inp);
+      inp.focus();
+      inp.select();
+      const done = () => { renameList(id, inp.value); renderSaved(); };
+      inp.onblur = done;
+      inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } if (e.key === 'Escape') { inp.value = l.title; inp.blur(); } };
+    };
+    /* Two taps, not a dialog: the first says what will happen, the second does it. */
+    const del = c.querySelector<HTMLElement>('[data-del]')!;
+    del.onclick = () => {
+      if (del.dataset.arm) { deleteList(id); renderSaved(); return; }
+      del.dataset.arm = '1';
+      del.textContent = 'Tap again to delete';
+      setTimeout(() => { if (del.isConnected) { delete del.dataset.arm; del.textContent = 'Delete'; } }, 3200);
+    };
+  });
 
   const goog = document.getElementById('goog');
   if (goog) goog.onclick = () => signInWithGoogle();
@@ -1046,7 +1130,7 @@ function renderSaved() {
  * back to a venue page, not a lookup we could have cached.
  */
 async function openSaved(name: string) {
-  if (savedSeg === 'recipes') {
+  if (savedSeg === 'recipes' && saved.recipes.includes(name)) {
     /* `recipe(idx)` renders from the loaded list, so it only works for one already on
        screen. A recipe saved in an earlier session is not in memory, and the Cook tab is
        a curated corpus with no by-name lookup — so rather than a button that silently
@@ -2387,6 +2471,40 @@ mapTog.onclick = () => {
 period = auto(hour);
 ti();
 syncThemeColor();
+/** What a list needs to know about one saved place. */
+function itemFor(name: string): ListItem {
+  const d = readDetails()[name] || {};
+  return { name, ref: d.ref, image: d.image, sub: d.subtitle };
+}
+function showLists(): void {
+  tab = 'saved'; savedSeg = 'lists'; build();
+  window.scrollTo({ top: 0 });
+}
+initPicker({
+  esc, phAttrs,
+  places: () => saved.places.map(itemFor),
+  changed: () => { if (tab === 'saved') renderSaved(); },
+});
+initTips({
+  city: () => city,
+  here: () => (here && hereCity && hereCity.toLowerCase() === city.toLowerCase() ? here : null),
+  esc,
+  phAttrs,
+  save: (name, detail) => { if (!isSaved('places', name)) toggleSave('places', name, undefined, detail); else rememberDetail(name, detail); },
+  isSaved: (name) => isSaved('places', name),
+  unsave: (name) => { if (isSaved('places', name)) toggleSave('places', name); },
+  open: (v) => venue(addToVenues(v)),
+  makeList: (title, items) => {
+    const l = makeList(title, items);
+    showLists();
+    toast('“' + l.title + '” is a list now. Add or take out places, then send it.');
+  },
+  addToList: (item) => pickListsFor(item),
+  listCount: (name) => listsWith(name),
+  locate: () => locateMe(),
+  changed: () => { if (tab === 'saved') renderSaved(); },
+  showGuide: () => { tab = 'saved'; savedSeg = 'places'; build(); window.scrollTo({ top: 0 }); },
+});
 /* Arriving on a shared link: /p/<city>/<place> opens that place, /l?t=…&p=… a shared list.
    The city comes from the link, not from where the reader is, and the home address is put
    underneath first, so Back lands on that city's list instead of leaving the site. */
@@ -2403,7 +2521,7 @@ void Promise.race([linkCity ? Promise.resolve() : ipCity, new Promise((r) => set
   } else if (listLanding) {
     const list = await venuesByRef(listLanding.refs).catch(() => [] as Venue[]);
     await renderDone;
-    fillListView(listLanding.title, list);
+    fillListView(listLanding.title, list, listLanding.by);
   }
 });
 
@@ -2489,7 +2607,7 @@ function openListView(title: string, by: string, count: number) {
 /* A venue's own web blurb is often an advert ("Order today!"). On a list a friend sent,
    that reads as spam, so those are left off and the name and area speak for the place. */
 const SALESY = /!|\b(order (now|today|online)|contact us|call us|book (now|today)|for more information|click here|visit us|shop now)\b/i;
-function fillListView(title: string, list: Venue[]) {
+function fillListView(title: string, list: Venue[], by = '') {
   const ol = document.getElementById('lvlist');
   if (!ol) return;
   const bare = () => document.querySelector('.lvhero')?.classList.add('bare');
@@ -2550,13 +2668,17 @@ function fillListView(title: string, list: Venue[]) {
   all.disabled = false;
   syncSaveAll();
   all.onclick = () => {
-    if (!unsaved().length) { tab = 'saved'; leaveListTo('saved'); return; }
+    if (!unsaved().length) { savedSeg = 'lists'; leaveListTo('saved'); return; }
     unsaved().forEach((v) => toggleSave('places', v.name, undefined, detailOf(v)));
+    /* Keeping a friend's list keeps it AS a list, with their name on it, as well as saving
+       its places. So it can be sent on whole, and it never melts into your own saves. */
+    if (!readLists().some((l) => l.title === title && l.from === (by || undefined))) {
+      makeList(title, list.map((v) => ({ name: v.name, ref: placeRef(v), image: v.photoUrl, sub: v.cuisine || shortAddr(v.address) })), by || undefined);
+    }
     ol.querySelectorAll<HTMLButtonElement>('[data-lvs]').forEach((b) => { b.setAttribute('aria-pressed', 'true'); b.textContent = 'Saved'; });
     syncSaveAll();
-    toast('Saved. They’re in your Saved tab, ready to send on.');
+    toast('Kept. The list is under Lists, and its places are in your saves.');
   };
-  void title;
 }
 function leaveListTo(t: string) {
   listOpen = false;
@@ -2612,13 +2734,13 @@ function updateTray() {
     tr = document.createElement('div');
     tr.id = 'tray';
     tr.className = 'tray';
-    tr.innerHTML = '<span class="trtx"><b>Your list</b><span id="trn"></span></span>'
-      + '<button type="button" class="lvbtn pri" id="trgo">Name and send</button>';
+    tr.innerHTML = '<span class="trtx"><b>Saved for you</b><span id="trn"></span></span>'
+      + '<button type="button" class="lvbtn pri" id="trgo">Make a list</button>';
     document.body.appendChild(tr);
     ($('trgo') as HTMLButtonElement).onclick = () => {
-      tab = 'saved'; savedSeg = 'places'; build();
+      tab = 'saved'; savedSeg = 'lists'; build();
       window.scrollTo(0, 0);
-      setTimeout(() => (document.getElementById('lt') as HTMLInputElement | null)?.focus(), 60);
+      setTimeout(() => (document.getElementById('nl') as HTMLInputElement | null)?.focus(), 60);
     };
   }
   $('trn').textContent = n + (n === 1 ? ' place' : ' places');

@@ -562,3 +562,81 @@ export async function fetchCityVenues(
   });
   return one.slice(0, 40).map((v) => toVenue(v, fitting.has(v.id)));
 }
+
+/* ── tips: finding the place a message is about ──────────────────────────────
+   A pasted tip is free text, a link or words read off a screenshot. These two helpers
+   look for the place in a city's own file, on this device: nothing is sent anywhere. */
+
+/** Lower case, no accents, "&" as "and", every run of punctuation one space. */
+export function foldText(s: string): string {
+  return ' ' + s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/&/g, ' and ').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+}
+/* Names that are also everyday words would match half of every message. */
+const TOO_PLAIN = /^ (the )?(cafe|coffee|kitchen|bistro|restaurant|bar|pub|grill|deli|bakery|eatery|tavern|lounge|diner|pizza|sushi|social|local|home|house|market|garden|corner|station|good|best|brunch|lunch|dinner|breakfast|the [a-z]{1,3}) $/;
+
+function foodRows(all: CityVenue[]): CityVenue[] {
+  return all.filter((v) => FOODISH.test(v.category) && !NOT_FOODISH.test(v.category));
+}
+
+/**
+ * The places in `slug` whose names appear in `text`, best first. A longer name beats a
+ * shorter one it contains ("Kloof Street House" over "House"), and a place near `near`
+ * (coordinates from a maps link) beats a namesake across town.
+ */
+export async function findPlacesInText(slug: string, text: string, near?: [number, number] | null): Promise<Venue[]> {
+  const all = await load(slug);
+  const hay = foldText(text);
+  const hits: { v: CityVenue; s: number }[] = [];
+  for (const v of foodRows(all)) {
+    const full = foldText(v.name);
+    const bare = full.replace(/^ the /, ' ');
+    if (full.length < 6 || TOO_PLAIN.test(full)) continue;
+    const at = hay.includes(full) ? full : bare.length >= 6 && !TOO_PLAIN.test(bare) && hay.includes(bare) ? bare : '';
+    if (!at) continue;
+    let s = at.length + (at.trim().includes(' ') ? 6 : 0);
+    if (near) s += Math.max(0, 30 - km(near, v.lat, v.lon) * 10);
+    hits.push({ v, s });
+  }
+  hits.sort((a, b) => b.s - a.s);
+  /* Drop a hit whose name sits inside a better hit's name. */
+  const kept: CityVenue[] = [];
+  for (const { v } of hits) {
+    const f = foldText(v.name);
+    if (kept.some((k) => foldText(k.name).includes(f) && foldText(k.name) !== f)) continue;
+    if (kept.some((k) => foldText(k.name) === f) && !near) continue;
+    kept.push(v);
+    if (kept.length >= 4) break;
+  }
+  const { toVenue } = cityCtx(slug, all);
+  return kept.map((v) => toVenue(v, true));
+}
+
+/** Places in `slug` whose names start with, then contain, what was typed. */
+export async function searchPlaceNames(slug: string, typed: string, limit = 6): Promise<Venue[]> {
+  const q = foldText(typed).trim();
+  if (q.length < 2) return [];
+  const all = await load(slug);
+  const rows = foodRows(all);
+  const starts = rows.filter((v) => foldText(v.name).trim().startsWith(q));
+  const has = rows.filter((v) => !starts.includes(v) && foldText(v.name).includes(' ' + q));
+  const { toVenue } = cityCtx(slug, all);
+  return [...starts, ...has].slice(0, limit).map((v) => toVenue(v, true));
+}
+
+/** The place nearest to a point, within 150 m: what a maps link with coordinates means. */
+export async function placeAt(slug: string, at: [number, number]): Promise<Venue | undefined> {
+  const all = await load(slug);
+  let best: CityVenue | undefined, d = 0.15;
+  for (const v of foodRows(all)) {
+    const k = km(at, v.lat, v.lon);
+    if (k < d) { d = k; best = v; }
+  }
+  return best ? cityCtx(slug, all).toVenue(best, true) : undefined;
+}
+
+/** The city file a point falls in, if any. */
+export function fileAt(at: [number, number]): string | undefined {
+  const [lat, lon] = at;
+  return BOXES.find(([, x0, y0, x1, y1]) => lon > x0 && lon < x1 && lat > y0 && lat < y1)?.[0];
+}
