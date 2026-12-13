@@ -1140,7 +1140,7 @@ function lookUpOn(site: string, v: Venue): string {
 
 function pickLabel(): string {
   const h = hour;
-  return h < 11 ? 'This morning’s pick' : h < 16 ? 'This afternoon’s pick' : 'Tonight’s pick';
+  return h < 11 ? 'This morning’s pick' : h < 17 ? 'This afternoon’s pick' : 'Tonight’s pick';
 }
 /** One sentence of why, in the venue's own words. Hours and distance already sit on the
  *  status line under it, so repeating them here would be filler. */
