@@ -36,6 +36,7 @@ const FILES: Record<string, string> = {
   melbourne: 'melbourne',
   'mexico city': 'mexico-city', 'ciudad de méxico': 'mexico-city', 'ciudad de mexico': 'mexico-city', cdmx: 'mexico-city',
   tokyo: 'tokyo', '東京': 'tokyo',
+  berlin: 'berlin',
 };
 const BOXES: [string, number, number, number, number][] = [
   ['cape-town', 18.30, -34.15, 18.75, -33.75],
@@ -51,6 +52,7 @@ const BOXES: [string, number, number, number, number][] = [
   ['melbourne', 144.90, -37.86, 145.03, -37.77],
   ['mexico-city', -99.22, 19.37, -99.12, 19.45],
   ['tokyo', 139.68, 35.64, 139.79, 35.72],
+  ['berlin', 13.28, 52.46, 13.49, 52.56],
 ];
 const cache: Record<string, Promise<CityVenue[]>> = {};
 
