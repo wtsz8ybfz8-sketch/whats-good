@@ -121,8 +121,35 @@
   ],
   "rewrites": [
     {
+      "source": "/p/:city/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(bot|crawler|spider|facebookexternalhit|facebookcatalog|whatsapp|slack|telegram|discord|linkedin|twitter|skype|embedly|pinterest|vkshare|redditbot|applebot|iframely|snapchat|signal).*"
+        }
+      ],
+      "destination": "/api/place?city=:city&slug=:slug"
+    },
+    {
+      "source": "/l",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(bot|crawler|spider|facebookexternalhit|facebookcatalog|whatsapp|slack|telegram|discord|linkedin|twitter|skype|embedly|pinterest|vkshare|redditbot|applebot|iframely|snapchat|signal).*"
+        }
+      ],
+      "destination": "/api/place?list=1"
+    },
+    {
       "source": "/((?!api/|sw\\.js|registerSW\\.js|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|apple-touch-icon\\.png|apple-touch-icon-precomposed\\.png|assets/|data/|fonts/).*)",
       "destination": "/"
     }
-  ]
+  ],
+  "functions": {
+    "api/place.ts": {
+      "includeFiles": "public/data/*.json"
+    }
+  }
 }

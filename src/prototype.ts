@@ -49,6 +49,9 @@ import {
   readDetails, rememberDetail, type SavedDetail,
 } from './savedStore';
 import type { Venue } from './venue';
+import {
+  placePath, parsePlacePath, placeRef, venuesByRef, refByName, fileFor, CITY_NAMES,
+} from './cityData';
 
 /* ── verbatim: brand glyph paths ─────────────────────────────────────────────── */
 const IG = "M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077";
@@ -926,6 +929,12 @@ function renderSaved() {
     /* The photograph and the one-line description the item had when it was kept. A saved
        list of bare monogram plates is the least useful screen in the app, and it was that
        way only because nothing was ever stored but the name. */
+    + (savedSeg === 'places' && list.length
+      ? '<form class="sharelist" id="slf"><label for="lt">Share these as a list</label>'
+        + '<div class="slrow"><input id="lt" maxlength="60" autocomplete="off" value="' + esc('My places in ' + city) + '">'
+        + '<button class="savebtn" id="ls" type="submit">Share list</button></div>'
+        + '<span id="lsmsg" class="simsg" role="status"></span></form>'
+      : '')
     + (list.length ? '<div class="grid">' + list.map((n) => {
         const dt = details[n] || {};
         return '<button class="tile in" type="button" data-open="' + esc(n) + '" aria-pressed="false">'
@@ -943,6 +952,35 @@ function renderSaved() {
   h.querySelectorAll('[data-open]').forEach((b) => {
     (b as HTMLElement).onclick = () => openSaved((b as HTMLElement).dataset.open!);
   });
+
+  const slf = document.getElementById('slf') as HTMLFormElement | null;
+  if (slf) slf.onsubmit = async (e) => {
+    e.preventDefault();
+    const msg = $('lsmsg');
+    const title = ($('lt') as HTMLInputElement).value.trim() || 'My places';
+    const { refs, missing } = await savedRefs();
+    if (!refs.length) {
+      msg.textContent = 'These places came from a live search, so they can’t go in a list yet.';
+      msg.className = 'simsg bad';
+      return;
+    }
+    const url = listLink(title, refs);
+    const skipped = missing ? ' ' + missing + (missing === 1 ? ' place' : ' places') + ' from a live search couldn’t be added.' : '';
+    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
+    if (nav.share) {
+      try { await nav.share({ title, url }); msg.textContent = skipped.trim(); } catch { /* dismissed */ }
+      msg.className = 'simsg';
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      msg.textContent = 'Link copied.' + skipped;
+      msg.className = 'simsg ok';
+    } catch {
+      msg.textContent = url;
+      msg.className = 'simsg';
+    }
+  };
 
   const goog = document.getElementById('goog');
   if (goog) goog.onclick = () => signInWithGoogle();
@@ -1046,8 +1084,10 @@ function pick(k: string, el: HTMLElement) {
      the parse line is what selected this tile in the first place — keeps the two paths
      from fighting. */
   if (!parseDriven) { ($('q') as HTMLInputElement).value = ''; $('parsed').innerHTML = ''; }
-  picked = k; $('refine').classList.add('on'); render();
+  picked = k; $('refine').classList.add('on'); renderDone = render();
 }
+/** Settles when the list the last tile asked for has painted. */
+let renderDone: Promise<void> = Promise.resolve();
 
 /** Distance and spend read straight off the prototype's sliders. */
 const sliderState = () => ({
@@ -1327,7 +1367,7 @@ async function render() {
     c.querySelector('.savebtn')!.addEventListener('click', (e) => {
       e.stopPropagation();
       toggleSave('places', v.name, e.currentTarget as HTMLElement,
-        { subtitle: v.cuisine || v.address, image: v.photoUrl });
+        { subtitle: v.cuisine || v.address, image: v.photoUrl, ref: placeRef(v) });
     });
     c.style.setProperty('--i', String(Math.min(i, 10)));
     c.onclick = () => openWithMorph(c, i);
@@ -1670,12 +1710,16 @@ function venue(idx: number, hop = false) {
   if (!hop) listScrollY = window.scrollY;
   $('detail').dataset.vid = v.id;
   document.body.dataset.view = 'detail';
-  if (hop) history.replaceState({ wgDetail: true }, ''); else history.pushState({ wgDetail: true }, '');
+  /* Every place from our own city files has its own address, so the bar shows a link that
+     can be copied, bookmarked or reopened. A place found by a live search keeps the page's. */
+  const own = placePath(v);
+  if (hop) history.replaceState({ wgDetail: true }, '', own); else history.pushState({ wgDetail: true }, '', own);
+  document.title = v.name + " · What's Good";
   window.scrollTo({ top: 0, behavior: 'smooth' });
   $('bk').onclick = () => history.back();
   const sv = document.getElementById('sv');
   if (sv) sv.onclick = () => toggleSave('places', v.name, sv,
-    { subtitle: v.cuisine || v.address, image: v.photoUrl });
+    { subtitle: v.cuisine || v.address, image: v.photoUrl, ref: placeRef(v) });
   document.querySelectorAll<HTMLButtonElement>('.verdict .vb').forEach((b) => {
     b.onclick = () => {
       const on = b.getAttribute('aria-pressed') !== 'true';
@@ -1717,7 +1761,10 @@ function venue(idx: number, hop = false) {
      to a single venue yet, so a self-link would open the home screen and look broken. */
   const shareText = [v.name, [v.cuisine, v.address].filter(Boolean).join(' · ')]
     .filter(Boolean).join('\n');
-  const shareUrl = soc[2][2]!;
+  /* The link that goes out is this place's page on What's Good, so the person it is sent
+     to lands here, on the place, with a preview card in WhatsApp. Only a place found by a
+     live search, which has no page of its own, still goes out as a map link. */
+  const shareUrl = own ? location.origin + own : soc[2][2]!;
   const flash = (el: HTMLElement, msg: string) => {
     const was = el.textContent;
     el.textContent = msg;
@@ -2257,8 +2304,10 @@ let listScrollY = 0;
 addEventListener('popstate', () => {
   if (document.body.dataset.view !== 'detail') return;
   document.body.dataset.view = 'browse';
+  document.title = baseTitle;
   window.scrollTo(0, listScrollY);
 });
+const baseTitle = document.title;
 document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
 mountMap($('map'));
 /* On a phone the map is one tap away rather than always on screen. */
@@ -2291,11 +2340,100 @@ mapTog.onclick = () => {
 period = auto(hour);
 ti();
 syncThemeColor();
-void Promise.race([ipCity, new Promise((r) => setTimeout(r, 1200))]).then(() => {
+/* Arriving on a shared link: /p/<city>/<place> opens that place, /l?t=…&p=… a shared list.
+   The city comes from the link, not from where the reader is, and the home address is put
+   underneath first, so Back lands on that city's list instead of leaving the site. */
+const landing = parsePlacePath(location.pathname);
+const listLanding = location.pathname.replace(/\/$/, '') === '/l' ? readListLink(location.search) : null;
+const linkCity = landing ? landing.city : listLanding?.refs[0]?.split(':')[0];
+if (linkCity && CITY_NAMES[linkCity]) city = CITY_NAMES[linkCity];
+void Promise.race([linkCity ? Promise.resolve() : ipCity, new Promise((r) => setTimeout(r, 1200))]).then(async () => {
   ($('city') as HTMLInputElement).value = city;
   booted = true;
+  if (landing) history.replaceState(null, '', '/');
   build();
+  if (landing) {
+    const [v] = await venuesByRef([landing.city + ':' + landing.id]);
+    await renderDone;
+    if (v) venue(addToVenues(v));
+  } else if (listLanding) {
+    const list = await venuesByRef(listLanding.refs);
+    await renderDone;
+    showSharedList(listLanding.title, list);
+  }
 });
+
+/** Puts a place into the open list if it is not there yet, and returns its index. */
+function addToVenues(v: Venue): number {
+  const at = venues.findIndex((x) => x.id === v.id);
+  if (at >= 0) return at;
+  venues.push(v);
+  return venues.length - 1;
+}
+
+/* ── shared lists ───────────────────────────────────────────────────────────
+   A list is a link: its name and the short keys of its places, nothing stored anywhere.
+   So anyone can send one without an account, and it opens for anyone without one. */
+const LIST_MAX = 60;
+function readListLink(search: string): { title: string; refs: string[] } | null {
+  const q = new URLSearchParams(search);
+  const refs = (q.get('p') || '').split(',').map((r) => r.trim().toLowerCase())
+    .filter((r) => /^[a-z-]+:[0-9a-f]{8}$/.test(r)).slice(0, LIST_MAX);
+  if (!refs.length) return null;
+  return { title: (q.get('t') || '').trim().slice(0, 80) || 'A list of places', refs };
+}
+function listLink(title: string, refs: string[]): string {
+  return location.origin + '/l?t=' + encodeURIComponent(title) + '&p=' + refs.slice(0, LIST_MAX).join(',');
+}
+
+function showSharedList(title: string, list: Venue[]) {
+  document.getElementById('sharedlist')?.remove();
+  if (!list.length) return;
+  const box = document.createElement('section');
+  box.id = 'sharedlist';
+  box.className = 'cx shared';
+  box.setAttribute('aria-label', title);
+  const unsaved = () => list.filter((v) => !saved.places.includes(v.name));
+  box.innerHTML = '<div class="shhead"><div><p class="kick2">A list someone shared with you</p>'
+    + '<h2>' + esc(title) + '</h2><p class="shsub">' + list.length + (list.length === 1 ? ' place' : ' places')
+    + ' in ' + esc([...new Set(list.map((v) => CITY_NAMES[v.citySlug || ''] || ''))].filter(Boolean).join(', ')) + '</p></div>'
+    + '<div class="shacts"><button type="button" class="savebtn" id="shsave" aria-pressed="' + (unsaved().length === 0) + '">'
+    + (unsaved().length ? 'Save all' : 'All saved') + '</button>'
+    + '<button type="button" class="shx" id="shx" aria-label="Close this list">Close</button></div></div>'
+    + '<div class="grid">' + list.map((v, i) =>
+      '<button class="tile" type="button" data-sl="' + i + '">'
+      + '<span ' + phAttrs(v.photoUrl, v.name, '', v.cuisine || '') + '></span><span class="ring"></span>'
+      + '<span class="bd"><span><span class="nm">' + esc(v.name) + '</span><span class="ds">'
+      + esc([v.cuisine, shortAddr(v.address)].filter(Boolean).join(' · ')) + '</span></span></span></button>').join('')
+    + '</div>';
+  $('stage').parentNode!.insertBefore(box, $('stage'));
+  box.querySelectorAll<HTMLElement>('[data-sl]').forEach((b, i) => {
+    setTimeout(() => b.classList.add('in'), 60 + i * 44);
+    b.onclick = () => venue(addToVenues(list[Number(b.dataset.sl)]));
+  });
+  const all = $('shsave') as HTMLButtonElement;
+  all.onclick = () => {
+    unsaved().forEach((v) => toggleSave('places', v.name, undefined,
+      { subtitle: v.cuisine || v.address, image: v.photoUrl, ref: placeRef(v) }));
+    all.textContent = 'All saved';
+    all.setAttribute('aria-pressed', 'true');
+  };
+  ($('shx') as HTMLButtonElement).onclick = () => box.remove();
+  box.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+/** The short keys for the saved places: kept with each save, or found by name in this city. */
+async function savedRefs(): Promise<{ refs: string[]; missing: number }> {
+  const details = readDetails();
+  const here = fileFor(city);
+  const refs: string[] = [];
+  let missing = 0;
+  for (const n of saved.places) {
+    const r = details[n]?.ref || (here ? await refByName(here, n) : undefined);
+    if (r) refs.push(r); else missing++;
+  }
+  return { refs: [...new Set(refs)], missing };
+}
 
 /* Sign-in resolves AFTER first paint, deliberately: the app is fully usable while it is
    happening, and nothing on screen waits for a network round trip. When a session turns

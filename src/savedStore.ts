@@ -33,7 +33,12 @@ export type SavedKind = 'places' | 'recipes';
 export interface SavedList { places: string[]; recipes: string[] }
 
 /** What a saved item looked like when it was saved: enough to render it again. */
-export interface SavedDetail { subtitle?: string; image?: string }
+export interface SavedDetail {
+  subtitle?: string; image?: string;
+  /** The place's short key in our own city files ("cape-town:fdf17bc5"), so it can go in a
+   *  shared list. Kept on this device only; the account table has no column for it. */
+  ref?: string;
+}
 
 const DETAIL_KEY = 'wg_saved_detail';
 
@@ -44,7 +49,7 @@ export function readDetails(): Record<string, SavedDetail> {
 }
 
 export function rememberDetail(name: string, detail: SavedDetail): void {
-  if (!detail.subtitle && !detail.image) return;
+  if (!detail.subtitle && !detail.image && !detail.ref) return;
   const all = readDetails();
   all[name] = { ...all[name], ...detail };
   try { localStorage.setItem(DETAIL_KEY, JSON.stringify(all)); } catch { /* private mode */ }

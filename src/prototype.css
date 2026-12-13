@@ -523,6 +523,34 @@ body[data-view="detail"] .dgrid>*:nth-child(2){animation-delay:.08s}
 .simsg{font-size:12.5px;color:var(--ink3)}
 .simsg:not(:empty){margin-top:8px}
 .simsg.bad{color:var(--accent)}
+/* Sharing the saved places as one link. */
+.sharelist{margin-top:18px;padding:16px 18px;background:var(--surf);border-radius:var(--r);box-shadow:var(--shadow)}
+.sharelist label{display:block;font:400 20px/1.15 var(--serif);margin-bottom:10px}
+.slrow{display:flex;gap:8px;align-items:center}
+.slrow input{flex:1 1 auto;min-width:0;font-size:16px;background:var(--bg);border:1px solid var(--line2);border-radius:var(--r3);padding:0 14px;height:44px;outline:0}
+.slrow input:focus{border-color:var(--accent)}
+.slrow input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* A list someone sent: it leads the page, above the moods. */
+.shared{padding-top:26px;padding-bottom:8px}
+.shared > *{max-width:960px}
+.shhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.shhead .kick2{margin:0 0 6px;font-size:13px;color:var(--accent)}
+.shhead h2{margin:0;font:400 clamp(30px,5vw,44px)/1.05 var(--serif);overflow-wrap:break-word;min-width:0}
+.shsub{margin:6px 0 0;font-size:13.5px;color:var(--ink2)}
+.shacts{display:flex;gap:8px;align-items:center}
+.shx{background:none;border:0;height:36px;padding:0 6px;font:600 13px/1 var(--sans);color:var(--ink3)}
+.shx:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.shared .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:22px;margin-top:20px}
+.shared .tile{display:block;background:none;border:0;padding:0;text-align:left;opacity:0;transform:translateY(8px);transition:opacity .45s ease,transform .45s ease}
+.shared .tile.in{opacity:1;transform:none}
+.shared .tile .ph{display:block;aspect-ratio:4/3;border-radius:var(--r2)}
+.shared .tile .ring,.shared .tile svg.ic{display:none}
+.shared .tile .nm{display:block;margin-top:10px;font:400 22px/1.1 var(--serif)}
+.shared .tile .ds{display:block;margin-top:2px;font-size:13px;color:var(--ink2)}
+.shared .tile:hover .nm{color:var(--accent)}
+.shared .tile:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:var(--r2)}
+@media(prefers-reduced-motion:reduce){.shared .tile{transition:none;opacity:1;transform:none}}
+@media(max-width:759px){.shared .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.shared .tile .nm{font-size:18px}}
 .auth{background:var(--surf);border-radius:var(--r);padding:26px;text-align:center;max-width:400px;margin:0 auto;box-shadow:var(--shadow)}
 
 /* ─── PHOTO VIEWER ───────────────────────────────────────────────────────── */
