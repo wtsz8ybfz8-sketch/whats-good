@@ -452,6 +452,8 @@ let city = chosenCity() || startingCity(), tab = 'eat', period = 'pm', picked: s
   manual = !!chosenCity();
 /* First paint waits (briefly) for the IP city — see the boot sequence at the foot. */
 let booted = false;
+/** True when the page was opened from a shared place or list link: that city stands. */
+let cityFromLink = false;
 
 /* The timezone is a good guess and a bad answer: it names the nearest big city, so a
    whole province collapses onto one name. If the reader will tell us where they are, ask
@@ -471,18 +473,18 @@ async function locateMe() {
   /* These coordinates were already fetched and then discarded after resolving a city
      name. Keeping them is what makes the distance slider able to mean "from me". */
   here = [pos.coords.latitude, pos.coords.longitude];
-  hereCity = city;
+  hereCity = cityFromLink ? null : city;
   /* Try to NAME the precise city too, but a failure must not stop the re-search: the
      coordinates alone already make "near me" correct via the radius sweep. */
   const found = await detectCityFromCoords(pos.coords.latitude, pos.coords.longitude).catch(() => null);
   const typed = ($('city') as HTMLInputElement).value.trim();
   if (found?.city) hereCity = found.city;
-  if (found?.city && found.city !== city && !manual && (!typed || typed === city)) {
+  if (found?.city && found.city !== city && !manual && !cityFromLink && (!typed || typed === city)) {
     city = found.city;
     ($('city') as HTMLInputElement).value = city;
     rememberCity(city);
   }
-  build();
+  if (!cityFromLink) build();
 }
 
 /* Open on the reader's own city, ANYWHERE, with no permission prompt: the edge derived it
@@ -496,6 +498,7 @@ async function locateFromIp() {
     const g = (await r.json()) as { city?: string | null; lat?: number | null; lon?: number | null };
     if (typeof g.lat === 'number' && typeof g.lon === 'number') here = [g.lat, g.lon];
     const typed = ($('city') as HTMLInputElement).value.trim();
+    if (cityFromLink) return;
     if (g.city && !manual && (!typed || typed === city)) {
       city = g.city;
       ($('city') as HTMLInputElement).value = city;
@@ -2256,6 +2259,13 @@ if (homeBtn) homeBtn.onclick = () => {
    for the whole country, so every Cape Town visitor saw Johannesburg venues flash, and
    paid a venue search for a city they were not in. Now the first build waits for the IP
    answer, capped so a slow network still opens on the guess. */
+/* Arriving on a shared link: the link names its own city, so it is read before the IP and
+   GPS lookups start, and both are told to leave the city (and the open page) alone. */
+const LIST_MAX = 60;
+const landing = parsePlacePath(location.pathname);
+const listLanding = location.pathname.replace(/\/$/, '') === '/l' ? readListLink(location.search) : null;
+const linkCity = landing ? landing.city : listLanding?.refs[0]?.split(':')[0];
+if (linkCity && CITY_NAMES[linkCity]) { city = CITY_NAMES[linkCity]; cityFromLink = true; }
 const ipCity = chosenCity() ? Promise.resolve() : locateFromIp();
 void locateMe();
 
@@ -2343,10 +2353,6 @@ syncThemeColor();
 /* Arriving on a shared link: /p/<city>/<place> opens that place, /l?t=…&p=… a shared list.
    The city comes from the link, not from where the reader is, and the home address is put
    underneath first, so Back lands on that city's list instead of leaving the site. */
-const landing = parsePlacePath(location.pathname);
-const listLanding = location.pathname.replace(/\/$/, '') === '/l' ? readListLink(location.search) : null;
-const linkCity = landing ? landing.city : listLanding?.refs[0]?.split(':')[0];
-if (linkCity && CITY_NAMES[linkCity]) city = CITY_NAMES[linkCity];
 void Promise.race([linkCity ? Promise.resolve() : ipCity, new Promise((r) => setTimeout(r, 1200))]).then(async () => {
   ($('city') as HTMLInputElement).value = city;
   booted = true;
@@ -2374,7 +2380,6 @@ function addToVenues(v: Venue): number {
 /* ── shared lists ───────────────────────────────────────────────────────────
    A list is a link: its name and the short keys of its places, nothing stored anywhere.
    So anyone can send one without an account, and it opens for anyone without one. */
-const LIST_MAX = 60;
 function readListLink(search: string): { title: string; refs: string[] } | null {
   const q = new URLSearchParams(search);
   const refs = (q.get('p') || '').split(',').map((r) => r.trim().toLowerCase())
