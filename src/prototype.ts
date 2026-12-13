@@ -1411,6 +1411,9 @@ async function render() {
   }
   const kmOf = new Map(inRange.map((x) => [x.v.id, x.km]));
   if (!venues.length) {
+    /* An empty list clears the map too. It kept the last search's pins, so "No place in Cape
+       Town matches" sat beside 40 pizza pins on desktop. */
+    setPins([], () => {});
     /* Recover (§5) has to name the constraint that emptied the list, or the reader cannot
        tell which control to move. */
     $('list').innerHTML = out.venues.length
