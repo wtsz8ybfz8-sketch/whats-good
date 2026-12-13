@@ -196,9 +196,19 @@ async function example() {
   }
   /* A real place from this city's own file, so the example shows a real match. The
      message around it is a sample, and is labelled as one. */
-  const pool = await searchPlaceNames(s, 'a', 60);
-  const v = pool.find((x) => x.photoUrl && x.name.length > 6) || pool[0];
-  if (!v) return;
+  /* The name search needs two letters at least, so a one-letter query found nothing and
+     the button did nothing at all. Try a few common openings until a photographed place
+     turns up. */
+  let v: Awaited<ReturnType<typeof searchPlaceNames>>[number] | undefined;
+  for (const q of ['the', 'ca', 'la', 'ma', 'sa', 'ba', 'le', 'bo']) {
+    const pool = await searchPlaceNames(s, q, 60);
+    v = pool.find((x) => x.photoUrl && x.name.length > 6) || v || pool[0];
+    if (v?.photoUrl) break;
+  }
+  if (!v) {
+    out().innerHTML = '<p class="tsnote">The example couldn’t load just now. Paste a real tip instead.</p>';
+    return;
+  }
   const d = new Date();
   const stamp = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
   ta.value = '[' + stamp + ', 18:02] Thandi: ok you HAVE to go to ' + v.name + ', perfect for a date night. Go early, it fills up';
