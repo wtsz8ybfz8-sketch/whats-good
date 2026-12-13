@@ -83,7 +83,7 @@ SHOP_NAME = re.compile(r"\b(mini ?super|superette|supermarket|hypermarket|spaza|
 SPAM = re.compile(r"gacor|togel|judi|bahis|casino|kasino|1xbet|sbobet|toto-?4d|toto-?macau|slot-?online|situs|maxwin|megabet|bandar", re.I)
 # Pictures of the business, not the food or room: "our story" staff shots, FAQ banners, logos,
 # award badges. Read from the file name only. Mirrors NOT_PLACE_PHOTO in src/photoTrust.ts.
-NOT_PLACE = re.compile(r"(^cropped-|(^|[-_ .])(our-?story|history|faqs?|customer-?care|contact(-?us)?|careers?|franchis\w*|logos?|favicon|icon|untitled(-?design)?|lux-?life|awards?|badges?|winners?|recommended|team|staff)([-_ .\d]|$))", re.I)
+NOT_PLACE = re.compile(r"(^cropped-|(^|[-_ .])(our-?story|history|faqs?|customer-?care|contact(-?us)?|careers?|franchis\w*|logos?|favicon|icon|untitled(-?design)?|lux-?life|awards?|badges?|winners?|recommended|team|staff|opengraph|og-?image|share-?image|chatgpt(-?image)?|dall-?e|midjourney|ai-?generated|type|title|wordmark|symbol|call-?cent(er|re)|signage)([-_ .\d]|$))", re.I)
 
 
 def _not_place(u: str) -> bool:

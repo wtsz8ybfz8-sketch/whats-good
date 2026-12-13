@@ -129,6 +129,42 @@ export function readTip(raw: string, fromImage = false): ReadTip {
   return tip;
 }
 
+/* ── several places in one tip ─────────────────────────────────────────────────
+   "Liguria for the gnocchi, and get the pork belly at Kloof Street House" is two tips. Each
+   place takes the dish said next to it, never the other place's. */
+const fold = (x: string) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const DISH_WORDS = "([\\p{L}'-]+(?:\\s+[\\p{L}'-]+){0,3}?)";
+const cleanDish = (d?: string) => {
+  const x = d?.trim().toLowerCase();
+  return x && x.length > 2 && !/^(place|spot|one|vibe|vibes|food|menu|time|night)$/i.test(x) ? x : undefined;
+};
+/** The dish named next to each place in a message, keyed by the place's name as given. */
+export function dishesByPlace(text: string, names: string[]): Record<string, string | undefined> {
+  const t = fold(text);
+  const at = names.map((n) => {
+    const f = fold(n), bare = f.replace(/^the /, '');
+    const core = bare.replace(/(\s+(ristorante|restaurant|restaurante|trattoria|osteria|cafe|caffe|coffee|bar|bistro|brasserie|kitchen|grill|eatery|deli|bakery|pizzeria|tavern|pub|lounge))+$/, '')
+      .replace(/^(ristorante|restaurant|restaurante|trattoria|osteria|cafe|caffe|bar|bistro|brasserie|pizzeria)\s+/, '');
+    const form = [f, bare, core].find((x) => x.length >= 4 && t.indexOf(x) >= 0) || f;
+    return { n, i: t.indexOf(form), len: form.length };
+  }).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i);
+  const out: Record<string, string | undefined> = {};
+  at.forEach((x, k) => {
+    const prevEnd = k ? at[k - 1].i + at[k - 1].len : 0;
+    const nextStart = k + 1 < at.length ? at[k + 1].i : t.length;
+    const sentStart = Math.max(prevEnd, t.lastIndexOf('.', x.i) + 1, t.lastIndexOf('\n', x.i) + 1);
+    const before = text.slice(sentStart, x.i);
+    const after = text.slice(x.i + x.len, nextStart);
+    const pre = new RegExp("\\b(?:the|their)\\s+" + DISH_WORDS + "\\s+(?:at|from)\\s+$", 'iu').exec(before)?.[1];
+    const post = /^\s*(?:'s|’s)?\s*(?:for|[-–—:])\s+(?:the|their|a|an)?\s*([\p{L}'-]+(?:\s+[\p{L}'-]+){0,3}?)(?=[,.!?\n]|\s+(?:and|but|or|is|are|at|if|when)\b|$)/iu.exec(after)?.[1];
+    out[x.n] = cleanDish(pre) || cleanDish(post)
+      || cleanDish(DISH_RE.exec(after)?.[1]?.split(/\s+(?:at|from|in)\s+/i)[0])
+      || cleanDish(DISH_IS_RE.exec(after)?.[1])
+      || cleanDish(DISH_RE.exec(before)?.[1]?.split(/\s+(?:at|from|in)\s+/i)[0]);
+  });
+  return out;
+}
+
 /* ── the guide: kept on this device, next to the saved list ─────────────────── */
 const KEY = 'wg_tips';
 

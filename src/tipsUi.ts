@@ -13,11 +13,11 @@
 import { count } from './loop';
 import type { Venue } from './venue';
 import {
-  readTip, readTips, keepTip, dropTip, OCCASIONS, occasionName, SOURCE_NAME,
+  readTip, readTips, dishesByPlace, keepTip, dropTip, OCCASIONS, occasionName, SOURCE_NAME,
   type ReadTip, type Tip,
 } from './tips';
 import {
-  fileFor, fileAt, findPlacesInText, searchPlaceNames, placeAt, placeRef, CITY_NAMES, venuesByRef,
+  fileFor, fileAt, foldText, findPlacesInText, searchPlaceNames, placeAt, placeRef, CITY_NAMES, venuesByRef,
 } from './cityData';
 import { formatDistance } from './locale';
 
@@ -51,6 +51,8 @@ let readId = 0;
 /* What the sheet holds between keystrokes. */
 let read: ReadTip | null = null;
 let candidates: Venue[] = [];
+/* More than one different place named in one tip: every one is kept, each with its own dish. */
+let picks: { v: Venue; dish?: string; on: boolean }[] = [];
 let chosen: Venue | null = null;
 let typedName = '';
 let occasion: string | undefined;
@@ -182,7 +184,7 @@ export function closeTipSheet(): void {
 }
 
 function reset() {
-  read = null; candidates = []; chosen = null; typedName = ''; occasion = undefined; slug = undefined;
+  read = null; candidates = []; picks = []; chosen = null; typedName = ''; occasion = undefined; slug = undefined;
   const out = sheet?.querySelector('#tipread');
   if (out) out.innerHTML = '';
 }
@@ -225,7 +227,7 @@ async function readText(text: string, isExample = false, fromImage = false) {
   read = readTip(text, fromImage);
   occasion = read.occasion;
   slug = (read.at && fileAt(read.at)) || (read.cityName && fileFor(read.cityName)) || fileFor(D.city());
-  chosen = null; candidates = [];
+  chosen = null; candidates = []; picks = [];
   if (slug) {
     let found: Venue[] = [];
     if (read.mapsName) found = await searchPlaceNames(slug, read.mapsName, 3);
@@ -234,6 +236,13 @@ async function readText(text: string, isExample = false, fromImage = false) {
     if (id !== readId) return;
     candidates = found;
     chosen = found[0] || null;
+    /* Branches of one name are a question (which one?); different names are different tips. */
+    const byName = new Map<string, Venue>();
+    for (const v of found) if (!byName.has(foldText(v.name))) byName.set(foldText(v.name), v);
+    if (byName.size > 1) {
+      const dishes = dishesByPlace(text, [...byName.values()].map((v) => v.name));
+      picks = [...byName.values()].map((v) => ({ v, dish: dishes[v.name], on: true }));
+    }
   }
   typedName = chosen ? '' : read.mapsName || '';
   draw(isExample);
@@ -286,7 +295,7 @@ function draw(isExample: boolean, append = false) {
   const e = D.esc;
   const r = read!;
   const chips: string[] = ['<span class="tschip src">' + SOURCE_NAME[r.source] + '</span>'];
-  if (r.dish) chips.push('<span class="tschip">Try the ' + e(r.dish) + '</span>');
+  if (r.dish && picks.length < 2) chips.push('<span class="tschip">Try the ' + e(r.dish) + '</span>');
   if (r.cityName && slug) chips.push('<span class="tschip">' + e(CITY_NAMES[slug] || r.cityName) + '</span>');
   const reelNote = r.source === 'reel'
     ? '<p class="tsnote">Instagram and TikTok don’t share a reel’s caption with other apps, so name the place once below. The link stays with it, so you can watch it again.</p>'
@@ -296,14 +305,21 @@ function draw(isExample: boolean, append = false) {
   const noCity = !slug
     ? '<p class="tsnote">We don’t hold places for ' + e(D.city() || 'this city') + ' yet. Type the name and it’s kept as you wrote it.</p>'
     : '';
-  const cands = candidates.length
+  const multi = picks.length > 1
+    ? '<p class="tslbl">' + picks.length + ' places in this tip</p><div class="tscands" role="group" aria-label="Places in this tip">'
+      + picks.map((p, i) => '<button type="button" class="tscand" role="checkbox" data-m="' + i + '" aria-checked="' + p.on + '">'
+        + '<span ' + D.phAttrs(p.v.photoUrl, p.v.name, 'tsph', p.v.cuisine || '') + '></span>'
+        + '<span class="tsct"><b>' + e(p.v.name) + '</b><span>' + e([p.dish ? 'Try the ' + p.dish : '', p.v.cuisine, shortArea(p.v.address)].filter(Boolean).join(' · ')) + '</span></span>'
+        + '</button>').join('') + '</div>'
+    : '';
+  const cands = multi ? multi : candidates.length
     ? '<p class="tslbl">' + (candidates.length > 1 ? 'Which place is it?' : 'The place') + '</p><div class="tscands" role="radiogroup" aria-label="The place">'
       + candidates.map((v, i) => '<button type="button" class="tscand" role="radio" data-c="' + i + '" aria-checked="' + (v === chosen) + '">'
         + '<span ' + D.phAttrs(v.photoUrl, v.name, 'tsph', v.cuisine || '') + '></span>'
         + '<span class="tsct"><b>' + e(v.name) + '</b><span>' + e([v.cuisine, shortArea(v.address)].filter(Boolean).join(' · ')) + '</span></span>'
         + '</button>').join('') + '</div>'
     : '';
-  const typed = '<div class="tstype"><label class="tslbl" for="tipname">' + (candidates.length ? 'Not one of these? Type the place' : 'Which place is it?') + '</label>'
+  const typed = '<div class="tstype"><label class="tslbl" for="tipname">' + (picks.length > 1 ? 'Missing one? Type the place' : candidates.length ? 'Not one of these? Type the place' : 'Which place is it?') + '</label>'
     + '<input id="tipname" autocomplete="off" spellcheck="false" placeholder="The place’s name" value="' + e(typedName) + '">'
     + '<div class="tssug" id="tipsug"></div></div>';
   const occ = '<p class="tslbl">What’s it good for?</p><div class="tsocc">'
@@ -311,7 +327,7 @@ function draw(isExample: boolean, append = false) {
   const who = '<div class="tswho"><label class="tslbl" for="tipfrom">Who told you?</label>'
     + '<input id="tipfrom" autocomplete="off" placeholder="A friend, a creator, your mom" value="' + e(r.from || '') + '"></div>';
   const html = (append ? '' : '<div class="tschips">' + chips.join('') + '</div>') + reelNote + noCity + cands + typed + occ + who
-    + '<button type="button" class="tssave" id="tipsave">Save to my guide</button>'
+    + '<button type="button" class="tssave" id="tipsave">' + (picks.length > 1 ? 'Save these to my guide' : 'Save to my guide') + '</button>'
     + (isExample ? '<p class="tsnote">Example message. The place is real; Thandi and the words are a sample.</p>' : '');
   if (append) (document.getElementById('tsrest') as HTMLElement).innerHTML = html;
   else out().innerHTML = html;
@@ -331,6 +347,11 @@ function wire() {
     (o.querySelector('#tipname') as HTMLInputElement).value = '';
     o.querySelectorAll('[data-c]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
   }));
+  o.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => (b.onclick = () => {
+    const p = picks[Number(b.dataset.m)];
+    p.on = !p.on;
+    b.setAttribute('aria-checked', String(p.on));
+  }));
   o.querySelectorAll<HTMLElement>('[data-o]').forEach((b) => (b.onclick = () => {
     occasion = occasion === b.dataset.o ? undefined : b.dataset.o;
     o.querySelectorAll('[data-o]').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.o === occasion)));
@@ -349,6 +370,10 @@ function wire() {
         + D.esc(shortArea(v.address)) + '</span></button>').join('');
       sug.querySelectorAll<HTMLElement>('[data-s]').forEach((b) => (b.onclick = () => {
         const v = list[Number(b.dataset.s)];
+        if (picks.length > 1) {
+          if (!picks.some((p) => p.v.id === v.id)) picks.push({ v, on: true });
+          typedName = ''; draw(false); return;
+        }
         candidates = [v, ...candidates.filter((c) => c.id !== v.id)].slice(0, 4);
         chosen = v; typedName = '';
         draw(false);
@@ -360,6 +385,7 @@ function wire() {
 
 function save() {
   const from = ((out().querySelector('#tipfrom') as HTMLInputElement)?.value || '').trim().slice(0, 40) || undefined;
+  if (picks.length > 1) return saveMany(from);
   const name = chosen?.name || typedName.trim();
   const msg = out().querySelector('.tserr') || document.createElement('p');
   if (!name) {
@@ -392,6 +418,41 @@ function save() {
     closeTipSheet();
     D.addToList({ name, ref, image: chosen?.photoUrl, sub: chosen?.cuisine || shortArea(chosen?.address) || undefined });
   };
+  (out().querySelector('#tipmore') as HTMLElement).focus({ preventScroll: true });
+}
+
+function saveMany(from?: string) {
+  const on = picks.filter((p) => p.on);
+  if (typedName.trim() && !on.some((p) => p.v.name.toLowerCase() === typedName.trim().toLowerCase())) {
+    on.push({ v: { name: typedName.trim() } as Venue, on: true });
+  }
+  if (!on.length) {
+    const msg = out().querySelector('.tserr') || document.createElement('p');
+    msg.className = 'tsnote tserr';
+    msg.textContent = 'Tick at least one place, and it’s saved.';
+    (out().querySelector('#tipsave') as HTMLElement).before(msg);
+    return;
+  }
+  count('tip_paste', { n: on.length });
+  for (const { v, dish } of on) {
+    const real = !!v.id;
+    const ref = real ? placeRef(v) : undefined;
+    keepTip({
+      name: v.name, ref, from, dish, occasion, source: read?.source || 'message', url: read?.url,
+      lat: v.latitude, lon: v.longitude, area: real ? shortArea(v.address) : undefined, at: Date.now(),
+    });
+    D.save(v.name, { subtitle: [occasionName(occasion), dish ? 'try the ' + dish : '', v.cuisine].filter(Boolean).join(' · ') || 'From a tip', image: v.photoUrl, ref });
+  }
+  D.changed();
+  out().innerHTML = '<div class="tsdone"><p class="tsk">Saved ' + on.length + ' places to your guide</p>'
+    + '<ul class="tsmany">' + on.map((p) => '<li><b>' + D.esc(p.v.name) + '</b>' + (p.dish ? '<span>Try the ' + D.esc(p.dish) + '</span>' : '') + '</li>').join('') + '</ul>'
+    + '<p>' + D.esc([from ? 'From ' + from : '', occasionName(occasion) || ''].filter(Boolean).join(' · ') || 'Kept with today’s date') + '</p>'
+    + '<div class="tsacts"><button type="button" class="tssave" id="tipmore">Paste another</button>'
+    + '<button type="button" class="tsghost" id="tipsee">See my saves</button></div>'
+    + '<p class="tsnote">Saved places are only for you. Put them in a list when you want to send them.</p></div>';
+  (sheet!.querySelector('#tipin') as HTMLTextAreaElement).value = '';
+  (out().querySelector('#tipmore') as HTMLButtonElement).onclick = () => { reset(); (sheet!.querySelector('#tipin') as HTMLElement).focus(); };
+  (out().querySelector('#tipsee') as HTMLButtonElement).onclick = () => { closeTipSheet(); D.showGuide(); };
   (out().querySelector('#tipmore') as HTMLElement).focus({ preventScroll: true });
 }
 

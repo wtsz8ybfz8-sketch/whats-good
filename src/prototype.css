@@ -94,7 +94,7 @@ h1,h2,h3{overflow-wrap:break-word;min-width:0}
 .tab{position:relative;background:none;border:0;padding:0 2px;color:var(--on-navy2);font:500 14px/1 var(--sans);
   white-space:nowrap;border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
 .tab:hover{color:var(--on-navy)}
-.tab[aria-selected="true"]{color:var(--on-navy);border-bottom-color:var(--navy-accent)}
+.tab[aria-current="page"]{color:var(--on-navy);border-bottom-color:var(--navy-accent)}
 .hctrl{margin-left:auto;display:flex;align-items:center;gap:14px}
 .fld{display:flex;align-items:center;gap:8px;color:var(--on-navy2);font-size:12px}
 .fld span{display:none}
@@ -117,7 +117,7 @@ h1,h2,h3{overflow-wrap:break-word;min-width:0}
     justify-content:space-around;gap:0;padding:0 8px env(safe-area-inset-bottom);height:auto}
   .tab{flex:1;padding:16px 4px 14px;font-size:13px;border-bottom:0;border-top:2px solid transparent}
   @media(max-width:400px){.tab{padding-left:1px;padding-right:1px;font-size:12px}.tipfab{min-width:58px;padding:0 12px 0 9px}}
-  .tab[aria-selected="true"]{border-top-color:var(--navy-accent)}
+  .tab[aria-current="page"]{border-top-color:var(--navy-accent)}
   .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   /* The top of the site starts below the status bar, and a band of navy covers it while
      the page scrolls, so nothing reads through the clock. */
@@ -654,6 +654,10 @@ body[data-view="detail"] .rgal .mos:not(.sk),body[data-view="detail"] .menu{anim
 .listview{display:none}
 body[data-view="list"] .listview{display:block}
 body[data-view="list"] .browse{display:none}
+/* A friend opening a list came for the list, not the app: no tabs, city, hour or tip button
+   until they choose to look around. The logo still goes home. */
+body[data-view="list"] .tabs,body[data-view="list"] .hctrl .fld,body[data-view="list"] .tipbtn,body[data-view="list"] .tipfab{display:none}
+body[data-view="list"] .hctrl{margin-left:auto}
 .lvhero{position:relative;isolation:isolate;background:var(--navy);color:var(--on-navy);overflow:hidden;
   min-height:min(64svh,560px);display:flex;align-items:flex-end}
 .lvbg{position:absolute;inset:0;z-index:-2}
@@ -688,12 +692,15 @@ body[data-view="list"] .browse{display:none}
 .lvnm{font:400 26px/1.08 var(--serif);overflow-wrap:break-word}
 .lvcard:hover .lvnm{color:var(--accent)}
 .lvds{margin-top:4px;font-size:14px;color:var(--ink2)}
-.lvab{margin-top:8px;font-size:14.5px;line-height:1.5;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lvab{margin-top:8px;font-size:14.5px;line-height:1.5;color:var(--ink);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .lvrow{display:flex;align-items:center;gap:14px;margin-top:12px;padding-left:42px}
 .lvrow .savebtn{margin-left:0}
 .lvlink{display:inline-flex;align-items:center;min-height:44px;font:600 14px/1 var(--sans);color:var(--ink);text-underline-offset:4px}
 .lvlink:hover{color:var(--accent)}
 .lvlink:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.lvlink{border:0;background:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.lvpass{margin:8px auto 0;text-align:center}
+.lvcta .lvacts{align-items:center;gap:18px}
 .lvi.sk .lvph{animation:shimmer 1.4s ease-in-out infinite}
 .skl{display:block;height:22px;width:70%;border-radius:6px;background:var(--surf2);animation:shimmer 1.4s ease-in-out infinite}
 .skl.s{height:14px;width:45%;margin-top:8px}
@@ -882,6 +889,9 @@ body[data-view="list"] .browse{display:none}
 .tsk{margin:0 0 4px;font:600 13px/1.2 var(--sans);color:var(--accent)}
 .tsdone h3{margin:0;font:400 clamp(32px,7vw,42px)/1.05 var(--serif)}
 .tsdone p{margin:6px 0 0;color:var(--ink2)}
+.tsmany{list-style:none;margin:6px 0 4px;padding:0;display:grid;gap:10px}
+.tsmany b{display:block;font:400 26px/1.1 var(--serif);overflow-wrap:break-word}
+.tsmany span{font-size:14px;color:var(--ink2)}
 .tsacts{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
 .tsacts .tssave{margin-top:0;flex:1 1 180px;width:auto}
 .tsacts .tsghost{flex:1 1 160px}

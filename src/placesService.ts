@@ -13,6 +13,7 @@ import { localiseHours, placesLanguageCode, stripDayPrefix, venueDayIndex } from
    GOOGLE_PLACES_KEY. See api/places.ts for why a billed credential cannot live in a
    bundle the public can read. */
 const PLACES_BASE = '/api/places';
+const USE_PLACES = false;
 
 interface PlacePhoto {
   name: string;
@@ -346,6 +347,8 @@ export interface VenueFilters {
   openNow?: boolean;
   /** The reader typed words: list only venues that match them, never pad the list. */
   strictWords?: boolean;
+  /** The occasion tile's key (date, late, coffee …): drops places that don't fit the room. */
+  occasion?: string;
 }
 
 async function searchTextOnce(
@@ -577,12 +580,22 @@ export async function fetchVenues(
 
   /* Our own city files first (public/data, built from Overture Maps + venues' own share
      images): instant, keyless, free. No file for this city → Google Places → OpenStreetMap. */
-  const own = await fetchCityVenues(query, city, kind, filters.coords, filters.includedType, filters.strictWords);
+  const own = await fetchCityVenues(query, city, kind, filters.coords, filters.includedType, filters.strictWords, filters.occasion);
   if (abortSignal.aborted) return { status: 'aborted' };
   if (own.length) return { status: 'ok', venues: own, source: 'city' };
   /* A typed search over a city we hold data for that matches nothing is an answer, not a
      failure: say so instead of falling through to a paid or unconfigured source. */
   if (filters.strictWords && fileFor(city, filters.coords)) return { status: 'ok', venues: [], source: 'city' };
+
+  /* Google Places is off. The owner ruled out paid sources, the deployment has no working key,
+     and every call failed (about 480 a week) before falling back to the open map anyway. A
+     city with no file now goes straight to OpenStreetMap: same list, one failed request fewer.
+     The Places code below stays for the day a key is funded; flip this to bring it back. */
+  if (!USE_PLACES) {
+    const osm = await fetchOsmVenues(city, kind, query, filters.coords).catch(() => []);
+    if (abortSignal.aborted) return { status: 'aborted' };
+    return { status: 'ok', venues: osm, source: 'osm' };
+  }
 
   try {
     const priceLevels = tierToPriceLevels(priceTier);
@@ -794,6 +807,7 @@ export async function detectCityFromCoords(
   latitude: number,
   longitude: number,
 ): Promise<DetectedLocality | null> {
+  if (!USE_PLACES) return null;
   try {
     const response = await fetch(`${PLACES_BASE}?path=searchNearby`, {
       method: 'POST',

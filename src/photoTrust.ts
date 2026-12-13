@@ -35,7 +35,17 @@ export const isSpamPhoto = (url?: string | null): boolean => !!url && SPAM_PHOTO
  * award or "recommended" badge. Read from the file's own name only. Mirrors NOT_PLACE in
  * scripts/build_venues.py.
  */
-export const NOT_PLACE_PHOTO = /(^cropped-|(^|[-_ .])(our-?story|history|faqs?|customer-?care|contact(-?us)?|careers?|franchis\w*|logos?|favicon|icon|untitled(-?design)?|lux-?life|awards?|badges?|winners?|recommended|team|staff)([-_ .\d]|$))/i;
+export const NOT_PLACE_PHOTO = /(^cropped-|(^|[-_ .])(our-?story|history|faqs?|customer-?care|contact(-?us)?|careers?|franchis\w*|logos?|favicon|icon|untitled(-?design)?|lux-?life|awards?|badges?|winners?|recommended|team|staff|opengraph|og-?image|share-?image|chatgpt(-?image)?|dall-?e|midjourney|ai-?generated|type|title|wordmark|symbol|call-?cent(er|re)|signage)([-_ .\d]|$))/i;
 export const isNotPlacePhoto = (url?: string | null): boolean => !!url && NOT_PLACE_PHOTO.test(fileName(url));
 
 export const isUntrustedPhoto = (url?: string | null): boolean => isStorePhoto(url) || isFlyerPhoto(url) || isSpamPhoto(url) || isNotPlacePhoto(url);
+
+/**
+ * A PNG, SVG or GIF is almost always a graphic: a quarter of all card photos were PNGs, and a
+ * sample of them was logos, wordmarks, promo tiles and call-centre banners. Such a file may sit
+ * in a place's gallery once its name passes the checks above, but it never leads a card, a
+ * page or a shared list. A real photograph is a JPEG, WebP or AVIF.
+ */
+export const isGraphicFile = (url?: string | null): boolean =>
+  !!url && /\.(png|svg|gif)$/i.test(fileName(url).replace(/[?#].*$/, ''));
+export const heroOk = (url?: string | null): boolean => !!url && !isUntrustedPhoto(url) && !isGraphicFile(url);

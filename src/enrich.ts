@@ -35,6 +35,26 @@ const thumb = (u: string, w: number) =>
   `https://wsrv.nl/?url=${encodeURIComponent(u)}&w=${w}&h=${Math.round(w * 0.75)}&fit=cover&a=attention&output=webp&q=74`;
 const large = (u: string) => `https://wsrv.nl/?url=${encodeURIComponent(u)}&w=1600&fit=inside&output=webp&q=80`;
 
+/* A scraped menu earns its place only if it reads like a menu. Allergen keys ("Allergene : A, C,
+   G") and section headings are not dishes, and a price under the floor is a misread (Massimo's
+   pizzas at R4 were option add-ons parsed as mains). When most of a menu fails, none of it shows:
+   a half-wrong price list is worse than no list. Floors are per currency, in local units. */
+const NOT_DISH = /allerg|^contains\b|may contain|glutine|lattosio|crostacei|solfiti|frutta a guscio|\bmenu\b|^(starters?|mains?|desserts?|drinks?|sides?|extras?|add[- ]?ons?)$/i;
+const FLOOR: [RegExp, number][] = [[/^(R|ZAR)/i, 20], [/^(Ksh|KES)/i, 100], [/^(¥|JPY)/, 150], [/^(₹|Rs|INR)/i, 50], [/^(AED|Dhs?)/i, 8], [/^(฿|THB)/, 30], [/^(R\$|BRL)/, 8], [/^(Mex\$|MXN)/i, 25]];
+function priceOk(p: string): boolean {
+  const n = parseFloat((p.match(/\d+(?:[.,]\d+)?/)?.[0] || '').replace(',', '.'));
+  if (!isFinite(n)) return true;
+  const cur = p.replace(/[\d.,\s–-].*$/, '').trim();
+  const floor = FLOOR.find(([re]) => re.test(cur))?.[1] ?? 1.5;
+  return n >= floor;
+}
+export function realDishes(raw: { n: string; p?: string }[]): Dish[] {
+  const named = raw.filter((d) => d.n && d.n.trim().length > 2 && !NOT_DISH.test(d.n.trim()));
+  const ok = named.filter((d) => !d.p || priceOk(d.p));
+  if (named.length && ok.length < named.length * 0.6) return [];
+  return ok.map((d) => ({ name: d.n, price: d.p }));
+}
+
 export async function richFor(v: Venue): Promise<Rich | undefined> {
   if (!v.citySlug || !v.id.startsWith('eat-ov-')) return undefined;
   const entry = (await load(v.citySlug))[v.id.slice('eat-ov-'.length)];
@@ -45,10 +65,19 @@ export async function richFor(v: Venue): Promise<Rich | undefined> {
     const stem = f.replace(/\.(png|svg|webp|gif)$/, '');
     if (stem === f) return false;
     const key = stem.replace(/[^a-z]/g, '');
-    return key.length >= 3 && v.name.toLowerCase().replace(/[^a-z]/g, '').startsWith(key);
+    const full = v.name.toLowerCase().replace(/[^a-z]/g, '');
+    if (key.length >= 3 && full.startsWith(key)) return true;
+    /* "Nonna-long-scaled.png", "LTC-White-copy.png": the venue's first word or its initials
+       leading a graphic file's name is its wordmark. */
+    const words = v.name.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    const parts = stem.split(/[^a-z0-9]+/).filter(Boolean);
+    const lead = parts[0] || '';
+    const initials = words.map((w) => w[0]).join('');
+    const rest = parts.slice(1).every((p) => /^(\d+|x?\d+x\d+|long|round|white|black|dark|light|copy|scaled|horizontal|vertical|main|primary|alt|new|final|web|hd|small|large)$/.test(p));
+    return rest && ((lead.length >= 4 && lead === words[0]) || (initials.length >= 2 && lead === initials));
   };
   const photos = (entry.g || []).filter((u) => !isUntrustedPhoto(u) && !named(u) && !/logo|partner|sponsor|award|badge|certif|accredit/i.test(u.split('/').pop() || '')).map((u, i) => ({ url: thumb(u, i ? 520 : 1100), full: large(u) }));
-  const dishes = (entry.d || []).map((d) => ({ name: d.n, price: d.p }));
+  const dishes = realDishes(entry.d || []);
   if (photos.length < 2 && !dishes.length) return undefined;
   let site: string | undefined;
   try { site = v.hasOwnWebsite ? new URL(v.externalLink).hostname.replace(/^www\./, '') : undefined; } catch { /* no site */ }

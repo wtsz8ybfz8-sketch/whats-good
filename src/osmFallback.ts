@@ -23,6 +23,7 @@
  * It is a fallback, not a replacement: Places is still tried first, because its data is
  * richer and it carries the photography this product is built on.
  */
+import { zoneFor, wallDate } from './cityClock';
 import type { Venue } from './venue';
 
 const ENDPOINTS = [
@@ -156,7 +157,7 @@ function cuisine(tags: Record<string, string>): string {
     .join(' · ');
 }
 
-function toVenue(el: OsmElement): Venue | null {
+function toVenue(el: OsmElement, city = ''): Venue | null {
   const tags = el.tags || {};
   if (!tags.name) return null;
   const lat = el.lat ?? el.center?.lat;
@@ -173,7 +174,7 @@ function toVenue(el: OsmElement): Venue | null {
     latitude: lat,
     longitude: lon,
     phone: tags.phone || tags['contact:phone'] || '',
-    openNow: openFromOsm(tags.opening_hours),
+    openNow: openFromOsm(tags.opening_hours, wallDate(zoneFor(city).zone)),
     hoursToday: tags.opening_hours,
     /* A real photograph when a FREE source has one. `tags.image` is set server-side in
        api/osm.ts — the venue's own `image` tag, a Wikidata P18 photograph, or the
@@ -312,7 +313,7 @@ export async function fetchOsmVenues(
       /* Narrowed on the RAW TAGS, before mapping: `amenity` is the tag that answers
          type-shaped occasions and it is deliberately not carried onto Venue. */
       const venues = narrowByQuery(data.elements || [], terms)
-        .map(toVenue).filter((v): v is Venue => v !== null);
+        .map((el) => toVenue(el, city)).filter((v): v is Venue => v !== null);
       if (venues.length) {
         /* Open venues first — the app's whole question is "what's good RIGHT NOW" — then
            the ones whose hours are unknown, then the closed. Within a group, OSM's own

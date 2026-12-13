@@ -5,8 +5,9 @@
  *
  * Returns [] when the city has no file, so `fetchVenues` falls through to Google, then OSM.
  */
-import { isUntrustedPhoto as isStorePhoto } from './photoTrust';
+import { heroOk } from './photoTrust';
 import { Venue } from './venue';
+import { zoneFor, wallDate } from './cityClock';
 
 interface CityVenue {
   id: string; name: string; category: string; confidence?: number;
@@ -224,9 +225,9 @@ const sized = (u: string, w: number) =>
 /* All three city files are South African, and SA keeps one clock all year (UTC+2, no DST).
    "Open now" is the venue's now, never the phone's: a visitor still on London time at 23:00
    would otherwise be told a Cape Town café is open at 01:00 (CLAUDE.md §6). */
-const SA_OFFSET = 120;
-function venueNow(): Date {
-  return new Date(Date.now() + (SA_OFFSET + new Date().getTimezoneOffset()) * 60_000);
+/* Now every city file is read on its own clock (cityClock.ts), not South Africa's. */
+function venueNow(slug: string): Date {
+  return wallDate(zoneFor(slug).zone);
 }
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 /** Simple OSM opening_hours ("Mo-Fr 08:00-17:00; Sa 09:00-13:00") → minutes per weekday.
@@ -264,10 +265,10 @@ const hhmm = (min: number) => {
 const dayName = (i: number) => new Intl.DateTimeFormat(undefined, { weekday: 'long' })
   .format(new Date(2024, 0, 7 + i)); // 2024-01-07 was a Sunday
 /** The hours fields of a Venue, worked out from a published spec. Absent when unparseable. */
-function hoursFields(spec: string | undefined): Partial<Venue> {
+function hoursFields(spec: string | undefined, slug: string): Partial<Venue> {
   const week = spec ? spans(spec) : undefined;
   if (!week) return {};
-  const now = venueNow();
+  const now = venueNow(slug);
   const today = now.getDay();
   const min = now.getHours() * 60 + now.getMinutes();
   const yesterday = week[(today + 6) % 7].map(([o, c]) => [o - 1440, c - 1440] as [number, number]);
@@ -389,8 +390,8 @@ function cityCtx(slug: string, all: CityVenue[]): Ctx {
     latitude: v.lat,
     longitude: v.lon,
     phone: v.phone || '',
-    photoUrl: v.photo && !isStorePhoto(v.photo) ? sized(v.photo, 720) : undefined,
-    photoNote: v.photo && !isStorePhoto(v.photo) && v.pf === 's' && v.ps ? `Photo from ${v.ps}, the brand's own site` : undefined,
+    photoUrl: heroOk(v.photo) ? sized(v.photo!, 720) : undefined,
+    photoNote: heroOk(v.photo) && v.pf === 's' && v.ps ? `Photo from ${v.ps}, the brand's own site` : undefined,
     spend: v.spend,
     priceTier: /^[R$€£]{1,4}$/.test(v.price || '') ? (v.price!.length as 1 | 2 | 3 | 4) : undefined,
     about: ownWords(v),
@@ -401,7 +402,7 @@ function cityCtx(slug: string, all: CityVenue[]): Ctx {
     bookable: v.bookings || v.osm?.reservation === 'yes' || v.osm?.reservation === 'recommended'
       || v.osm?.reservation === 'required' || undefined,
     hoursSource: specFor(v) ? (v.osm?.opening_hours ? 'OpenStreetMap' : hostOf(v.website || '')) : undefined,
-    ...hoursFields(specFor(v)),
+    ...hoursFields(specFor(v), slug),
     };
   };
   return (ctxCache[slug] = { uses, specFor, toVenue });
@@ -510,6 +511,7 @@ export async function fetchCityVenues(
   coords?: [number, number] | null,
   type?: string,
   strict = false,
+  occasion = '',
 ): Promise<Venue[]> {
   const slug = fileFor(city, coords);
   if (!slug) return [];
@@ -518,6 +520,11 @@ export async function fetchCityVenues(
   const pool = all
     .filter((v) => FOODISH.test(v.category) && !NOT_FOODISH.test(v.category) && !SHOP_NAME.test(v.name))
     .filter((v) => (kind === 'bar') === isBar(v.category))
+    /* An occasion is a promise about the room. Date night listed Hungry Lion, Nando's and a
+       closed coffee shop because the tile only asked for "restaurant" and every counter
+       qualifies. A sit-down occasion drops counters and chains; an evening one drops the
+       places that close at five. */
+    .filter((v) => fitsOccasion(v, occasion))
     /* A chain's own photo (`pf: 's'`) is shared on purpose and labelled as the brand's; the list
        already shows one branch per brand, so it can never repeat down the screen. */
     .map((v) => (v.photo && v.pf !== 's' && (uses.get(v.photo) || 0) > 1 ? { ...v, photo: undefined } : v));
@@ -534,12 +541,19 @@ export async function fetchCityVenues(
     return n;
   };
   /* With no position to sort by, the place that tells you more about itself leads. */
-  const okPhoto = (v: CityVenue) => !!v.photo && !isStorePhoto(v.photo);
+  const okPhoto = (v: CityVenue) => heroOk(v.photo);
   const rich = (v: CityVenue) => Number(!!specFor(v)) + Number(!!v.about) + Number(!!v.menu);
+  /* Open now 2, hours unknown 1, known to be closed 0. "What's good right now" that leads
+     with a shut door answers a different question. */
+  const openRank = (v: CityVenue) => {
+    const h = hoursFields(specFor(v), slug);
+    return h.openNow === undefined ? 1 : h.openNow ? 2 : 0;
+  };
   const rank = (list: CityVenue[]) => list
-    .map((v) => ({ v, d: coords ? km(coords, v.lat, v.lon) : 0 }))
-    /* Photographed venues lead: a decision is easier over a picture. Then nearest, then confidence. */
-    .sort((a, b) => Number(okPhoto(b.v)) - Number(okPhoto(a.v)) || a.d - b.d
+    .map((v) => ({ v, d: coords ? km(coords, v.lat, v.lon) : 0, o: openRank(v) }))
+    .filter((x) => !(occasion === 'late' && x.o === 0))
+    /* Open first. Then photographed venues: a decision is easier over a picture. Then nearest, then confidence. */
+    .sort((a, b) => b.o - a.o || Number(okPhoto(b.v)) - Number(okPhoto(a.v)) || a.d - b.d
       || rich(b.v) - rich(a.v) || (b.v.confidence ?? 0) - (a.v.confidence ?? 0))
     .map((x) => x.v);
   const scored = pool.map((v) => ({ v, s: score(v) }));
@@ -563,6 +577,18 @@ export async function fetchCityVenues(
   return one.slice(0, 40).map((v) => toVenue(v, fitting.has(v.id)));
 }
 
+/* Counters, cafés and chains: fine for lunch, wrong for a night out. */
+const COUNTER = /fast_food|coffee|(^|_)cafe|bakery|juice|smoothie|ice_cream|dessert|food_court|sandwich|snack|donut|bagel|food_truck|delicatessen|deli$|tea_room|chicken_restaurant|fish_and_chips|pancake|creperie|food_stand|kiosk/;
+const DAYTIME = /coffee|(^|_)cafe|bakery|juice|smoothie|ice_cream|dessert|tea_room|breakfast|brunch|donut|bagel|pancake|sandwich|delicatessen/;
+const CHAIN = /\b(hungry lion|nando'?s|kfc|mc ?donald'?s|steers|wimpy|debonairs|roman'?s pizza|chicken licken|burger king|fishaways|pizza hut|domino'?s|galito'?s|spur|mugg ?(&|and) ?bean|starbucks|vida e caff[eè]|seattle coffee|bootlegger|ocean basket|panarottis|john dory'?s|rocomamas|simply asia|pedros|king pie|subway|krispy kreme|dunkin|tim hortons|costa coffee|pret a manger|greggs|five guys|taco bell|wendy'?s|popeyes|chipotle|papa john'?s|little caesars|jollibee|nordsee|quick)\b/i;
+const SIT_DOWN = new Set(['date', 'celebrate']);
+const EVENING = new Set(['date', 'celebrate', 'late', 'nu', 'steak', 'seafood', 'fire', 'tapas', 'comfort']);
+function fitsOccasion(v: CityVenue, occasion: string): boolean {
+  if (SIT_DOWN.has(occasion) && (COUNTER.test(v.category) || CHAIN.test(v.name))) return false;
+  if (EVENING.has(occasion) && DAYTIME.test(v.category)) return false;
+  return true;
+}
+
 /* ── tips: finding the place a message is about ──────────────────────────────
    A pasted tip is free text, a link or words read off a screenshot. These two helpers
    look for the place in a city's own file, on this device: nothing is sent anywhere. */
@@ -574,6 +600,9 @@ export function foldText(s: string): string {
 }
 /* Names that are also everyday words would match half of every message. */
 const TOO_PLAIN = /^ (the )?(cafe|coffee|kitchen|bistro|restaurant|bar|pub|grill|deli|bakery|eatery|tavern|lounge|diner|pizza|sushi|social|local|home|house|market|garden|corner|station|good|best|brunch|lunch|dinner|breakfast|the [a-z]{1,3}) $/;
+
+const GENERIC_END = / (ristorante|restaurant|restaurante|trattoria|osteria|cafe|caffe|coffee|bar|bistro|brasserie|kitchen|grill|eatery|deli|bakery|pizzeria|tavern|pub|lounge|and (bar|grill|kitchen))+ $/;
+const GENERIC_START = /^ (ristorante|restaurant|restaurante|trattoria|osteria|cafe|caffe|bar|bistro|brasserie|pizzeria) /;
 
 function foodRows(all: CityVenue[]): CityVenue[] {
   return all.filter((v) => FOODISH.test(v.category) && !NOT_FOODISH.test(v.category));
@@ -592,7 +621,11 @@ export async function findPlacesInText(slug: string, text: string, near?: [numbe
     const full = foldText(v.name);
     const bare = full.replace(/^ the /, ' ');
     if (full.length < 6 || TOO_PLAIN.test(full)) continue;
-    const at = hay.includes(full) ? full : bare.length >= 6 && !TOO_PLAIN.test(bare) && hay.includes(bare) ? bare : '';
+    /* People say "Liguria", not "Liguria Ristorante": the name without a kind-of-place word
+       at either end also counts, when what is left is still a real name. */
+    const core = bare.replace(GENERIC_END, ' ').replace(GENERIC_START, ' ');
+    const ok = (x: string) => x.length >= 7 && !TOO_PLAIN.test(x) && hay.includes(x);
+    const at = hay.includes(full) ? full : ok(bare) ? bare : core !== bare && ok(core) ? core : '';
     if (!at) continue;
     let s = at.length + (at.trim().includes(' ') ? 6 : 0);
     if (near) s += Math.max(0, 30 - km(near, v.lat, v.lon) * 10);

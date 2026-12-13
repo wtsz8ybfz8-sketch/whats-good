@@ -65,6 +65,16 @@ export function formatDistance(km: number, locale = userLocale()): string {
   if (!Number.isFinite(km)) return '';
   try {
     const miles = usesMiles(locale);
+    /* "0,1 km" reads as a typo. Under a kilometre, say metres (to the nearest 50); under a
+       quarter mile, feet (to the nearest 100). */
+    if (!miles && km < 1) {
+      return new Intl.NumberFormat(locale, { style: 'unit', unit: 'meter', unitDisplay: 'short' })
+        .format(Math.max(50, Math.round((km * 1000) / 50) * 50));
+    }
+    if (miles && km / KM_PER_MILE < 0.25) {
+      return new Intl.NumberFormat(locale, { style: 'unit', unit: 'foot', unitDisplay: 'short' })
+        .format(Math.max(100, Math.round((km * 3280.84) / 100) * 100));
+    }
     return new Intl.NumberFormat(locale, {
       style: 'unit',
       unit: miles ? 'mile' : 'kilometer',

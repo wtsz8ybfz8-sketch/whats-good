@@ -51,7 +51,7 @@ import {
 import type { Venue } from './venue';
 import {
   placePath, parsePlacePath, placeRef, venuesByRef, refByName, fileFor, CITY_NAMES,
-  cityAt,
+  cityAt, fetchCityVenues,
 } from './cityData';
 
 /* ── verbatim: brand glyph paths ─────────────────────────────────────────────── */
@@ -283,7 +283,7 @@ const TABS = [
       'quietdrink', 'roof', 'live', 'dance', 'happy', 'late'],
     per: [{ k: 'am', n: 'Early', t: '12–17', keys: ['quietdrink', 'wine', 'roof', 'pub', 'gastropub', 'beer'] },
       { k: 'mid', n: 'Sundown', t: '17–21', keys: ['happy', 'drinks', 'roof', 'cocktails', 'live', 'quietdrink'] },
-      { k: 'pm', n: 'Late', t: '21–late', keys: ['dance', 'cocktails', 'live', 'late', 'drinks', 'quietdrink'] }],
+      { k: 'pm', n: 'Late', t: '21–late', keys: ['cocktails', 'late', 'live', 'drinks', 'dance', 'quietdrink'] }],
   },
   {
     k: 'saved', n: 'Saved', h: 'What you <em>kept</em>.', s: 'The places you keep for yourself, and the lists you make to send.',
@@ -352,7 +352,10 @@ function shortAddr(a = ''): string {
   const street = keep.find((p) => /^\d+[a-z]?\s+\S/i.test(p))
     || keep.find((p) => road.test(p) && !/^(cnr|corner)\b/i.test(p)) || keep[0];
   const tail = keep[keep.length - 1];
-  return street === tail ? street : street + ', ' + tail;
+  /* "Beach Blvd, Beach Blvd" and "98 Tokai Rd, Tokai Rd": one says it already. */
+  const bare = (x: string) => x.toLowerCase().replace(/^\d+[a-z]?\s+/, '').trim();
+  if (street === tail || bare(street) === bare(tail) || bare(street).includes(bare(tail)) || bare(tail).includes(bare(street))) return street;
+  return street + ', ' + tail;
 }
 function toggleSave(t: 'places' | 'recipes', n: string, el?: HTMLElement, detail?: SavedDetail) {
   /* Saving used to bounce you to a sign-in gate that could not save anything anywhere.
@@ -420,7 +423,7 @@ const DIST: (number | 'any')[] = [0.5, 1, 2, 3, 5, 8, 'any'];
 /* The prototype hardcoded `hour=19` so it could be demoed at any time of day. The select
    stays exactly as it was — it is one of the parts — but it now OPENS on the real local
    hour, because an app that always thinks it is 19:00 is not working. */
-let hour = new Date().getHours();
+let hour = 0; /* set from the city's own clock once the city is known, below */
 /* ── where the reader actually is ─────────────────────────────────────────────
    The city defaulted to the literal string 'Cape Town', so someone opening this in
    Johannesburg was told what was good 1,400km away. The browser already knows: its IANA
@@ -464,7 +467,11 @@ function chosenCity(): string {
   try { return (localStorage.getItem(CHOSEN_KEY) || '').trim(); } catch { return ''; }
 }
 let city = chosenCity() || startingCity(), tab = 'eat', period = 'pm', picked: string | null = null,
-  manual = !!chosenCity();
+  manual = false;
+/* Whether the reader typed their city. Kept apart from `manual`, which is only about the
+   time: a remembered city used to make the mood say "you chose this" on every visit. */
+let cityChosen = !!chosenCity();
+hour = cityNow(city).h;
 /* First paint waits (briefly) for the IP city — see the boot sequence at the foot. */
 let booted = false;
 /** True when the page was opened from a shared place or list link: that city stands. */
@@ -499,7 +506,7 @@ async function locateMe() {
   const found = boxed ? { city: boxed } : await detectCityFromCoords(pos.coords.latitude, pos.coords.longitude).catch(() => null);
   const typed = ($('city') as HTMLInputElement).value.trim();
   if (found?.city) hereCity = found.city;
-  if (found?.city && found.city !== city && !manual && !cityFromLink && (!typed || typed === city)) {
+  if (found?.city && found.city !== city && !cityChosen && !cityFromLink && (!typed || typed === city)) {
     city = found.city;
     ($('city') as HTMLInputElement).value = city;
     rememberCity(city);
@@ -521,7 +528,7 @@ async function locateFromIp() {
     if (cityFromLink) return;
     /* A district name ("Sandton", "Westminster") becomes the city we hold a file for. */
     const best = (typeof g.lat === 'number' && typeof g.lon === 'number' && cityAt(g.lat, g.lon)) || g.city;
-    if (best && !manual && (!typed || typed === city)) {
+    if (best && !cityChosen && (!typed || typed === city)) {
       city = best;
       ($('city') as HTMLInputElement).value = city;
       rememberCity(city);
@@ -607,7 +614,11 @@ for (let h = 0; h < 24; h++) {
   $('hour').appendChild(o);
 }
 
-const auto = (h: number) => (h < 11 ? 'am' : h < 17 ? 'mid' : 'pm');
+/* Each tab's own periods: Happy hour runs 12–17, 17–21 and 21–late, so 18:00 there is
+   Sundown, not Late (it used to borrow Out's 17:00 line and open on Dancing). */
+const auto = (h: number) => (tab === 'out'
+  ? (h >= 21 || h < 5 ? 'pm' : h >= 17 ? 'mid' : 'am')
+  : (h < 11 ? 'am' : h < 17 ? 'mid' : 'pm'));
 const T = () => TABS.find((t) => t.k === tab)!;
 const icon = (k: string) => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + I[k] + '</svg>';
 const FALL: Record<string, string> = {
@@ -675,17 +686,18 @@ import {
 import { mountMap, setPins, hiPin, refit } from './map';
 import { richFor, type Rich } from './enrich';
 import { count, countVisit, listId, listIdFromUrl } from './loop';
+import { cityNow, nowIn, zoneFor, zoneLabel } from './cityClock';
 
 const heroCache: Record<string, string[]> = {};
 async function heroPreview() {
   const k = city + '|' + tab;
   if (heroCache[k]) { heroPhoto(heroCache[k][0]); dressTiles(heroCache[k].slice(1)); return; }
-  const out = await fetchVenues(
-    tab === 'out' ? 'popular bar' : 'well reviewed restaurant',
-    city, undefined, undefined, tab === 'out' ? 'bar' : 'restaurant',
-  );
-  if (out.status !== 'ok') return;
-  const urls = out.venues.map((v) => v.photoUrl).filter((u): u is string => !!u);
+  /* Dressing the page is not a search: it reads the city's own file and nothing else. This
+     used to go through fetchVenues, which falls through to Google Places for any city without
+     a file — a billed call on every first load that failed about 480 times a week. A city
+     with no file simply keeps its plain hero. */
+  const own = await fetchCityVenues('', city, tab === 'out' ? 'bar' : 'restaurant').catch(() => []);
+  const urls = own.map((v) => v.photoUrl).filter((u): u is string => !!u);
   if (!urls.length) return;
   heroCache[k] = urls;
   savePhotos(k, urls);
@@ -722,7 +734,8 @@ function heroPhoto(url?: string) {
    pictures and still costs nothing. Only the very first visit to a city is bare. */
 /* Bumped to .v2 (2026-10-08): abandons stale cached Wikimedia documentation URLs from before
    the §7 photo-source filter in osmFallback.ts, so old fake-looking chain shots do not reappear. */
-const PHOTO_KEY = 'wg.tilephotos.v2';
+/* .v3 (2026-12-13): drops cached logos and PNG graphics from before heroOk in photoTrust.ts. */
+const PHOTO_KEY = 'wg.tilephotos.v3';
 function photoStore(): Record<string, string[]> {
   try { return JSON.parse(localStorage.getItem(PHOTO_KEY) || '{}') as Record<string, string[]>; } catch { return {}; }
 }
@@ -773,9 +786,9 @@ function tabs() {
   TABS.forEach((t, i) => {
     if (add && i === 2) $('tabs').appendChild(add);
     const b = document.createElement('button');
-    b.className = 'tab'; b.setAttribute('role', 'tab');
+    b.className = 'tab'; b.type = 'button';
     b.dataset.k = t.k;
-    b.setAttribute('aria-selected', String(t.k === tab));
+    if (t.k === tab) b.setAttribute('aria-current', 'page');
     b.textContent = t.n;
     if (t.k === 'saved') { b.append(Object.assign(document.createElement('span'), { className: 'tabn', id: 'tabn' })); }
     b.onclick = () => {
@@ -812,20 +825,28 @@ function build() {
      said 23:24 — because it spliced the SELECTED hour onto the LIVE minutes. Now it is one
      or the other, and it says which: the live time when the app set the period itself, and
      an explicit "planning for" when the hour was chosen by hand. */
-  const nowT = new Date();
-  /* The timezone abbreviation is curated knowledge, so a city we have not written words
-     for has none. Print the clock without it rather than a trailing gap. */
-  const tz = C.tz ? ' ' + C.tz : '';
+  /* The city's own clock, never the phone's (cityClock.ts). A city whose zone we don't know
+     shows the phone's time with no zone beside it, rather than a confident wrong label. */
+  const z = zoneFor(city), nowT = nowIn(z.zone);
+  if (!manual) {
+    hour = nowT.h; period = auto(hour);
+    const hs = document.getElementById('hour') as HTMLSelectElement | null;
+    if (hs) hs.value = String(hour);
+  }
+  const lab = z.known ? zoneLabel(z.zone, C.tz) : '';
+  const tz = lab ? ' ' + lab : '';
   $('ctx').textContent = manual
     ? city + ' · planning for ' + String(hour).padStart(2, '0') + ':00' + tz
-    : city + ' · ' + String(nowT.getHours()).padStart(2, '0') + ':'
-      + String(nowT.getMinutes()).padStart(2, '0') + tz;
+    : city + ' · ' + String(nowT.h).padStart(2, '0') + ':'
+      + String(nowT.m).padStart(2, '0') + tz;
   $('h1').innerHTML = t.h;
   $('hsub').textContent = t.s;
   $('why').textContent = manual ? 'you chose this' : 'set by the clock';
   $('geo').textContent = 'detected in ' + city;
   $('lbl').textContent = tab === 'cook' ? 'How much effort' : 'Set the mood';
   tabs();
+  /* A hint from another tab ("One pot" on Happy hour) read as a broken search. */
+  try { const q = document.getElementById('q') as HTMLInputElement | null; const l = phList(); if (q && !l.includes(q.placeholder)) q.placeholder = l[0]; } catch { /* hints not set up yet */ }
   if (tab === 'saved') { renderSaved(); return; }
   const sw = document.getElementById('savedwrap'); if (sw) sw.style.display = 'none';
   ($('refine') as HTMLElement).style.display = tab === 'cook' ? 'none' : '';
@@ -1240,7 +1261,7 @@ function setVerdict(name: string, v: Verdict | null): void {
  *  never a crawl: both sites forbid bulk reuse (Dineplan user terms; Eat Out robots.txt). */
 function lookUpOn(site: string, v: Venue): string {
   const area = (v.address || '').split(',').slice(-1)[0]?.trim() || '';
-  return 'https://duckduckgo.com/?q=' + encodeURIComponent('\\ site:' + site + ' "' + v.name + '" ' + area);
+  return 'https://duckduckgo.com/?q=' + encodeURIComponent('site:' + site + ' "' + v.name + '" ' + area);
 }
 
 function pickLabel(): string {
@@ -1304,6 +1325,7 @@ async function render() {
     includedType: occ.type,
     openNow: occ.openNow,
     strictWords: !!typed,
+    occasion: typed ? '' : picked,
   });
   if (seq !== loadSeq) return;
 
@@ -2346,14 +2368,16 @@ function parse() {
 /* Hints the data can answer: a kind of food or drink, or a place's name. Moods, hours and
    "walking distance" read well and then return nothing, which teaches a stranger the search
    is broken. */
-const PH = ['Pizza', 'Good coffee', 'Sushi', 'Brunch', 'Burgers', 'Thai', 'A bakery', 'Wine bar', 'Tacos', 'Ramen'];
+const PH = ['Pizza', 'Good coffee', 'Sushi', 'Brunch', 'Burgers', 'Thai', 'A bakery', 'Tacos', 'Ramen'];
+const PH_OUT = ['Wine bar', 'Cocktails', 'Rooftop', 'Craft beer', 'Live music', 'A quiet pub'];
 const PH_COOK = ['Something with chicken thighs', 'Quick and vegetarian', 'One pot, feeds four',
   'Bake for the weekend', 'Whatever is in the pantry', 'Noodles in 20 minutes'];
+function phList(): string[] { return tab === 'cook' ? PH_COOK : tab === 'out' ? PH_OUT : PH; }
 let phi = 0;
 const phEl = $('q') as HTMLInputElement;
 setInterval(() => {
   if (document.activeElement === phEl || phEl.value) return;
-  const ph = tab === 'cook' ? PH_COOK : PH;
+  const ph = phList();
   phi = (phi + 1) % ph.length;
   phEl.style.transition = 'opacity .3s'; phEl.style.opacity = '.35';
   setTimeout(() => { phEl.placeholder = ph[phi]; phEl.style.opacity = '1'; }, 300);
@@ -2371,7 +2395,7 @@ const commitCity = () => {
   if (!next) { el.value = city; return; }
   if (next === city) return;
   city = next; rememberCity(city);
-  manual = true;
+  cityChosen = true;
   try { localStorage.setItem(CHOSEN_KEY, city); } catch { /* private mode: this visit only */ }
   build();
 };
@@ -2416,7 +2440,8 @@ void (async () => {
 });
 ($('hour') as HTMLSelectElement).onchange = (e) => {
   hour = +(e.target as HTMLSelectElement).value;
-  if (!manual) period = auto(hour);
+  manual = hour !== cityNow(city).h;
+  period = auto(hour);
   build();
 };
 
@@ -2600,17 +2625,17 @@ function openListView(title: string, by: string, count: number) {
     + '<p class="lvkick">' + (by ? 'A list by ' + esc(by) : 'A list someone sent you') + '</p>'
     + '<h1 id="lvh">' + esc(title) + '</h1>'
     + '<p class="lvmeta" id="lvmeta">' + count + (count === 1 ? ' place' : ' places') + '</p>'
-    + '<div class="lvacts"><button type="button" class="lvbtn pri" id="lvsave" disabled>Save this list</button>'
-    + '<button type="button" class="lvbtn" id="lvshare">Send to a friend</button></div></div></header>'
+    + '<div class="lvacts"><button type="button" class="lvbtn pri" id="lvsave" disabled>Keep this list</button></div></div></header>'
     + '<ol class="lvlist cx" id="lvlist">' + Array.from({ length: Math.min(count, LIST_MAX) }, (_, i) =>
       '<li class="lvi sk" style="--i:' + i + '"><span class="lvph ph"></span><span class="lvtx"><span class="lvn">'
       + String(i + 1).padStart(2, '0') + '</span><span class="skl"></span><span class="skl s"></span></span></li>').join('')
     + '</ol>'
+    + '<p class="lvpass cx"><button type="button" class="lvlink" id="lvshare">Send this list on</button></p>'
     + '<aside class="lvcta cx" aria-label="About What’s Good"><p class="lvkick">What’s Good</p>'
     + '<h2>Send your own list in <em>two</em> minutes.</h2>'
     + '<p>Save the places you’d send a friend, give the list a name, and share the link. It opens on any phone, with no app to install.</p>'
     + '<div class="lvacts"><button type="button" class="lvbtn pri" id="lvmake">Make your own list</button>'
-    + '<button type="button" class="lvbtn" id="lvexplore">Explore ' + esc(city) + '</button></div></aside>';
+    + '<button type="button" class="lvlink" id="lvexplore">Or look around ' + esc(city) + '</button></div></aside>';
   listOpen = true;
   document.body.dataset.view = 'list';
   document.title = title + ' · What’s Good';
@@ -2631,6 +2656,18 @@ function openListView(title: string, by: string, count: number) {
 /* A venue's own web blurb is often an advert ("Order today!"). On a list a friend sent,
    that reads as spam, so those are left off and the name and area speak for the place. */
 const SALESY = /!|\b(order (now|today|online)|contact us|call us|book (now|today)|for more information|click here|visit us|shop now)\b/i;
+/* One line on why this place is on the list. The link carries no notes from the sender, so
+   the best honest reason is the place's own first sentence about itself, then whether it is
+   open, said in the city's own time. Never invented. */
+function listReason(v: Venue): string {
+  const about = v.about && !SALESY.test(v.about)
+    && !/\b(nearest|store locator|find (a|your|us)|welcome to (our|the) (website|site))\b/i.test(v.about)
+    ? v.about.split(/(?<=[.!?])\s?(?=[A-Z])/)[0].slice(0, 140).replace(/[.!?]?$/, '').trim() : '';
+  if (about && about.length >= 12) return '“' + about + '.”';
+  if (v.openNow === true && v.closesAt) return 'Open now, until ' + v.closesAt;
+  if (v.openNow === false && v.opensNext) return 'Opens ' + v.opensNext;
+  return '';
+}
 function fillListView(title: string, list: Venue[], by = '') {
   const ol = document.getElementById('lvlist');
   if (!ol) return;
@@ -2658,7 +2695,7 @@ function fillListView(title: string, list: Venue[], by = '') {
   } else bare();
   ol.innerHTML = list.map((v, i) => {
     const area = shortAddr(v.address);
-    const about = v.about && !SALESY.test(v.about) ? v.about : '';
+    const about = listReason(v);
     return '<li class="lvi' + (v.photoUrl ? '' : ' np') + '" style="--i:' + i + '">'
       + '<a class="lvcard" href="' + esc(placePath(v)) + '" data-lv="' + i + '">'
       + (v.photoUrl ? '<span ' + phAttrs(v.photoUrl, v.name, 'lvph', v.cuisine || '') + '></span>' : '')
@@ -2667,9 +2704,8 @@ function fillListView(title: string, list: Venue[], by = '') {
       + '<span class="lvds">' + esc([v.cuisine, area].filter(Boolean).join(' · ')) + '</span>'
       + (about ? '<span class="lvab">' + esc(about) + '</span>' : '')
       + '</span></a>'
-      + '<span class="lvrow"><a class="lvlink" href="' + esc(directions(v)) + '" target="_blank" rel="noopener noreferrer">Directions</a>'
-      + '<button type="button" class="savebtn" data-lvs="' + i + '" aria-pressed="' + isSaved('places', v.name) + '">'
-      + (isSaved('places', v.name) ? 'Saved' : 'Save') + '</button></span></li>';
+      + '<span class="lvrow"><a class="lvlink" href="' + esc(directions(v)) + '" target="_blank" rel="noopener noreferrer"'
+      + ' aria-label="Directions to ' + esc(v.name) + '">Directions</a></span></li>';
   }).join('');
   ol.querySelectorAll<HTMLAnchorElement>('[data-lv]').forEach((a) => {
     a.onclick = (e) => {
@@ -2679,9 +2715,6 @@ function fillListView(title: string, list: Venue[], by = '') {
     };
   });
   const detailOf = (v: Venue) => ({ subtitle: v.cuisine || v.address, image: v.photoUrl, ref: placeRef(v) });
-  ol.querySelectorAll<HTMLButtonElement>('[data-lvs]').forEach((b) => {
-    b.onclick = () => { const v = list[Number(b.dataset.lvs)]; toggleSave('places', v.name, b, detailOf(v)); syncSaveAll(); };
-  });
   const all = $('lvsave') as HTMLButtonElement;
   const unsaved = () => list.filter((v) => !saved.places.includes(v.name));
   /* Kept means the LIST is under Lists, not merely that its places happen to be saved
@@ -2691,7 +2724,7 @@ function fillListView(title: string, list: Venue[], by = '') {
     && ((l.from || '') === (by || '') || (!l.from && !!by && by === me)));
   const syncSaveAll = () => {
     const done = kept() && unsaved().length === 0;
-    all.textContent = done ? 'Kept in your lists' : 'Save this list';
+    all.textContent = done ? 'Kept in your lists' : 'Keep this list';
     all.setAttribute('aria-pressed', String(done));
   };
   all.disabled = false;
@@ -2705,7 +2738,6 @@ function fillListView(title: string, list: Venue[], by = '') {
     if (!kept()) {
       makeList(title, list.map((v) => ({ name: v.name, ref: placeRef(v), image: v.photoUrl, sub: v.cuisine || shortAddr(v.address) })), by || undefined);
     }
-    ol.querySelectorAll<HTMLButtonElement>('[data-lvs]').forEach((b) => { b.setAttribute('aria-pressed', 'true'); b.textContent = 'Saved'; });
     syncSaveAll();
     toast('Kept. The list is under Lists, and its places are in your saves.');
   };
