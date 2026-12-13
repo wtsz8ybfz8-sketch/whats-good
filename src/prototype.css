@@ -993,5 +993,5 @@ html.locked{overflow:hidden}
   #savedwrap .gcard .gacts{margin:-6px 0 -10px 98px}
 }
 
-/* On a phone the bottom bar already carries Tip: one way in, not two on the same screen. */
-@media(max-width:1099px){.ghead .tssave{display:none}}
+/* The bar (phone) or the header (desktop) already carries Paste a tip: one way in per screen. */
+.ghead .tssave{display:none}
