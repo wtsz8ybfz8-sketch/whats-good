@@ -256,17 +256,19 @@ function goodToKnow(o?: Record<string, string>): string[] | undefined {
   return out.length ? out : undefined;
 }
 
-export async function fetchCityVenues(
-  query: string,
-  city: string,
-  kind: 'restaurant' | 'bar',
-  coords?: [number, number] | null,
-  type?: string,
-  strict = false,
-): Promise<Venue[]> {
-  const slug = fileFor(city, coords);
-  if (!slug) return [];
-  const all = await load(slug);
+/* What a venue looks like on screen depends on the rest of its city: a chain's shared share
+   image and a chain's shared hours are only spotted by counting across the whole file. So the
+   per-city counts live here, built once per city, and every path that turns a row into a
+   Venue (the list, a single place opened from its own link, a shared list) goes through the
+   same door and shows the same thing. */
+interface Ctx {
+  uses: Map<string, number>;
+  specFor: (v: CityVenue) => string | undefined;
+  toVenue: (v: CityVenue, fits?: boolean) => Venue;
+}
+const ctxCache: Record<string, Ctx> = {};
+function cityCtx(slug: string, all: CityVenue[]): Ctx {
+  if (ctxCache[slug]) return ctxCache[slug];
   /* A chain publishes ONE share image for every branch. Count how often each photo recurs: a
      photo used once is that venue's own; a shared one is brand art and is dropped, so a list
      never opens on six identical Ocean Basket cards. Delivery depots are not places to eat. */
@@ -279,6 +281,104 @@ export async function fetchCityVenues(
   for (const v of all) if (v.hours) hourUses.set(v.hours, (hourUses.get(v.hours) || 0) + 1);
   const specFor = (v: CityVenue) => v.osm?.opening_hours
     || (v.hours && (hourUses.get(v.hours) || 0) === 1 ? v.hours : undefined);
+  const toVenue = (row: CityVenue, fits?: boolean): Venue => {
+    const v = row.photo && row.pf !== 's' && (uses.get(row.photo) || 0) > 1 ? { ...row, photo: undefined } : row;
+    return {
+    id: `eat-ov-${v.id}`,
+    name: v.name,
+    fits,
+    address: v.address || '',
+    cuisine: label(v.category),
+    externalLink: v.website || `https://www.google.com/maps/search/${encodeURIComponent(`${v.name} ${v.address || ''}`)}`,
+    hasOwnWebsite: Boolean(v.website),
+    latitude: v.lat,
+    longitude: v.lon,
+    phone: v.phone || '',
+    photoUrl: v.photo && !isStorePhoto(v.photo) ? sized(v.photo, 720) : undefined,
+    photoNote: v.photo && !isStorePhoto(v.photo) && v.pf === 's' && v.ps ? `Photo from ${v.ps}, the brand's own site` : undefined,
+    spend: v.spend,
+    priceTier: /^[R$€£]{1,4}$/.test(v.price || '') ? (v.price!.length as 1 | 2 | 3 | 4) : undefined,
+    about: ownWords(v),
+    aboutSource: ownWords(v) && v.website ? hostOf(v.website) : undefined,
+    menuUrl: v.menu,
+    citySlug: slug,
+    goodToKnow: goodToKnow(v.osm),
+    bookable: v.bookings || v.osm?.reservation === 'yes' || v.osm?.reservation === 'recommended'
+      || v.osm?.reservation === 'required' || undefined,
+    hoursSource: specFor(v) ? (v.osm?.opening_hours ? 'OpenStreetMap' : hostOf(v.website || '')) : undefined,
+    ...hoursFields(specFor(v)),
+    };
+  };
+  return (ctxCache[slug] = { uses, specFor, toVenue });
+}
+
+/** The city a prebuilt file covers, as a person would type it. */
+export const CITY_NAMES: Record<string, string> = {
+  'cape-town': 'Cape Town', johannesburg: 'Johannesburg', durban: 'Durban', pretoria: 'Pretoria',
+  gqeberha: 'Gqeberha', stellenbosch: 'Stellenbosch', london: 'London', 'new-york': 'New York',
+  lisbon: 'Lisbon', nairobi: 'Nairobi', melbourne: 'Melbourne', 'mexico-city': 'Mexico City',
+  tokyo: 'Tokyo', berlin: 'Berlin',
+};
+
+/** A place's short, stable key: its city file and the first 8 characters of its id. */
+export function placeRef(v: Pick<Venue, 'id' | 'citySlug'>): string | undefined {
+  const m = /^eat-ov-([0-9a-f]{8})/i.exec(v.id || '');
+  return v.citySlug && m ? v.citySlug + ':' + m[1].toLowerCase() : undefined;
+}
+
+export function slugify(name: string): string {
+  return name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
+}
+
+/** The place's own page on What's Good, or undefined for a place found by a live search. */
+export function placePath(v: Pick<Venue, 'id' | 'citySlug' | 'name'>): string | undefined {
+  const ref = placeRef(v);
+  if (!ref) return undefined;
+  const [c, id] = ref.split(':');
+  const s = slugify(v.name);
+  return '/p/' + c + '/' + (s ? s + '-' : '') + id;
+}
+
+/** Reads /p/<city>/<name>-<id8> back into a city file and an id prefix. */
+export function parsePlacePath(path: string): { city: string; id: string } | null {
+  const m = /^\/p\/([a-z-]+)\/(?:[^/]*-)?([0-9a-f]{8})\/?$/i.exec(path);
+  return m && CITY_NAMES[m[1]] ? { city: m[1], id: m[2].toLowerCase() } : null;
+}
+
+/** Opens places by their short keys ("cape-town:fdf17bc5"), in the order given. */
+export async function venuesByRef(refs: string[]): Promise<Venue[]> {
+  const out: Venue[] = [];
+  for (const ref of refs) {
+    const [c, id] = ref.split(':');
+    if (!CITY_NAMES[c] || !/^[0-9a-f]{8}$/.test(id || '')) continue;
+    const all = await load(c);
+    const row = all.find((v) => v.id.startsWith(id));
+    if (row) out.push(cityCtx(c, all).toVenue(row, true));
+  }
+  return out;
+}
+
+/** A saved place's short key, found by its exact name in a city file. */
+export async function refByName(citySlug: string, name: string): Promise<string | undefined> {
+  const all = await load(citySlug);
+  const n = name.trim().toLowerCase();
+  const row = all.find((v) => v.name.trim().toLowerCase() === n);
+  return row ? citySlug + ':' + row.id.slice(0, 8).toLowerCase() : undefined;
+}
+
+export async function fetchCityVenues(
+  query: string,
+  city: string,
+  kind: 'restaurant' | 'bar',
+  coords?: [number, number] | null,
+  type?: string,
+  strict = false,
+): Promise<Venue[]> {
+  const slug = fileFor(city, coords);
+  if (!slug) return [];
+  const all = await load(slug);
+  const { uses, specFor, toVenue } = cityCtx(slug, all);
   const pool = all
     .filter((v) => FOODISH.test(v.category) && !NOT_FOODISH.test(v.category))
     .filter((v) => (kind === 'bar') === isBar(v.category))
@@ -324,29 +424,5 @@ export async function fetchCityVenues(
     seen.add(k);
     return true;
   });
-  return one.slice(0, 40).map((v): Venue => ({
-    id: `eat-ov-${v.id}`,
-    name: v.name,
-    fits: fitting.has(v.id),
-    address: v.address || '',
-    cuisine: label(v.category),
-    externalLink: v.website || `https://www.google.com/maps/search/${encodeURIComponent(`${v.name} ${v.address || ''}`)}`,
-    hasOwnWebsite: Boolean(v.website),
-    latitude: v.lat,
-    longitude: v.lon,
-    phone: v.phone || '',
-    photoUrl: v.photo && !isStorePhoto(v.photo) ? sized(v.photo, 720) : undefined,
-    photoNote: v.photo && !isStorePhoto(v.photo) && v.pf === 's' && v.ps ? `Photo from ${v.ps}, the brand's own site` : undefined,
-    spend: v.spend,
-    priceTier: /^[R$€£]{1,4}$/.test(v.price || '') ? (v.price!.length as 1 | 2 | 3 | 4) : undefined,
-    about: ownWords(v),
-    aboutSource: ownWords(v) && v.website ? hostOf(v.website) : undefined,
-    menuUrl: v.menu,
-    citySlug: slug,
-    goodToKnow: goodToKnow(v.osm),
-    bookable: v.bookings || v.osm?.reservation === 'yes' || v.osm?.reservation === 'recommended'
-      || v.osm?.reservation === 'required' || undefined,
-    hoursSource: specFor(v) ? (v.osm?.opening_hours ? 'OpenStreetMap' : hostOf(v.website || '')) : undefined,
-    ...hoursFields(specFor(v)),
-  }));
+  return one.slice(0, 40).map((v) => toVenue(v, fitting.has(v.id)));
 }
