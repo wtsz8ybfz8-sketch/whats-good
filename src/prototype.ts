@@ -2629,7 +2629,7 @@ const SALESY = /!|\b(order (now|today|online)|contact us|call us|book (now|today
 function fillListView(title: string, list: Venue[], by = '') {
   const ol = document.getElementById('lvlist');
   if (!ol) return;
-  const bare = () => document.querySelector('.lvhero')?.classList.add('bare');
+  const bare = () => document.querySelector('.lvhero')?.classList.add('bare', 'gone');
   if (!list.length) {
     document.querySelector('.lvhero')?.classList.add('bare', 'gone');
     $('lvmeta').textContent = 'These places couldn’t be found';
