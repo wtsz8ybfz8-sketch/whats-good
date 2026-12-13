@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's Good: money and traction</title>
+<meta name="claude:search" content="A one-page strategy for a food discovery web app that saves tips and sends lists as links. It gives a verdict on whether it is a venture or a side business, ranks ways to make money against what comparable apps earn, plans the first thousand users, scripts a three-minute investor demo and lists what keeps the build demo-ready. Navy and paper with a coral accent, like a pitch memo.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F5F4F2,#0E1524);--surf:light-dark(#fff,#16213A);--ink:light-dark(#141414,#F3F1EC);--ink2:light-dark(#55544F,#B4BBC7);--line:light-dark(#E2E1DC,#26324C);--acc:light-dark(#B8261A,#FF6B57);--navy:#0B1220;--navy2:#16213A;--onn:#F3F1EC;--onn2:#B4BBC7;--coral:#FF6B57;--ok:light-dark(#1B5E3A,#7FD3A1);--warn:light-dark(#8A5A00,#F2C46B)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,5.4vw,58px)}h2{font-size:clamp(30px,3.8vw,44px)}h3{font-size:24px}
+a{color:var(--acc)}a:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.hero{background:var(--navy);color:var(--onn)}
+.hero .kick{color:var(--onn2);font-size:14px;margin-bottom:14px}
+.hero .lead{color:var(--onn2);font-size:18px;margin-top:16px}
+.hg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:860px){.hg{grid-template-columns:minmax(0,1fr)}}
+.nav{display:flex;gap:18px;overflow-x:auto;padding:14px max(5vw,16px);background:var(--navy2);font-size:14px;position:sticky;top:0;z-index:2}
+.nav a{color:var(--onn);text-decoration:none;white-space:nowrap;flex:none;padding:6px 0}
+.nav a:hover{color:var(--coral)}
+/* loop */
+.loop{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;counter-reset:s}
+.loop li{background:var(--navy2);border:1px solid #26324C;border-radius:14px;padding:14px;font-size:15px;color:var(--onn)}
+.loop li b{display:block;font-family:"Instrument Serif",serif;font-weight:400;font-size:22px;line-height:1.1;margin-bottom:4px}
+.loop li span{color:var(--onn2);font-size:13.5px}
+.loop li.key{background:var(--coral);border-color:var(--coral);color:#1a0e0b}
+.loop li.key span{color:#3a1a14}
+@media(max-width:560px){.loop{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.loopnote{color:var(--onn2);font-size:14px;margin-top:12px}
+/* verdict */
+.vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+@media(max-width:760px){.vg{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin-bottom:8px}
+.big{font-family:"Instrument Serif",serif;font-size:44px;line-height:1;color:var(--acc)}
+.sm{font-size:14px;color:var(--ink2)}
+.tag{display:inline-block;font-size:13px;border-radius:99px;padding:2px 10px;border:1px solid currentColor;margin-right:6px}
+.t-ok{color:var(--ok)}.t-mid{color:var(--warn)}.t-no{color:var(--acc)}
+/* options */
+.opt{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1.2fr);gap:18px;padding:20px 0;border-top:1px solid var(--line)}
+.opt .n{font-family:"Instrument Serif",serif;font-size:40px;line-height:1;color:var(--acc)}
+.opt h3{margin-bottom:6px}
+.opt ul{margin:0;padding-left:18px}.opt li{margin-bottom:6px}
+@media(max-width:760px){.opt{grid-template-columns:36px minmax(0,1fr)}.opt .ev{grid-column:2}}
+.bar{height:10px;border-radius:99px;background:var(--line);margin:8px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+/* comps */
+.comps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+@media(max-width:900px){.comps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.comps .card{padding:16px}.comps .big{font-size:36px}
+/* phases */
+.ph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+@media(max-width:860px){.ph{grid-template-columns:minmax(0,1fr)}}
+.ph .card ul{margin:8px 0 0;padding-left:18px}.ph .card li{margin-bottom:6px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:18px}
+.metrics div{border-left:3px solid var(--acc);padding:4px 0 4px 12px}
+.metrics b{display:block}
+/* demo */
+.dark{background:var(--navy);color:var(--onn)}
+.dark .sm{color:var(--onn2)}
+.steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;background:var(--navy2);border-radius:14px;padding:14px 16px}
+.steps .tm{font-family:"Instrument Serif",serif;font-size:26px;color:var(--coral);line-height:1}
+.steps b{display:block}
+.steps span{color:var(--onn2);font-size:15px}
+/* readiness */
+.rd{width:100%;border-collapse:collapse;margin-top:16px;background:var(--surf);border-radius:14px;overflow:hidden}
+.rd th,.rd td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.rd th{font-size:14px;color:var(--ink2);font-weight:500}
+.judge{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+@media(max-width:860px){.judge{grid-template-columns:minmax(0,1fr)}}
+.judge .card s{color:var(--ink2)}
+.src{columns:2 320px;font-size:14px;padding-left:18px}.src li{margin-bottom:6px;break-inside:avoid}
+.est{font-size:13px;color:var(--ink2);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin-top:14px;display:inline-block}
+@media(max-width:600px){.rd{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:calc(8em + 14px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2);font-size:13px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="in hg">
+    <div>
+      <p class="kick">What's Good · strategy check, 13 December 2026</p>
+      <h1>A strong side project with one <em>venture-shaped</em> bet inside it: the sent list.</h1>
+      <p class="lead">No money model here is worth pricing until one number exists: how many new savers each sent list brings in. Apps like this got funded for that loop, not for revenue. So the next eight weeks should measure it, and the first revenue should come from a drinks or food brand sponsoring lists, not from restaurants.</p>
+    </div>
+    <div>
+      <ol class="loop" aria-label="The growth loop">
+        <li><b>Paste a tip</b><span>A friend's message, Maps link or reel</span></li>
+        <li><b>Save it</b><span>Sorted by occasion and distance</span></li>
+        <li><b>Make a list</b><span>"Friday dinner", "Mum's birthday"</span></li>
+        <li><b>Send the link</b><span>On WhatsApp, no app needed</span></li>
+        <li class="key"><b>Friend saves</b><span>The number investors will ask for</span></li>
+        <li><b>They send theirs</b><span>The loop starts again</span></li>
+      </ol>
+      <p class="loopnote">Built and live today: every step except measuring step five. Analytics records pageviews, not yet "opened a list, then saved".</p>
+    </div>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Sections">
+  <a href="#verdict">Venture or side business</a><a href="#money">How it makes money</a><a href="#traction">First 1,000 users</a><a href="#demo">The 3-minute demo</a><a href="#ready">Always demo-ready</a><a href="#judged">How I judged this</a><a href="#sources">Sources</a>
+</nav>
+
+<section class="band" id="verdict">
+  <div class="in">
+    <h2>Venture only if the loop compounds</h2>
+    <p style="margin-top:12px">The comparable apps raised money with little or no revenue. What they had was growth that spread person to person. That is the test, and today What's Good has no users to test it on.</p>
+    <div class="comps">
+      <div class="card"><div class="big">$12M</div><b>Beli</b><p class="sm">Raised since 2021. Founders call revenue minimal; about 80% of growth comes from referrals and word of mouth.</p></div>
+      <div class="card"><div class="big">$7.5M</div><b>Corner</b><p class="sm">Raised by July 2026 with 250,000 users in 425 cities. No revenue model stated.</p></div>
+      <div class="card"><div class="big">$20M</div><b>Partiful</b><p class="sm">Reported round led by Andreessen Horowitz; about 500,000 monthly users (Sensor Tower estimate). Free.</p></div>
+      <div class="card"><div class="big">Bought</div><b>The Infatuation</b><p class="sm">JPMorgan Chase bought the Zagat owner in 2021 to serve its card customers. Price not disclosed.</p></div>
+    </div>
+    <div class="vg">
+      <div class="card"><span class="tag t-ok">Venture case</span><h3 style="margin-top:10px">If, after eight weeks with 300+ real savers…</h3><p>each sent list brings in at least 0.3 new savers, and at least a quarter of savers are still saving in week four. Then the story is a loop, and a pre-seed raise is credible.</p></div>
+      <div class="card"><span class="tag t-mid">Side business</span><h3 style="margin-top:10px">If it doesn't…</h3><p>it can still earn as a creator-led guide: sponsored lists under your own name, with hosting kept near zero. That is a real income, not a fundable company.</p></div>
+    </div>
+    <p class="est">Both thresholds are my estimates to test against, not industry figures.</p>
+  </div>
+</section>
+
+<section class="band" id="money" style="background:var(--surf)">
+  <div class="in">
+    <h2>Sponsored lists first. Restaurants pay too little to start with.</h2>
+    <p style="margin-top:12px">Six ways apps like this earn, ranked by how well they fit paste-to-save in South Africa today. The bar shows fit, by my judgement.</p>
+
+    <div class="opt"><div class="n">1</div><div><h3>Brand-sponsored lists</h3><span class="tag t-ok">First revenue</span><div class="bar"><i style="width:80%"></i></div><p class="sm">A drinks or food brand pays for a clearly labelled list, like "Payday Friday, with [brand]".</p></div><div class="ev"><ul><li>OpenTable launched an ad network in March 2026 that sells dining intent to brands. Its pilot partners were Diageo, Ghirardelli and Cobra Beer, and it charges per seated diner.</li><li>Fits your content background: you sell your reach plus a list page, before the app has an audience of its own.</li><li>What it takes: three pitches to Cape Town brand managers with one sample list. The price is unknown until you ask.</li></ul></div></div>
+
+    <div class="opt"><div class="n">2</div><div><h3>Creator paid lists</h3><span class="tag t-mid">Later</span><div class="bar"><i style="width:55%"></i></div><p class="sm">Food creators sell access to their lists, and What's Good takes a share.</p></div><div class="ev"><ul><li>Beli lets creators sell subscriptions from $5.79 a month, under terms dated December 2025.</li><li>Good fit with "A list by…" pages. Small money until creators have paying fans.</li></ul></div></div>
+
+    <div class="opt"><div class="n">3</div><div><h3>Venue promotions and listings</h3><span class="tag t-mid">Weak early</span><div class="bar"><i style="width:35%"></i></div><p class="sm">Restaurants pay to appear or to boost a special.</p></div><div class="ev"><ul><li>Dineplan, the local booking system, gives bookings away free and sells a listing-only plan at R2,900 a year that it says reaches 500,000+ diners. That is the price anchor, and it's low.</li><li>Zomato closed its South African company in January 2022, calling it non-profitable or inactive.</li><li>Needs a sales person and proof of footfall. Not before traction.</li></ul></div></div>
+
+    <div class="opt"><div class="n">4</div><div><h3>Premium subscription</h3><span class="tag t-no">Weak here</span><div class="bar"><i style="width:25%"></i></div><p class="sm">Pay for extras like unlimited lists or offline maps.</p></div><div class="ev"><ul><li>Mapstr Plus was about $59.99 a year (paywall seen November 2023). Beli's invite-only Supper Club is $74.99 a year, New York only, and isn't profitable yet.</li><li>At rand prices and this stage, a paywall slows the loop that matters more.</li></ul></div></div>
+
+    <div class="opt"><div class="n">5</div><div><h3>Booking and delivery referrals</h3><span class="tag t-no">Weak now</span><div class="bar"><i style="width:20%"></i></div><p class="sm">Earn a fee when someone books or orders through a link.</p></div><div class="ev"><ul><li>I found no public referral programme for Dineplan, Mr D or Uber Eats in South Africa. That means not found, not that none exists.</li><li>Beli links to OpenTable and SevenRooms for bookings, with no fees disclosed.</li></ul></div></div>
+
+    <div class="opt"><div class="n">6</div><div><h3>Sale to a bigger owner</h3><span class="tag t-mid">The venture exit</span><div class="bar"><i style="width:45%"></i></div><p class="sm">A bank, card or rewards business buys an audience that eats out.</p></div><div class="ev"><ul><li>JPMorgan's purchase of The Infatuation is the clearest precedent: a dining guide bought for its card customers.</li><li>A South African bank rewards programme would be the local version. That buyer is my estimate; nothing shows one is looking.</li></ul></div></div>
+  </div>
+</section>
+
+<section class="band" id="traction">
+  <div class="in">
+    <h2>The first 1,000 come from lists people send, not ads</h2>
+    <p style="margin-top:12px">Beli's founders put about 80% of their growth down to referrals and word of mouth. Your edge is that you make content for a living, so you are the first channel.</p>
+    <div class="ph">
+      <div class="card"><div class="big">50</div><b>Weeks 1 to 2: by hand</b><ul><li>Ask 50 people you know to send you their Friday list from the app.</li><li>Watch five of them use it, in person.</li><li>Fix whatever stops them saving.</li></ul></div>
+      <div class="card"><div class="big">300</div><b>Weeks 3 to 6: your content</b><ul><li>A weekly short video, "The list I'd send you", with the link in bio going straight to the list page.</li><li>Give 10 Cape Town food creators their own "A list by…" page to share.</li></ul></div>
+      <div class="card"><div class="big">1,000</div><b>Weeks 7 to 10: moments</b><ul><li>Lists for payday weekend, Valentine's Day and visitors in summer.</li><li>Ask every saver to send one list on.</li><li>Try one sponsored list with a brand.</li></ul></div>
+    </div>
+    <p class="est">The weekly targets are planning estimates. WhatsApp-first sharing is my judgement of how South Africans pass tips on, not a measured figure.</p>
+    <h3 style="margin-top:28px">The numbers to track each week</h3>
+    <div class="metrics">
+      <div><b>Lists sent per saver</b><span class="sm">Does the loop start?</span></div>
+      <div><b>Opens per sent list</b><span class="sm">Does the link get tapped?</span></div>
+      <div><b>Openers who save</b><span class="sm">The investor number</span></div>
+      <div><b>Week-4 savers</b><span class="sm">Do people come back?</span></div>
+      <div><b>Tips pasted per saver</b><span class="sm">Is pasting the habit?</span></div>
+    </div>
+    <p class="sm" style="margin-top:14px">Only pageviews are recorded today. Tracking these five needs events added to the app, which I can build on your word.</p>
+  </div>
+</section>
+
+<section class="band dark" id="demo">
+  <div class="in">
+    <h2>The 3-minute demo, on their phone</h2>
+    <p class="sm" style="margin-top:12px">Send the investor a list link before the meeting. The demo starts where a real user starts: a message from a friend.</p>
+    <ol class="steps">
+      <li><span class="tm">0:00</span><div><b>Open the list link from WhatsApp</b><span>"Friday dinner, a list by Lunika" opens with no app and no sign-up.</span></div></li>
+      <li><span class="tm">0:30</span><div><b>Save the list</b><span>It lands in Saved. Point out that the friend never installed anything.</span></div></li>
+      <li><span class="tm">1:00</span><div><b>Paste a tip</b><span>Paste a real Maps link or message. It's read on the device and sorted.</span></div></li>
+      <li><span class="tm">1:45</span><div><b>Open a place</b><span>Photos, dishes, distance and directions in one screen.</span></div></li>
+      <li><span class="tm">2:15</span><div><b>Make and send their own list</b><span>Close on the loop and on the one number you are measuring next.</span></div></li>
+    </ol>
+    <p class="sm" style="margin-top:16px">An investor will look first at whether it works on their own phone, then at usage. Today there is no usage to show, so say so and show the plan to measure it. Keep a screen recording of this flow in case the venue wifi fails.</p>
+  </div>
+</section>
+
+<section class="band" id="ready">
+  <div class="in">
+    <h2>Always demo-ready: four things are yours to decide</h2>
+    <table class="rd stack">
+      <thead><tr><th>Need</th><th>Where it stands</th><th>Next step</th></tr></thead>
+      <tbody>
+        <tr><td>Stay under the deploy cap</td><td><span class="tag t-mid">Partly done</span> Vercel blocked deploys for 24 hours today. Test branches now never deploy, and the weekly data refresh is one commit.</td><td>I batch changes into one deploy a day.</td></tr>
+        <tr><td>Hosting plan terms</td><td><span class="tag t-no">Your call</span> Vercel's terms allow the free Hobby plan for "personal or non-commercial use" only. Pro is $20 per seat a month.</td><td>The careful reading is to move to Pro before pitching it as a business.</td></tr>
+        <tr><td>Demo account with saves and lists</td><td><span class="tag t-mid">Half ready</span> Shared list links work with no account today. The database has one account and no saves.</td><td>You create a demo sign-in; I fill it with saves and three lists.</td></tr>
+        <tr><td>Uptime check</td><td><span class="tag t-no">Your call</span> UptimeRobot's free plan checks 50 sites every 5 minutes. It is labelled for personal projects.</td><td>You sign up; it emails you if the site goes down.</td></tr>
+        <tr><td>Every page checked at phone and desktop</td><td><span class="tag t-ok">Done tonight</span> 19 of 20 views passed on the code waiting to go live. My script didn't open the tip sheet on desktop.</td><td>Re-run on the live site once Vercel builds again.</td></tr>
+        <tr><td>Known rough edges</td><td><span class="tag t-mid">To fix</span> Vida e Caffè shows a staff marketing photo, Liguria's gallery has its map logo, "coffee" is read as laptop friendly, and the offline notice covers the header on phones.</td><td>Next round of fixes.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="band" id="judged" style="background:var(--surf)">
+  <div class="in">
+    <h2>How I judged this, twice</h2>
+    <div class="judge">
+      <div class="card"><b>First draft</b><p class="sm" style="margin-top:6px"><s>Booking and delivery referral fees first.</s> Simple, and the norm for US apps.</p></div>
+      <div class="card"><b>Challenge one</b><p class="sm" style="margin-top:6px">No public South African referral programme turned up, and Dineplan gives bookings away free. <s>Venue listings first</s> was the second draft.</p></div>
+      <div class="card"><b>Challenge two</b><p class="sm" style="margin-top:6px">Dineplan's R2,900 a year listing and Zomato's exit say local venues pay little for discovery. Brands pay for dining intent, as OpenTable's ad network shows. Sponsored lists moved to first.</p></div>
+    </div>
+    <p class="sm" style="margin-top:14px">What I don't know: what a Cape Town brand would pay for a sponsored list, and whether the loop works here. Three brand pitches settle the first; eight weeks of tracked lists settle the second.</p>
+  </div>
+</section>
+
+<section class="band" id="sources">
+  <div class="in">
+    <h2>Sources</h2>
+    <ol class="src" style="margin-top:16px">
+      <li><a href="https://crumble.me/guides/is-beli-free">Beli funding, prices and creator subscriptions</a> (published by a rival app, citing the San Francisco Chronicle)</li>
+      <li><a href="https://www.tovima.com/wsj/the-app-that-makes-rating-restaurants-fun-again-and-gets-better-the-more-you-use-it/">Beli: minimal revenue, 80% growth from referrals</a> (Wall Street Journal, republished)</li>
+      <li><a href="https://benzatine.com/news-room/startup-corner-secures-75-million-to-revolutionize-social-mapping-for-gen-z">Corner: $7.5M raised, 250,000 users</a> (citing Business Insider)</li>
+      <li><a href="https://www.nbcnewyork.com/news/business/money-report/meet-partiful-the-gen-z-party-planning-staple-thats-taking-on-apple/6231135/?amp=1">Partiful: users and reported round</a> (CNBC via NBC)</li>
+      <li><a href="https://qz.com/2057203/why-is-jpmorgan-buying-zagat-parent-the-infatuation">Why JPMorgan bought The Infatuation</a> (Quartz)</li>
+      <li><a href="https://www.emarketer.com/content/opentable-launches-media-network-sell-ads-against-dining-data">OpenTable's ad network and pilot brands</a> (eMarketer)</li>
+      <li><a href="https://restaurants.dineplan.com/pricing">Dineplan pricing</a></li>
+      <li><a href="https://inc42.com/buzz/zomato-shuts-down-its-south-african-operation-after-shuttering-uk-us-subsidiaries">Zomato closes its South African company</a> (Inc42)</li>
+      <li><a href="https://adapty.io/paywall-library/mapstr/">Mapstr Plus prices, November 2023</a> (Adapty)</li>
+      <li><a href="https://vercel.com/legal/terms">Vercel terms, section 4</a> and <a href="https://vercel.com/docs/plans/hobby">Hobby plan limits</a></li>
+      <li><a href="https://uptimerobot.com/pricing/">UptimeRobot pricing</a></li>
+    </ol>
+  </div>
+</section>
+</body>
+</html>

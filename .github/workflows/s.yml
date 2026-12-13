@@ -1,0 +1,12 @@
+name: Strategy shot
+on: { push: { branches: ['ci/strategy-shot'] } }
+permissions: { contents: write }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd p && mkdir out && npm init -y >/dev/null && npm i playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null && node shot.mjs
+      - run: |
+          cd p/out && echo '{"git":{"deploymentEnabled":false}}' > vercel.json && git init -q && git config user.name ci && git config user.email ci@example.invalid
+          git checkout -q --orphan ci/strategy-shots && git add -A && git commit -qm shots && git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci/strategy-shots
