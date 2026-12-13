@@ -1379,6 +1379,13 @@ async function render() {
      while every brunch place sat at the bottom. A place that is open but wrong is not an
      answer. Within each band, open and near still lead. */
   const fitRank = (v: Venue) => v.fit ?? (v.fits === false ? 0 : 1);
+  /* A dish mood (Pizza, Sushi) leads with a place that says it is that dish, not a cafe that
+     lists it: at 22:30 an open pottery cafe with its own photo led Pizza over NY Slice.
+     Meals and occasions (Breakfast, Slow morning) keep photos first, since a cafe that
+     serves breakfast is a fair answer and the breakfast chains have no usable photo. */
+  const dish = !typed && /^[a-z]+_restaurant$/.test(occ.type || '') && !/^(breakfast|brunch)_/.test(occ.type || '')
+    ? (occ.type || '').replace('_restaurant', '') : '';
+  const named = (v: Venue) => (dish && (v.cuisine || '').toLowerCase().includes(dish) ? 1 : 0);
   /* Photos first among the places that fit (Lunika's call, 13 Dec). Every brunch chain in
      Cape Town has no usable photo, so ranking strict category matches above cafés that say
      they serve breakfast left Breakfast with 7 blank tiles in its first 12; photos first
@@ -1386,7 +1393,7 @@ async function render() {
      Then how well it fits, then open, then distance. */
   const fits = (v: Venue) => (fitRank(v) > 0 ? 1 : 0);
   const hasPhoto = (v: Venue) => (v.photoUrl ? 1 : 0);
-  inRange.sort((a, b) => fits(b.v) - fits(a.v) || hasPhoto(b.v) - hasPhoto(a.v) || fitRank(b.v) - fitRank(a.v)
+  inRange.sort((a, b) => fits(b.v) - fits(a.v) || named(b.v) - named(a.v) || hasPhoto(b.v) - hasPhoto(a.v) || fitRank(b.v) - fitRank(a.v)
     || openRank(b.v) - openRank(a.v) || (a.km ?? Infinity) - (b.km ?? Infinity));
   venues = inRange.map((x) => x.v);
   /* The first card is the featured one, drawn large. It leads with a photo where any
@@ -1484,12 +1491,6 @@ async function render() {
   const anyFits = venues.some((v) => v.fits);
   /* A photo lifted from the venue's gallery earns nothing here: it is whatever dish came
      first, and it put Lily's chicken strips on the big Breakfast tile at 22:00. */
-  /* A dish mood (Pizza, Sushi) leads with a place that says it is that dish, not a cafe that
-     lists it: at 22:30 an open pottery cafe with its own photo led Pizza over NY Slice.
-     Meals and occasions (Breakfast, Slow morning) keep photos first, since a cafe that
-     serves breakfast is a fair answer and the breakfast chains have no usable photo. */
-  const dish = !typed && /^[a-z]+_restaurant$/.test(occ.type || '') && !/^(breakfast|brunch)_/.test(occ.type || '')
-    ? (occ.type || '').replace('_restaurant', '') : '';
   const evidence = (v: Venue) => (v.openNow === true ? 3 : v.openNow === false ? -2 : 0)
     + (v.about ? 1 : 0) + (v.photoUrl && !v.photoPicked ? 3 : 0) + (anyFits && v.fits === false ? -10 : 0)
     + (dish && (v.cuisine || '').toLowerCase().includes(dish) ? 4 : 0);
