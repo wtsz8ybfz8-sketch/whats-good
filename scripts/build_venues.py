@@ -78,6 +78,33 @@ FOODISH = re.compile(r"restaurant|cafe|coffee|(^|_)bar(_|$)|pub|bakery|bistro|br
 NOT_FOODISH = re.compile(r"garbage|post_office|courier|shipping|delivery|catering|supply|utility|plaza|transit|barber")
 # Mirrors SHOP_NAME in src/cityData.ts: corner shops Overture files as cafés.
 SHOP_NAME = re.compile(r"\b(mini ?super|superette|supermarket|hypermarket|spaza|grocer|grocery|groceries|convenience|bottle ?store|liquor|off-?licen[cs]e|pharmacy|chemist|butcher(y|ies)?|hardware|tabac|minimarket|mini ?market|minimart|mini ?mart|express mart|petrol|filling station|carrefour city|franprix|monoprix|tesco express|spar|7-?eleven|seven ?eleven)\b", re.I)
+# Mirrors SPAM_PHOTO in src/photoTrust.ts: a venue's domain lapsed and was taken over by a
+# gambling site, so its share image is a slot-machine advert. Read from the whole address.
+SPAM = re.compile(r"gacor|togel|judi|bahis|casino|kasino|1xbet|sbobet|toto-?4d|toto-?macau|slot-?online|situs|maxwin|megabet|bandar", re.I)
+# Logos, adverts and packaging among chains' shared photos, picked by eye (scripts/brand-art.txt).
+_BA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand-art.txt")
+BRAND_ART = {l.strip() for l in open(_BA) if l.strip() and not l.startswith("#")} if os.path.exists(_BA) else set()
+
+
+def strip_untrusted(venues: list, pages: dict) -> int:
+    """Drop brand art and spam from cards and galleries. A venue whose own site now serves
+    gambling spam also loses its website link: the link would send a reader to that site."""
+    n = 0
+    for v in venues:
+        u = v.get("photo")
+        if u and SPAM.search(u):
+            v.pop("website", None)
+        if u and (u in BRAND_ART or SPAM.search(u)):
+            v.pop("photo", None), v.pop("pf", None), v.pop("ps", None)
+            n += 1
+    for e in pages.values():
+        if e.get("g"):
+            e["g"] = [g for g in e["g"] if g not in BRAND_ART and not SPAM.search(g)]
+            if not e["g"]:
+                e.pop("g")
+    return n
+
+
 # Mirrors FLYER_PHOTO in src/photoTrust.ts: promotions and printed matter, read from the file name.
 FLYER = re.compile(r"(^|[-_ .])(\d+-?for-?\d+|two-?for-?one|bogo|specials?|promos?|promotion|deals?|offers?|flyer|poster|voucher|discount|combo|menus?|price-?list|pricelist|banner|sale|special-?offer|competition|giveaway|hiring|vacancy|closed|notice|qr)([-_ .]|$)", re.I)
 
@@ -711,6 +738,7 @@ def finish_city(slug: str) -> None:
             v.pop("photo", None)
         if v.get("pf") in ("b", "s"):
             v.pop("pf", None), v.pop("ps", None)
+    strip_untrusted(venues, pages)
     # 1) a gallery photo for cards with no share image
     need = [v for v in venues if not v.get("photo") and pages.get(v["id"], {}).get("g")]
 
@@ -764,6 +792,9 @@ def finish_city(slug: str) -> None:
                     v["spend"] = f"{sym}{lo}" if lo == hi else f"{sym}{lo}–{hi}"
     with open(path, "w") as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
+    if pages:
+        with open(ppath, "w") as fh:
+            json.dump(pages, fh, ensure_ascii=False, separators=(",", ":"))
     n = len(venues)
     ph = sum(1 for v in venues if v.get("photo"))
     print(f"{slug}: {n} venues, {ph} with a card photo ({round(100 * ph / max(n, 1))}%): "
