@@ -570,7 +570,10 @@ export async function fetchCityVenues(
     let n = cats.some((c) => v.category.includes(c) || cuisine.some((k) => k.includes(c))) ? 2 : 0;
     const hay = `${v.category} ${v.name} ${v.address || ''} ${v.about || ''} ${v.osm?.cuisine || ''}`.toLowerCase();
     if (words.some((w) => hay.includes(stem(w)))) n += 1;
-    else if (n === 0 && catRes.some((re) => re.test(v.about || ''))) n = 1;
+    /* A typed search keeps only places that match the typed words, so the mood's kind found in
+       a place's own description cannot count as a match there. It did: "zzqxvbn" under Slow
+       morning listed 18 cafés whose blurbs mention breakfast, and never showed "No place". */
+    else if (n === 0 && !(strict && words.length) && catRes.some((re) => re.test(v.about || ''))) n = 1;
     return n;
   };
   /* With no position to sort by, the place that tells you more about itself leads. */
