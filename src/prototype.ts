@@ -51,6 +51,7 @@ import {
 import type { Venue } from './venue';
 import {
   placePath, parsePlacePath, placeRef, venuesByRef, refByName, fileFor, CITY_NAMES,
+  cityAt,
 } from './cityData';
 
 /* ── verbatim: brand glyph paths ─────────────────────────────────────────────── */
@@ -319,6 +320,7 @@ const LS = {
    line of code. */
 const saved: { places: string[]; recipes: string[] } = readLocal();
 /** Null until a session is restored or a magic link is followed. */
+const LOOKING = '<div class="lsk" role="status"><span class="visually-hidden">Looking…</span><i class="lsk-pick"></i><i></i><i></i><i></i></div>';
 let session: AuthSession | null = null;
 /* A failed provider sign-in used to land back on the page with nothing said at all. */
 let authNote: string | null = null;
@@ -354,6 +356,7 @@ function toggleSave(t: 'places' | 'recipes', n: string, el?: HTMLElement, detail
      wall of monogram plates because a name was all that was ever stored — on a product
      whose pitch is photography, on the exact items the reader chose to keep. */
   if (adding && detail) rememberDetail(n, detail);
+  if (t === 'places') queueMicrotask(updateTray);
   if (el) {
     el.setAttribute('aria-pressed', String(adding));
     /* The word says the state too, not only the colour. */
@@ -421,6 +424,8 @@ let hour = new Date().getHours();
 function tzCity(): string {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    /* "UTC", "Etc/GMT+2" and friends name no city: a server's clock, not a place. */
+    if (!tz.includes('/') || tz.startsWith('Etc/')) return '';
     const leaf = tz.split('/').pop() || '';
     return leaf.replace(/_/g, ' ').trim();
   } catch { return ''; }
@@ -454,6 +459,10 @@ let city = chosenCity() || startingCity(), tab = 'eat', period = 'pm', picked: s
 let booted = false;
 /** True when the page was opened from a shared place or list link: that city stands. */
 let cityFromLink = false;
+/** The shared-list page is open, and which page a place opened from it returns to. */
+let listOpen = false;
+let returnView: 'browse' | 'list' = 'browse';
+let toastTimer = 0;
 
 /* The timezone is a good guess and a bad answer: it names the nearest big city, so a
    whole province collapses onto one name. If the reader will tell us where they are, ask
@@ -476,7 +485,8 @@ async function locateMe() {
   hereCity = cityFromLink ? null : city;
   /* Try to NAME the precise city too, but a failure must not stop the re-search: the
      coordinates alone already make "near me" correct via the radius sweep. */
-  const found = await detectCityFromCoords(pos.coords.latitude, pos.coords.longitude).catch(() => null);
+  const boxed = cityAt(pos.coords.latitude, pos.coords.longitude);
+  const found = boxed ? { city: boxed } : await detectCityFromCoords(pos.coords.latitude, pos.coords.longitude).catch(() => null);
   const typed = ($('city') as HTMLInputElement).value.trim();
   if (found?.city) hereCity = found.city;
   if (found?.city && found.city !== city && !manual && !cityFromLink && (!typed || typed === city)) {
@@ -499,8 +509,10 @@ async function locateFromIp() {
     if (typeof g.lat === 'number' && typeof g.lon === 'number') here = [g.lat, g.lon];
     const typed = ($('city') as HTMLInputElement).value.trim();
     if (cityFromLink) return;
-    if (g.city && !manual && (!typed || typed === city)) {
-      city = g.city;
+    /* A district name ("Sandton", "Westminster") becomes the city we hold a file for. */
+    const best = (typeof g.lat === 'number' && typeof g.lon === 'number' && cityAt(g.lat, g.lon)) || g.city;
+    if (best && !manual && (!typed || typed === city)) {
+      city = best;
       ($('city') as HTMLInputElement).value = city;
       rememberCity(city);
     }
@@ -743,7 +755,11 @@ function tabs() {
     b.className = 'tab'; b.setAttribute('role', 'tab');
     b.setAttribute('aria-selected', String(t.k === tab));
     b.textContent = t.n;
-    b.onclick = () => { tab = t.k; manual = false; period = auto(hour); document.getElementById('sharedlist')?.remove(); build(); };
+    b.onclick = () => {
+      tab = t.k; manual = false; period = auto(hour);
+      if (listOpen) { listOpen = false; history.replaceState(null, '', '/'); document.title = baseTitle; window.scrollTo(0, 0); }
+      build();
+    };
     $('tabs').appendChild(b);
   });
 }
@@ -765,8 +781,9 @@ function periods() {
 
 function build() {
   const t = T(), C = cityMeta(city), P2 = t.per.find((p) => p.k === period) || t.per[0];
-  document.body.dataset.view = 'browse';
+  if (!listOpen) document.body.dataset.view = 'browse';
   document.body.dataset.tab = tab;
+  queueMicrotask(updateTray);
   setPins([], () => {});
   /* Two clocks used to disagree on screen: the header select said 23:00 while this line
      said 23:24 — because it spliced the SELECTED hour onto the LIVE minutes. Now it is one
@@ -901,16 +918,15 @@ function renderSaved() {
      the source of truth and the list follows you. Signing in is an upgrade, never a toll
      gate: nothing is withheld until you do it. */
   const total = saved.places.length + saved.recipes.length;
-  const head = session
+  /* Signing in is for carrying saves between devices, so it sits under the list, quietly,
+     and never between a person and the thing they came to do. */
+  const account = session
     ? '<div class="who"><b>' + esc(session.email) + '</b>'
-        + '<span>' + total + ' saved · synced to your account, on every device</span>'
+        + '<span>' + total + ' saved · on every device you sign in on</span>'
         + '<button class="savebtn" id="so">Sign out</button></div>'
     : isAuthConfigured()
-      ? '<div class="who"><b>Kept on this device</b>'
-          + '<span>' + total + ' saved · sign in to carry them to your phone</span>'
-          /* One tap with an identity you already have, and the email link kept underneath
-             for anyone who would rather not hand over a provider account. Typing an
-             address and going to fetch a mail is three chances to lose someone. */
+      ? '<div class="who acct"><b>' + (total ? 'Keep these on every device' : 'Saved things on another device?') + '</b>'
+          + '<span>' + (total ? 'They’re on this phone for now. Sign in and they follow you.' : 'Sign in to bring them here.') + '</span>'
           /* Google's own button goes in #gsi; the plain one is only the fallback for
              when Google's script is blocked, and is hidden once the real one renders. */
           + '<div id="gsi" class="gsi"></div>'
@@ -921,21 +937,28 @@ function renderSaved() {
           + '<button id="si" type="submit">Email me a link</button></form>'
           + '<span id="simsg" class="simsg' + (authNote ? ' bad' : '') + '" role="status">'
           + esc(authNote || '') + '</span></div>'
-      : '<div class="who"><b>Kept on this device</b>'
-          + '<span>' + total + ' saved · this browser only, nothing sent anywhere</span></div>';
+      : '';
   const list = saved[savedSeg];
   const details = readDetails();
-  h.innerHTML = head
-    + '<div class="segs" style="margin-top:16px">'
+  let maker = '';
+  try { maker = localStorage.getItem('wg_maker') || ''; } catch { /* private mode */ }
+  const empty = savedSeg === 'places'
+    ? '<div class="start"><h2>Start a <em>list</em></h2><ol class="lsteps">'
+      + '<li><span><b>Save</b> the places you’d send a friend.</span></li>'
+      + '<li><span><b>Name</b> the list, like “Sunday brunch”.</span></li>'
+      + '<li><span><b>Send</b> the link. It opens on any phone, no app needed.</span></li></ol>'
+      + '<button type="button" class="lvbtn pri" id="gofind">Find places in ' + esc(city) + '</button></div>'
+    : '<div class="start"><h2>No recipes <em>yet</em></h2><p>Tap Save on a recipe and it waits here for the night you cook it.</p>'
+      + '<button type="button" class="lvbtn pri" id="gofind">Browse recipes</button></div>';
+  h.innerHTML = ''
+    + '<div class="segs">'
       + '<button class="seg" data-s="places" aria-pressed="' + (savedSeg === 'places') + '">Places · ' + saved.places.length + '</button>'
       + '<button class="seg" data-s="recipes" aria-pressed="' + (savedSeg === 'recipes') + '">Recipes · ' + saved.recipes.length + '</button></div>'
-    /* The photograph and the one-line description the item had when it was kept. A saved
-       list of bare monogram plates is the least useful screen in the app, and it was that
-       way only because nothing was ever stored but the name. */
     + (savedSeg === 'places' && list.length
-      ? '<form class="sharelist" id="slf"><label for="lt">Share these as a list</label>'
-        + '<div class="slrow"><input id="lt" maxlength="60" autocomplete="off" value="' + esc('My places in ' + city) + '">'
-        + '<button class="savebtn" id="ls" type="submit">Share list</button></div>'
+      ? '<form class="sharelist" id="slf"><p class="slh">Send these as a list</p>'
+        + '<div class="slgrid"><label><span>List name</span><input id="lt" maxlength="60" autocomplete="off" value="' + esc('My places in ' + city) + '"></label>'
+        + '<label><span>Your name <i>(shows on the list)</i></span><input id="lby" maxlength="40" autocomplete="given-name" value="' + esc(maker) + '" placeholder="Optional"></label></div>'
+        + '<button class="lvbtn pri" id="ls" type="submit">Send the list</button>'
         + '<span id="lsmsg" class="simsg" role="status"></span></form>'
       : '')
     + (list.length ? '<div class="grid">' + list.map((n) => {
@@ -946,7 +969,10 @@ function renderSaved() {
           + esc(dt.subtitle || (savedSeg === 'places' ? 'Saved place' : 'Saved recipe'))
           + '</span></span></span></button>';
       }).join('') + '</div>'
-      : '<p class="empty">Nothing saved under ' + savedSeg + ' yet. Tap Save on anything and it lands here.</p>');
+      : empty)
+    + account;
+  const gofind = document.getElementById('gofind');
+  if (gofind) gofind.onclick = () => { tab = savedSeg === 'places' ? 'eat' : 'cook'; build(); window.scrollTo(0, 0); };
   h.querySelectorAll('.seg').forEach((b) => { (b as HTMLElement).onclick = () => { savedSeg = (b as HTMLElement).dataset.s as 'places' | 'recipes'; renderSaved(); }; });
   /* THE SAVED TILES WERE DEAD. They rendered, they had a pressed state, and nothing was
      bound to them — you could keep a place and then never open it again from the one
@@ -961,28 +987,18 @@ function renderSaved() {
     e.preventDefault();
     const msg = $('lsmsg');
     const title = ($('lt') as HTMLInputElement).value.trim() || 'My places';
+    const by = ($('lby') as HTMLInputElement).value.trim();
+    try { localStorage.setItem('wg_maker', by); } catch { /* private mode */ }
     const { refs, missing } = await savedRefs();
     if (!refs.length) {
-      msg.textContent = 'These places came from a live search, so they can’t go in a list yet.';
+      msg.textContent = 'These places came from a live search, so they can’t go in a list yet. Save places from a city’s own list instead.';
       msg.className = 'simsg bad';
       return;
     }
-    const url = listLink(title, refs);
-    const skipped = missing ? ' ' + missing + (missing === 1 ? ' place' : ' places') + ' from a live search couldn’t be added.' : '';
-    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
-    if (nav.share) {
-      try { await nav.share({ title, url }); msg.textContent = skipped.trim(); } catch { /* dismissed */ }
-      msg.className = 'simsg';
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      msg.textContent = 'Link copied.' + skipped;
-      msg.className = 'simsg ok';
-    } catch {
-      msg.textContent = url;
-      msg.className = 'simsg';
-    }
+    const url = listLink(title, refs, by);
+    msg.textContent = missing ? missing + (missing === 1 ? ' place' : ' places') + ' from a live search couldn’t be added.' : '';
+    msg.className = 'simsg';
+    await shareLink(title, url, $('ls'));
   };
 
   const goog = document.getElementById('goog');
@@ -1161,7 +1177,7 @@ async function render() {
      the one thing this note exists to prevent. */
   $('srcnote').textContent = '';
   ($('srcnote') as HTMLElement).style.display = 'none';
-  $('list').innerHTML = '<p class="empty">Looking…</p>';
+  $('list').innerHTML = LOOKING;
 
   const kind = BAR_KEYS.has(picked) ? 'bar' : 'restaurant';
   const occ: Occasion = OCC[picked] || {};
@@ -1192,8 +1208,13 @@ async function render() {
        lying to them (§5). Google returns 429 for it, so it gets its own sentence. */
     $('list').innerHTML = '<p class="empty">' + (
       out.status === 'http' && out.code === 429
-          ? "Live venues can't load right now — Cook still works, or try again a bit later."
-          : 'Couldn’t load places for ' + esc(city) + ' just now. Our own listings cover Cape Town, Johannesburg, Durban, Pretoria, Gqeberha and Stellenbosch.') + '</p>';
+          ? 'Places for ' + esc(city) + ' are busy right now. Try again in a minute, or cook something tonight.'
+          : navigator.onLine === false
+            ? 'You’re offline. Your saved places still open from the Saved tab.'
+            : 'Couldn’t load places for ' + esc(city) + ' just now. Try again in a moment, or try a nearby city.')
+      + '</p><button type="button" class="lvbtn" id="retry">Try again</button>';
+    const rt = document.getElementById('retry');
+    if (rt) rt.onclick = () => void render();
     return;
   }
   /* Apply the radius the reader actually set. Venues with no coordinates are KEPT, not
@@ -1317,7 +1338,7 @@ async function render() {
     c.type = 'button';
     c.className = 'card';
     c.setAttribute('role', 'button');
-    c.setAttribute('aria-label', 'View ' + v.name);
+    c.dataset.name = v.name;
     /* openNow is compared against undefined, never truthiness: `false` is a real answer
        and a truthy check swallows it (CLAUDE.md §8.3). */
     /* "Open now" on a place that shuts in fifteen minutes is technically true and
@@ -1364,7 +1385,7 @@ async function render() {
       + (reason ? '<p class="why">' + esc(reason) + '</p>' : '')
       + '<div class="exit">'
       + status
-      + (meta ? '<span class="mt">' + esc(meta) + '</span>' : '')
+      + (meta ? '<span class="cmt">' + esc(meta) + '</span>' : '')
       + saveBtn('places', v.name) + '</div>'
       + '</div>';
     c.querySelector('.savebtn')!.addEventListener('click', (e) => {
@@ -1480,7 +1501,7 @@ async function renderRecipes() {
   const seq = ++loadSeq;
   /* The venue list's notes (opening hours, lighter list) say nothing about recipes. */
   const srcnote = $('srcnote'); srcnote.textContent = ''; srcnote.style.display = 'none';
-  $('list').innerHTML = '<p class="empty">Looking…</p>';
+  $('list').innerHTML = LOOKING;
   let list: Recipe[] = [];
   /* On this tab the search box searches the recipes themselves: every typed word has to
      appear in the title, ingredients, cuisine or tags. An effort picked as well narrows it. */
@@ -1573,7 +1594,9 @@ function recipe(idx: number) {
     + '</div></div></div>';
 
   listScrollY = window.scrollY;
+  returnView = document.body.dataset.view === 'list' ? 'list' : 'browse';
   document.body.dataset.view = 'detail';
+  updateTray();
   history.pushState({ wgDetail: true }, '');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   $('bk').onclick = () => history.back();
@@ -1712,7 +1735,9 @@ function venue(idx: number, hop = false) {
      a data attribute, so back exited the site and scroll reset to 0. */
   if (!hop) listScrollY = window.scrollY;
   $('detail').dataset.vid = v.id;
+  if (document.body.dataset.view !== 'detail') returnView = document.body.dataset.view === 'list' ? 'list' : 'browse';
   document.body.dataset.view = 'detail';
+  updateTray();
   /* Every place from our own city files has its own address, so the bar shows a link that
      can be copied, bookmarked or reopened. A place found by a live search keeps the page's. */
   const own = placePath(v);
@@ -1731,7 +1756,7 @@ function venue(idx: number, hop = false) {
         o.setAttribute('aria-pressed', String(on && o === b)));
       /* The row in the list says it too, without waiting for the next search. */
       const row = [...document.querySelectorAll<HTMLElement>('#list .card')]
-        .find((c) => c.getAttribute('aria-label') === 'View ' + v.name);
+        .find((c) => c.dataset.name === v.name);
       if (row) {
         row.querySelector('.said')?.remove();
         if (on) {
@@ -2195,7 +2220,7 @@ function parse() {
   if (!q) { P3.innerHTML = ''; return; }
   const hits = RULES.filter((r) => r[0].test(q)).map((r) => r[1]);
   if (!hits.length) {
-    P3.innerHTML = '<b>No match yet</b> — searching for that exactly. Try "rooftop", "vegan", "open late", "table for six".';
+    P3.innerHTML = '<b>Searching for that</b> by name and kind of food. Something like “pizza”, “coffee” or a place’s name works best.';
     picked = picked || 'local';
     $('refine').classList.add('on');
     render();
@@ -2213,8 +2238,10 @@ function parse() {
 }
 
 /* ── verbatim: the rotating placeholder ──────────────────────────────────────── */
-const PH = ['Somewhere quiet for two', 'Ramen, walking distance', 'Rooftop with a view',
-  'Vegan, open now', 'Table for six tonight', 'Still serving after 11', 'Good coffee, plug sockets', 'Outside, in the sun'];
+/* Hints the data can answer: a kind of food or drink, or a place's name. Moods, hours and
+   "walking distance" read well and then return nothing, which teaches a stranger the search
+   is broken. */
+const PH = ['Pizza', 'Good coffee', 'Sushi', 'Brunch', 'Burgers', 'Thai', 'A bakery', 'Wine bar', 'Tacos', 'Ramen'];
 const PH_COOK = ['Something with chicken thighs', 'Quick and vegetarian', 'One pot, feeds four',
   'Bake for the weekend', 'Whatever is in the pantry', 'Noodles in 20 minutes'];
 let phi = 0;
@@ -2248,6 +2275,7 @@ const commitCity = () => {
 const homeBtn = document.getElementById('home');
 if (homeBtn) homeBtn.onclick = () => {
   if (document.body.dataset.view === 'detail') { history.back(); return; }
+  if (listOpen) { leaveListTo(tab); return; }
   picked = null;
   ($('q') as HTMLInputElement).value = '';
   $('refine').classList.remove('on');
@@ -2267,7 +2295,15 @@ const listLanding = location.pathname.replace(/\/$/, '') === '/l' ? readListLink
 const linkCity = landing ? landing.city : listLanding?.refs[0]?.split(':')[0];
 if (linkCity && CITY_NAMES[linkCity]) { city = CITY_NAMES[linkCity]; cityFromLink = true; }
 const ipCity = chosenCity() ? Promise.resolve() : locateFromIp();
-void locateMe();
+/* Asking for location the moment a page opens is the quickest way to lose a stranger who
+   tapped a friend's link. Only use it at once if they already said yes on an earlier
+   visit; otherwise the IP city stands and the distance control asks when it is touched. */
+void (async () => {
+  try {
+    const st = await navigator.permissions?.query({ name: 'geolocation' as PermissionName });
+    if (st?.state === 'granted') void locateMe();
+  } catch { /* no Permissions API: wait for a tap */ }
+})();
 
 ($('city') as HTMLInputElement).onchange = commitCity;
 ($('city') as HTMLInputElement).addEventListener('keydown', (e) => {
@@ -2313,9 +2349,10 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 let listScrollY = 0;
 addEventListener('popstate', () => {
   if (document.body.dataset.view !== 'detail') return;
-  document.body.dataset.view = 'browse';
-  document.title = baseTitle;
+  document.body.dataset.view = returnView;
+  document.title = returnView === 'list' ? ($('lvh').textContent || '') + ' · What’s Good' : baseTitle;
   window.scrollTo(0, listScrollY);
+  updateTray();
 });
 const baseTitle = document.title;
 document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
@@ -2353,6 +2390,7 @@ syncThemeColor();
 /* Arriving on a shared link: /p/<city>/<place> opens that place, /l?t=…&p=… a shared list.
    The city comes from the link, not from where the reader is, and the home address is put
    underneath first, so Back lands on that city's list instead of leaving the site. */
+if (listLanding) openListView(listLanding.title, listLanding.by, listLanding.refs.length);
 void Promise.race([linkCity ? Promise.resolve() : ipCity, new Promise((r) => setTimeout(r, 1200))]).then(async () => {
   ($('city') as HTMLInputElement).value = city;
   booted = true;
@@ -2363,9 +2401,9 @@ void Promise.race([linkCity ? Promise.resolve() : ipCity, new Promise((r) => set
     await renderDone;
     if (v) venue(addToVenues(v));
   } else if (listLanding) {
-    const list = await venuesByRef(listLanding.refs);
+    const list = await venuesByRef(listLanding.refs).catch(() => [] as Venue[]);
     await renderDone;
-    showSharedList(listLanding.title, list);
+    fillListView(listLanding.title, list);
   }
 });
 
@@ -2380,51 +2418,207 @@ function addToVenues(v: Venue): number {
 /* ── shared lists ───────────────────────────────────────────────────────────
    A list is a link: its name and the short keys of its places, nothing stored anywhere.
    So anyone can send one without an account, and it opens for anyone without one. */
-function readListLink(search: string): { title: string; refs: string[] } | null {
+function readListLink(search: string): { title: string; by: string; refs: string[] } | null {
   const q = new URLSearchParams(search);
   const refs = (q.get('p') || '').split(',').map((r) => r.trim().toLowerCase())
     .filter((r) => /^[a-z-]+:[0-9a-f]{8}$/.test(r)).slice(0, LIST_MAX);
   if (!refs.length) return null;
-  return { title: (q.get('t') || '').trim().slice(0, 80) || 'A list of places', refs };
+  return { title: (q.get('t') || '').trim().slice(0, 80) || 'A list of places',
+    by: (q.get('by') || '').trim().slice(0, 40), refs };
 }
-function listLink(title: string, refs: string[]): string {
-  return location.origin + '/l?t=' + encodeURIComponent(title) + '&p=' + refs.slice(0, LIST_MAX).join(',');
+function listLink(title: string, refs: string[], by = ''): string {
+  return location.origin + '/l?t=' + encodeURIComponent(title) + (by ? '&by=' + encodeURIComponent(by) : '')
+    + '&p=' + refs.slice(0, LIST_MAX).join(',');
 }
 
-function showSharedList(title: string, list: Venue[]) {
-  document.getElementById('sharedlist')?.remove();
-  if (!list.length) return;
-  const box = document.createElement('section');
-  box.id = 'sharedlist';
-  box.className = 'cx shared';
-  box.setAttribute('aria-label', title);
-  const unsaved = () => list.filter((v) => !saved.places.includes(v.name));
-  box.innerHTML = '<div class="shhead"><div><p class="kick2">A list someone shared with you</p>'
-    + '<h2>' + esc(title) + '</h2><p class="shsub">' + list.length + (list.length === 1 ? ' place' : ' places')
-    + ' in ' + esc([...new Set(list.map((v) => CITY_NAMES[v.citySlug || ''] || ''))].filter(Boolean).join(', ')) + '</p></div>'
-    + '<div class="shacts"><button type="button" class="savebtn" id="shsave" aria-pressed="' + (unsaved().length === 0) + '">'
-    + (unsaved().length ? 'Save all' : 'All saved') + '</button>'
-    + '<button type="button" class="shx" id="shx" aria-label="Close this list">Close</button></div></div>'
-    + '<div class="grid">' + list.map((v, i) =>
-      '<button class="tile" type="button" data-sl="' + i + '">'
-      + '<span ' + phAttrs(v.photoUrl, v.name, '', v.cuisine || '') + '></span><span class="ring"></span>'
-      + '<span class="bd"><span><span class="nm">' + esc(v.name) + '</span><span class="ds">'
-      + esc([v.cuisine, shortAddr(v.address)].filter(Boolean).join(' · ')) + '</span></span></span></button>').join('')
-    + '</div>';
-  $('stage').parentNode!.insertBefore(box, $('stage'));
-  box.querySelectorAll<HTMLElement>('[data-sl]').forEach((b, i) => {
-    setTimeout(() => b.classList.add('in'), 60 + i * 44);
-    b.onclick = () => venue(addToVenues(list[Number(b.dataset.sl)]));
-  });
-  const all = $('shsave') as HTMLButtonElement;
-  all.onclick = () => {
-    unsaved().forEach((v) => toggleSave('places', v.name, undefined,
-      { subtitle: v.cuisine || v.address, image: v.photoUrl, ref: placeRef(v) }));
-    all.textContent = 'All saved';
-    all.setAttribute('aria-pressed', 'true');
+/* ── the list page ──────────────────────────────────────────────────────────
+   The one screen the growth plan rests on: a friend taps a link in WhatsApp and lands
+   here having never heard of What's Good. So it is a page of its own, not a strip above
+   the search tools. The name and the maker arrive in the link itself, so they paint at
+   once; the places fill in behind them. */
+function listMeta(list: Venue[]): string {
+  const cities = [...new Set(list.map((v) => CITY_NAMES[v.citySlug || ''] || ''))].filter(Boolean);
+  return list.length + (list.length === 1 ? ' place' : ' places') + (cities.length ? ' in ' + cities.join(', ') : '');
+}
+function directions(v: Venue): string {
+  return v.latitude && v.longitude
+    ? 'https://www.google.com/maps/dir/?api=1&destination=' + v.latitude + ',' + v.longitude
+    : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.name + ' ' + v.address);
+}
+function openListView(title: string, by: string, count: number) {
+  let lv = document.getElementById('listview');
+  if (!lv) {
+    lv = document.createElement('section');
+    lv.id = 'listview';
+    lv.className = 'listview';
+    lv.setAttribute('aria-labelledby', 'lvh');
+    $('detail').parentNode!.insertBefore(lv, $('detail'));
+  }
+  lv.innerHTML = '<header class="lvhero"><div class="lvbg" id="lvbg"></div><div class="lvin cx">'
+    + '<p class="lvkick">' + (by ? 'A list by ' + esc(by) : 'A list someone sent you') + '</p>'
+    + '<h1 id="lvh">' + esc(title) + '</h1>'
+    + '<p class="lvmeta" id="lvmeta">' + count + (count === 1 ? ' place' : ' places') + '</p>'
+    + '<div class="lvacts"><button type="button" class="lvbtn pri" id="lvsave" disabled>Save this list</button>'
+    + '<button type="button" class="lvbtn" id="lvshare">Send to a friend</button></div></div></header>'
+    + '<ol class="lvlist cx" id="lvlist">' + Array.from({ length: Math.min(count, LIST_MAX) }, (_, i) =>
+      '<li class="lvi sk" style="--i:' + i + '"><span class="lvph ph"></span><span class="lvtx"><span class="lvn">'
+      + String(i + 1).padStart(2, '0') + '</span><span class="skl"></span><span class="skl s"></span></span></li>').join('')
+    + '</ol>'
+    + '<aside class="lvcta cx" aria-label="About What’s Good"><p class="lvkick">What’s Good</p>'
+    + '<h2>Send your own list in <em>two</em> minutes.</h2>'
+    + '<p>Save the places you’d send a friend, give the list a name, and share the link. It opens on any phone, with no app to install.</p>'
+    + '<div class="lvacts"><button type="button" class="lvbtn pri" id="lvmake">Make your own list</button>'
+    + '<button type="button" class="lvbtn" id="lvexplore">Explore ' + esc(city) + '</button></div></aside>';
+  listOpen = true;
+  document.body.dataset.view = 'list';
+  document.title = title + ' · What’s Good';
+  window.scrollTo(0, 0);
+  const leave = (toSaved: boolean) => {
+    listOpen = false;
+    history.replaceState(null, '', '/');
+    document.title = baseTitle;
+    if (toSaved) tab = 'eat';
+    build();
+    window.scrollTo(0, 0);
+    if (toSaved) toast('Tap Save on the places you’d send a friend. Your list builds at the bottom.');
   };
-  ($('shx') as HTMLButtonElement).onclick = () => box.remove();
-  box.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  ($('lvmake') as HTMLButtonElement).onclick = () => leave(true);
+  ($('lvexplore') as HTMLButtonElement).onclick = () => leave(false);
+  ($('lvshare') as HTMLButtonElement).onclick = () => void shareLink(title, location.href, $('lvshare'));
+}
+function fillListView(title: string, list: Venue[]) {
+  const ol = document.getElementById('lvlist');
+  if (!ol) return;
+  const bare = () => document.querySelector('.lvhero')?.classList.add('bare');
+  if (!list.length) {
+    document.querySelector('.lvhero')?.classList.add('bare', 'gone');
+    $('lvmeta').textContent = 'These places couldn’t be found';
+    ol.innerHTML = '<li class="lvgone"><p>The list may be from an older version of What’s Good, or its link was cut short when it was copied. '
+      + 'Ask your friend to send it again, or have a look around ' + esc(city) + '.</p></li>';
+    ($('lvsave') as HTMLButtonElement).hidden = true;
+    ($('lvshare') as HTMLButtonElement).hidden = true;
+    return;
+  }
+  $('lvmeta').textContent = listMeta(list);
+  const lead = list.find((v) => v.photoUrl);
+  if (lead) {
+    const img = new Image();
+    img.alt = '';
+    img.decoding = 'async';
+    (img as HTMLImageElement & { fetchPriority: string }).fetchPriority = 'high';
+    img.onload = () => img.classList.add('in');
+    img.onerror = () => { img.remove(); bare(); };
+    img.src = lead.photoUrl!;
+    $('lvbg').appendChild(img);
+  } else bare();
+  ol.innerHTML = list.map((v, i) => {
+    const area = shortAddr(v.address);
+    return '<li class="lvi" style="--i:' + i + '">'
+      + '<a class="lvcard" href="' + esc(placePath(v)) + '" data-lv="' + i + '">'
+      + '<span ' + phAttrs(v.photoUrl, v.name, 'lvph', v.cuisine || '') + '></span>'
+      + '<span class="lvtx"><span class="lvn">' + String(i + 1).padStart(2, '0') + '</span>'
+      + '<span class="lvnm">' + esc(v.name) + '</span>'
+      + '<span class="lvds">' + esc([v.cuisine, area].filter(Boolean).join(' · ')) + '</span>'
+      + (v.about ? '<span class="lvab">' + esc(v.about) + '</span>' : '')
+      + '</span></a>'
+      + '<span class="lvrow"><a class="lvlink" href="' + esc(directions(v)) + '" target="_blank" rel="noopener noreferrer">Directions</a>'
+      + '<button type="button" class="savebtn" data-lvs="' + i + '" aria-pressed="' + isSaved('places', v.name) + '">'
+      + (isSaved('places', v.name) ? 'Saved' : 'Save') + '</button></span></li>';
+  }).join('');
+  ol.querySelectorAll<HTMLAnchorElement>('[data-lv]').forEach((a) => {
+    a.onclick = (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      venue(addToVenues(list[Number(a.dataset.lv)]));
+    };
+  });
+  const detailOf = (v: Venue) => ({ subtitle: v.cuisine || v.address, image: v.photoUrl, ref: placeRef(v) });
+  ol.querySelectorAll<HTMLButtonElement>('[data-lvs]').forEach((b) => {
+    b.onclick = () => { const v = list[Number(b.dataset.lvs)]; toggleSave('places', v.name, b, detailOf(v)); syncSaveAll(); };
+  });
+  const all = $('lvsave') as HTMLButtonElement;
+  const unsaved = () => list.filter((v) => !saved.places.includes(v.name));
+  const syncSaveAll = () => {
+    const done = unsaved().length === 0;
+    all.textContent = done ? 'Saved to this phone' : 'Save this list';
+    all.setAttribute('aria-pressed', String(done));
+  };
+  all.disabled = false;
+  syncSaveAll();
+  all.onclick = () => {
+    if (!unsaved().length) { tab = 'saved'; leaveListTo('saved'); return; }
+    unsaved().forEach((v) => toggleSave('places', v.name, undefined, detailOf(v)));
+    ol.querySelectorAll<HTMLButtonElement>('[data-lvs]').forEach((b) => { b.setAttribute('aria-pressed', 'true'); b.textContent = 'Saved'; });
+    syncSaveAll();
+    toast('Saved. They’re in your Saved tab, ready to send on.');
+  };
+  void title;
+}
+function leaveListTo(t: string) {
+  listOpen = false;
+  history.replaceState(null, '', '/');
+  document.title = baseTitle;
+  tab = t;
+  build();
+  window.scrollTo(0, 0);
+}
+
+/* One small message at the foot of the screen, read out by screen readers too. */
+function toast(text: string) {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => el!.classList.remove('on'), 4200);
+}
+
+/* Send a link: the phone's own share sheet where there is one (WhatsApp is one tap from
+   it), the clipboard where there is not, and the bare link as a last resort. */
+async function shareLink(title: string, url: string, btn?: HTMLElement): Promise<boolean> {
+  const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
+  if (nav.share) {
+    try { await nav.share({ title, url }); return true; } catch { return false; }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('Link copied. Paste it into WhatsApp.');
+    if (btn) { const was = btn.textContent; btn.textContent = 'Link copied'; setTimeout(() => { btn.textContent = was; }, 2200); }
+    return true;
+  } catch {
+    window.prompt('Copy this link', url);
+    return false;
+  }
+}
+
+/* The list tray: once anything is saved, the list is one tap from sending, wherever you
+   are in the app. Saving and sharing used to be two screens apart. */
+function updateTray() {
+  let tr = document.getElementById('tray');
+  const n = saved.places.length;
+  const show = n > 0 && tab !== 'saved' && document.body.dataset.view === 'browse';
+  if (!tr) {
+    if (!show) return;
+    tr = document.createElement('div');
+    tr.id = 'tray';
+    tr.className = 'tray';
+    tr.innerHTML = '<span class="trtx"><b>Your list</b><span id="trn"></span></span>'
+      + '<button type="button" class="lvbtn pri" id="trgo">Name and send</button>';
+    document.body.appendChild(tr);
+    ($('trgo') as HTMLButtonElement).onclick = () => {
+      tab = 'saved'; savedSeg = 'places'; build();
+      window.scrollTo(0, 0);
+      setTimeout(() => (document.getElementById('lt') as HTMLInputElement | null)?.focus(), 60);
+    };
+  }
+  $('trn').textContent = n + (n === 1 ? ' place' : ' places');
+  tr.classList.toggle('on', show);
 }
 
 /** The short keys for the saved places: kept with each save, or found by name in this city. */
@@ -2459,3 +2653,8 @@ async function adoptSession(s: AuthSession) {
   const s = (await captureSessionFromUrl()) || (await restoreSession());
   if (s) await adoptSession(s);
 })();
+
+/* Losing signal on a phone is normal, not an error: say so once, and say it again when it
+   comes back, instead of leaving a spinner or a blank list to explain itself. */
+addEventListener('offline', () => toast('You’re offline. Saved places still open, and the rest comes back with your signal.'));
+addEventListener('online', () => { toast('Back online.'); if (document.body.dataset.view === 'browse' && tab !== 'saved') void render(); });

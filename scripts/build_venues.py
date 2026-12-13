@@ -25,6 +25,49 @@ CITIES = {  # name: (xmin, ymin, xmax, ymax)
     "tokyo": (139.68, 35.64, 139.79, 35.72),
     "berlin": (13.28, 52.46, 13.49, 52.56),
     "paris": (2.25, 48.815, 2.42, 48.905),
+    # The cities most of the world's visitors live in or travel to, so a first open anywhere
+    # likely lands on a city with its own file.
+    "amsterdam": (4.83, 52.34, 4.96, 52.4),
+    "barcelona": (2.1, 41.35, 2.23, 41.45),
+    "madrid": (-3.75, 40.38, -3.63, 40.47),
+    "rome": (12.43, 41.86, 12.55, 41.93),
+    "milan": (9.12, 45.43, 9.24, 45.51),
+    "dublin": (-6.32, 53.32, -6.2, 53.38),
+    "edinburgh": (-3.25, 55.92, -3.13, 55.98),
+    "manchester": (-2.3, 53.44, -2.18, 53.51),
+    "copenhagen": (12.5, 55.64, 12.62, 55.71),
+    "stockholm": (17.98, 59.3, 18.12, 59.36),
+    "vienna": (16.3, 48.17, 16.43, 48.25),
+    "prague": (14.37, 50.04, 14.48, 50.11),
+    "istanbul": (28.92, 40.98, 29.06, 41.08),
+    "athens": (23.68, 37.94, 23.78, 38.02),
+    "dubai": (55.15, 25.07, 55.33, 25.27),
+    "cairo": (31.18, 29.98, 31.3, 30.1),
+    "lagos": (3.33, 6.42, 3.5, 6.62),
+    "accra": (-0.25, 5.53, -0.12, 5.66),
+    "marrakech": (-8.05, 31.6, -7.95, 31.66),
+    "mumbai": (72.8, 18.9, 72.9, 19.12),
+    "delhi": (77.1, 28.52, 77.28, 28.68),
+    "bangalore": (77.55, 12.9, 77.68, 13.02),
+    "singapore": (103.8, 1.27, 103.9, 1.33),
+    "bangkok": (100.48, 13.7, 100.6, 13.78),
+    "hong-kong": (114.13, 22.26, 114.2, 22.33),
+    "seoul": (126.92, 37.49, 127.07, 37.58),
+    "osaka": (135.46, 34.64, 135.53, 34.72),
+    "sydney": (151.17, -33.92, 151.24, -33.84),
+    "auckland": (174.72, -36.89, 174.8, -36.84),
+    "san-francisco": (-122.46, 37.74, -122.38, 37.81),
+    "los-angeles": (-118.45, 33.98, -118.2, 34.11),
+    "chicago": (-87.7, 41.85, -87.6, 41.95),
+    "toronto": (-79.45, 43.63, -79.33, 43.7),
+    "montreal": (-73.63, 45.48, -73.54, 45.54),
+    "miami": (-80.25, 25.72, -80.12, 25.82),
+    "austin": (-97.78, 30.24, -97.7, 30.3),
+    "sao-paulo": (-46.7, -23.6, -46.6, -23.53),
+    "rio-de-janeiro": (-43.24, -22.99, -43.16, -22.9),
+    "buenos-aires": (-58.46, -34.64, -58.36, -34.56),
+    "bogota": (-74.1, 4.6, -74.02, 4.7),
+    "lima": (-77.06, -12.14, -77.0, -12.08),
 }
 FOOD = ["restaurant", "cafe", "coffee", "bar", "pub", "bakery", "bistro", "brewery",
         "winery", "pizza", "sushi", "steakhouse", "diner", "gastropub", "tapas", "deli",
@@ -33,7 +76,19 @@ NOT_FOOD = ["barber", "bar_and_grill_supply", "embassy", "bank", "barrister"]
 # Mirrors FOODISH / NOT_FOODISH in src/cityData.ts — keep the two in step.
 FOODISH = re.compile(r"restaurant|cafe|coffee|(^|_)bar(_|$)|pub|bakery|bistro|brewery|winery|diner|deli|gastropub|brasserie|food_truck|dessert|ice_cream|tea_room|lounge|night_club|juice|steakhouse|pizza|sushi|tavern|pancake|bagel|creperie|food_court|beer_garden|taproom")
 NOT_FOODISH = re.compile(r"garbage|post_office|courier|shipping|delivery|catering|supply|utility|plaza|transit|barber")
+# Mirrors SHOP_NAME in src/cityData.ts: corner shops Overture files as cafés.
+SHOP_NAME = re.compile(r"\b(mini ?super|superette|supermarket|hypermarket|spaza|grocer|grocery|groceries|convenience|bottle ?store|liquor|off-?licen[cs]e|pharmacy|chemist|butcher(y|ies)?|hardware|tabac|minimarket|mini ?market|minimart|mini ?mart|express mart|petrol|filling station|carrefour city|franprix|monoprix|tesco express|spar|7-?eleven|seven ?eleven)\b", re.I)
+# Mirrors FLYER_PHOTO in src/photoTrust.ts: promotions and printed matter, read from the file name.
+FLYER = re.compile(r"(^|[-_ .])(\d+-?for-?\d+|two-?for-?one|bogo|specials?|promos?|promotion|deals?|offers?|flyer|poster|voucher|discount|combo|menus?|price-?list|pricelist|banner|sale|special-?offer|competition|giveaway|hiring|vacancy|closed|notice|qr)([-_ .]|$)", re.I)
 
+
+
+def _join(base: str, url: str) -> str:
+    """urljoin that never stops a city build on a broken link in a venue's page."""
+    try:
+        return urllib.parse.urljoin(base, url)
+    except ValueError:
+        return ""
 
 def latest_release() -> str:
     out = subprocess.run(["aws", "s3", "ls", "--no-sign-request", "s3://overturemaps-us-west-2/release/"],
@@ -172,13 +227,14 @@ def page_facts(url: str) -> dict:
 
     img = meta("og:image:secure_url", "og:image", "twitter:image")
     if img:
-        img = urllib.parse.urljoin(final, img)
+        img = _join(final, img)
         # Site-wide share cards and banners are usually text on a background, not a photograph
         # of the place; on a food app they read as a screenshot of a website.
         # A shop's share image (Shopify serves from /cdn/shop/) is a product, not the place.
         if img.startswith("http") and not re.search(r"/cdn/shop/|cdn\.shopify\.com|/products?/", img, re.I) and not re.search(
                 r"logo|favicon|icon|placeholder|default|banner|header|slider|slide[-_]|screenshot|og[-_]?image|social|share|fb[-_]|twitter|seo|thumbnail[-_]default", img, re.I):
-            facts["photo"] = img.replace("http://", "https://", 1)
+            if not FLYER.search(img.rsplit("/", 1)[-1]):
+                facts["photo"] = img.replace("http://", "https://", 1)
     desc = meta("og:description", "description", "twitter:description")
     # Boilerplate ("Just another WordPress site", cookie notices) is not a description.
     if desc and 30 <= len(desc) <= 400 and not re.search(r"wordpress|wix|squarespace|cookie|lorem", desc, re.I):
@@ -211,7 +267,10 @@ def page_facts(url: str) -> dict:
         ar = d.get("acceptsReservations")
         if ar in (True, "True", "true", "Yes", "yes"):
             facts.setdefault("bookings", True)
-    site_extras(page, final, facts)
+    try:
+        site_extras(page, final, facts)
+    except Exception:  # one venue's odd page must never stop a whole city's build
+        pass
     return facts
 
 
@@ -282,8 +341,8 @@ def page_images(page: str, base: str) -> list[str]:
     out += [html.unescape(m.group(1)) for m in re.finditer(r"background(?:-image)?:\s*url\(\s*['\"]?([^'\")]+)", page, re.I)]
     good = []
     for src in out:
-        u = urllib.parse.urljoin(base, src.strip())
-        if u.startswith("http") and IMG_OK.search(u) and not IMG_BAD.search(u):
+        u = _join(base, src.strip())
+        if u.startswith("http") and IMG_OK.search(u) and not IMG_BAD.search(u) and not FLYER.search(u.rsplit("/", 1)[-1]):
             good.append(u.replace("http://", "https://", 1))
     return good
 
@@ -359,7 +418,7 @@ def site_extras(page: str, final: str, facts: dict) -> None:
     if not LOCATOR_HOST.search(host):
         links = []
         for m in re.finditer(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', page, re.I | re.S):
-            href = urllib.parse.urljoin(final, html.unescape(m.group(1)))
+            href = _join(final, html.unescape(m.group(1)))
             text = re.sub(r"<[^>]+>", " ", m.group(2))
             if urllib.parse.urlsplit(href).netloc == host and href.rstrip("/") != final.rstrip("/") \
                     and SUBPAGE.search(urllib.parse.urlsplit(href).path + " " + text) \
@@ -520,7 +579,7 @@ def build(release: str, slug: str, box) -> None:
       ORDER BY coalesce({pick('confidence', 'confidence')}, 1) DESC LIMIT 2500
     """).fetchall()
     # LIKE '%bar%' also matches "garbage_collection_service"; the regex is the real gate.
-    rows = [r for r in rows if FOODISH.search(r[2]) and not NOT_FOODISH.search(r[2])][:1500]
+    rows = [r for r in rows if FOODISH.search(r[2]) and not NOT_FOODISH.search(r[2]) and not SHOP_NAME.search(r[1] or '')][:1500]
     venues = [dict(id=r[0], name=r[1], category=r[2], confidence=round(r[3], 2) if r[3] is not None else None, website=r[4], phone=r[5],
                    address=", ".join(x for x in (r[6], r[7]) if x), lon=round(r[8], 6), lat=round(r[9], 6),
                    social=r[10]) for r in rows]

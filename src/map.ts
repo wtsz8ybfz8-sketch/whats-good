@@ -180,7 +180,7 @@ export function setPins(next: Pin[], pick: (i: number) => void) {
   lit = null;
   pinLayer.innerHTML = pins.map((p, n) =>
     '<button type="button" class="pin' + (p.i === 0 ? ' lead' : '') + '" data-n="' + n + '" data-i="' + p.i
-    + '" aria-label="' + p.name.replace(/"/g, '&quot;') + '"><b>' + (p.i + 1) + '</b><span>'
+    + '"><b>' + (p.i + 1) + '</b> <span>'
     + p.name.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] as string))
     + '</span></button>').join('');
   pinLayer.querySelectorAll<HTMLButtonElement>('.pin').forEach((b) => {

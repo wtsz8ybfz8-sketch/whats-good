@@ -146,6 +146,10 @@
       href="/fonts/schibsted-grotesk-latin-wght-italic.woff2"
       crossorigin
     />
+    <!-- The serif sets every headline, so it is preloaded too: without it the
+         headline swaps face after first paint and pushes the page down. -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/instrument-serif-latin-400-normal.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/instrument-serif-latin-400-italic.woff2" crossorigin />
 
     <!--
       Structured data, in the document rather than injected by script.
@@ -189,19 +193,19 @@
       </div>
     </header>
 
-    <div class="wrap">
+    <main class="wrap">
       <div class="browse">
         <section class="hero ph" id="hero">
           <div class="hero-in cx">
             <div class="in">
-              <p class="kick"><i></i><span id="ctx"></span></p>
-              <h1 id="h1"></h1><p id="hsub"></p>
+              <p class="kick"><i></i><span id="ctx">&nbsp;</span></p>
+              <h1 id="h1">What&rsquo;s <em>good</em> right now?</h1><p id="hsub">Pick the occasion, or just tell us what you&rsquo;re after.</p>
             </div>
             <div class="hero-tools">
               <div class="search">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                 <label class="visually-hidden" for="q">Search</label>
-                <input id="q" placeholder="Somewhere quiet for two" autocomplete="off">
+                <input id="q" placeholder="Pizza, coffee, or a place’s name" autocomplete="off">
                 <button id="go">Search</button>
               </div>
               <div class="parsed" id="parsed"></div>
@@ -233,7 +237,7 @@
               <div class="rbtns"><button class="maptog reftog" id="reftog" type="button" aria-expanded="false" aria-controls="refine">Refine</button>
               <button class="maptog" id="maptog" type="button" aria-pressed="false">Show map</button></div></div>
             <p class="srcnote" id="srcnote" style="display:none"></p>
-            <div id="list"><p class="empty">Pick an occasion, or just type what you're after.</p></div>
+            <div id="list"><div class="lsk" role="status"><span class="visually-hidden">Looking…</span><i class="lsk-pick"></i><i></i><i></i><i></i></div></div>
           </section>
           <div class="mapcol" id="mapcol"><div class="map" id="map" aria-label="Map of these places"></div></div>
         </div>
@@ -242,7 +246,7 @@
       <div class="detail cx" id="detail"></div>
 
       <footer class="foot"><div class="cx"><p class="note" id="attrib">Place data: Overture Maps Foundation · © OpenStreetMap contributors</p></div></footer>
-    </div>
+    </main>
     <!-- Vercel Web Analytics (free Hobby tier): page views per path, so /l and /p opens are counted.
          Collects nothing until Web Analytics is switched on for the project in the Vercel dashboard. -->
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>

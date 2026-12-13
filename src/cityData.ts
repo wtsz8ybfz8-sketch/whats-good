@@ -5,7 +5,7 @@
  *
  * Returns [] when the city has no file, so `fetchVenues` falls through to Google, then OSM.
  */
-import { isStorePhoto } from './photoTrust';
+import { isUntrustedPhoto as isStorePhoto } from './photoTrust';
 import { Venue } from './venue';
 
 interface CityVenue {
@@ -39,6 +39,47 @@ const FILES: Record<string, string> = {
   tokyo: 'tokyo', '東京': 'tokyo',
   berlin: 'berlin',
   paris: 'paris',
+  'amsterdam': 'amsterdam',
+  'barcelona': 'barcelona',
+  'madrid': 'madrid',
+  'roma': 'rome', 'rome': 'rome',
+  'milan': 'milan', 'milano': 'milan',
+  'dublin': 'dublin',
+  'edinburgh': 'edinburgh',
+  'manchester': 'manchester',
+  'copenhagen': 'copenhagen', 'kobenhavn': 'copenhagen', 'københavn': 'copenhagen',
+  'stockholm': 'stockholm',
+  'vienna': 'vienna', 'wien': 'vienna',
+  'prague': 'prague', 'praha': 'prague',
+  'istanbul': 'istanbul',
+  'athens': 'athens', 'athina': 'athens',
+  'dubai': 'dubai',
+  'cairo': 'cairo',
+  'lagos': 'lagos',
+  'accra': 'accra',
+  'marrakech': 'marrakech', 'marrakesh': 'marrakech',
+  'bombay': 'mumbai', 'mumbai': 'mumbai',
+  'delhi': 'delhi', 'new delhi': 'delhi',
+  'bangalore': 'bangalore', 'bengaluru': 'bangalore',
+  'singapore': 'singapore',
+  'bangkok': 'bangkok',
+  'hong kong': 'hong-kong',
+  'seoul': 'seoul',
+  'osaka': 'osaka',
+  'sydney': 'sydney',
+  'auckland': 'auckland',
+  'san francisco': 'san-francisco', 'sf': 'san-francisco',
+  'los angeles': 'los-angeles',
+  'chicago': 'chicago',
+  'toronto': 'toronto',
+  'montreal': 'montreal',
+  'miami': 'miami', 'miami beach': 'miami',
+  'austin': 'austin',
+  'sao paulo': 'sao-paulo',
+  'rio': 'rio-de-janeiro', 'rio de janeiro': 'rio-de-janeiro',
+  'buenos aires': 'buenos-aires',
+  'bogota': 'bogota',
+  'lima': 'lima',
 };
 const BOXES: [string, number, number, number, number][] = [
   ['cape-town', 18.30, -34.15, 18.75, -33.75],
@@ -56,14 +97,63 @@ const BOXES: [string, number, number, number, number][] = [
   ['tokyo', 139.68, 35.64, 139.79, 35.72],
   ['berlin', 13.28, 52.46, 13.49, 52.56],
   ['paris', 2.25, 48.815, 2.42, 48.905],
+  ['amsterdam', 4.83, 52.34, 4.96, 52.4],
+  ['barcelona', 2.1, 41.35, 2.23, 41.45],
+  ['madrid', -3.75, 40.38, -3.63, 40.47],
+  ['rome', 12.43, 41.86, 12.55, 41.93],
+  ['milan', 9.12, 45.43, 9.24, 45.51],
+  ['dublin', -6.32, 53.32, -6.2, 53.38],
+  ['edinburgh', -3.25, 55.92, -3.13, 55.98],
+  ['manchester', -2.3, 53.44, -2.18, 53.51],
+  ['copenhagen', 12.5, 55.64, 12.62, 55.71],
+  ['stockholm', 17.98, 59.3, 18.12, 59.36],
+  ['vienna', 16.3, 48.17, 16.43, 48.25],
+  ['prague', 14.37, 50.04, 14.48, 50.11],
+  ['istanbul', 28.92, 40.98, 29.06, 41.08],
+  ['athens', 23.68, 37.94, 23.78, 38.02],
+  ['dubai', 55.15, 25.07, 55.33, 25.27],
+  ['cairo', 31.18, 29.98, 31.3, 30.1],
+  ['lagos', 3.33, 6.42, 3.5, 6.62],
+  ['accra', -0.25, 5.53, -0.12, 5.66],
+  ['marrakech', -8.05, 31.6, -7.95, 31.66],
+  ['mumbai', 72.8, 18.9, 72.9, 19.12],
+  ['delhi', 77.1, 28.52, 77.28, 28.68],
+  ['bangalore', 77.55, 12.9, 77.68, 13.02],
+  ['singapore', 103.8, 1.27, 103.9, 1.33],
+  ['bangkok', 100.48, 13.7, 100.6, 13.78],
+  ['hong-kong', 114.13, 22.26, 114.2, 22.33],
+  ['seoul', 126.92, 37.49, 127.07, 37.58],
+  ['osaka', 135.46, 34.64, 135.53, 34.72],
+  ['sydney', 151.17, -33.92, 151.24, -33.84],
+  ['auckland', 174.72, -36.89, 174.8, -36.84],
+  ['san-francisco', -122.46, 37.74, -122.38, 37.81],
+  ['los-angeles', -118.45, 33.98, -118.2, 34.11],
+  ['chicago', -87.7, 41.85, -87.6, 41.95],
+  ['toronto', -79.45, 43.63, -79.33, 43.7],
+  ['montreal', -73.63, 45.48, -73.54, 45.54],
+  ['miami', -80.25, 25.72, -80.12, 25.82],
+  ['austin', -97.78, 30.24, -97.7, 30.3],
+  ['sao-paulo', -46.7, -23.6, -46.6, -23.53],
+  ['rio-de-janeiro', -43.24, -22.99, -43.16, -22.9],
+  ['buenos-aires', -58.46, -34.64, -58.36, -34.56],
+  ['bogota', -74.1, 4.6, -74.02, 4.7],
+  ['lima', -77.06, -12.14, -77.0, -12.08],
 ];
 const cache: Record<string, Promise<CityVenue[]>> = {};
+/** "São Paulo", "sao paulo" and " Sao Paulo " are one key. */
+const plainCity = (c: string) => c.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+/** The city we hold a file for whose core contains this point, by its display name. A
+ *  visitor whose IP names a district ("Sandton", "Westminster", "Shibuya") lands on the city. */
+export function cityAt(lat: number, lon: number): string | undefined {
+  const hit = BOXES.find(([, x0, y0, x1, y1]) => lon > x0 && lon < x1 && lat > y0 && lat < y1);
+  return hit ? CITY_NAMES[hit[0]] : undefined;
+}
 
 export function fileFor(city: string, coords?: [number, number] | null): string | undefined {
   /* The city the reader TYPED wins. Coordinates used to be checked first, so a phone in Cape
      Town searching "New York" was served the Cape Town file. GPS only decides when no city
      is named. */
-  const named = city.trim().toLowerCase();
+  const named = plainCity(city);
   if (named) return FILES[named];
   if (coords) {
     const [lat, lon] = coords;
@@ -87,6 +177,9 @@ const isBar = (c: string) => BARISH.test(c) && !NOT_BAR.test(c);
 /* Food and drink only. Overture's coarse bucket once let post offices, couriers and a refuse
    service into the Durban file — "garbage" contains "bar". Same list as build_venues.py. */
 const FOODISH = /restaurant|cafe|coffee|(^|_)bar(_|$)|pub|bakery|bistro|brewery|winery|diner|deli|gastropub|brasserie|food_truck|dessert|ice_cream|tea_room|lounge|night_club|juice|steakhouse|pizza|sushi|tavern|pancake|bagel|creperie|food_court|beer_garden|taproom/;
+/* Overture files some corner shops as cafés ("Arthur's Mini Super"). The name gives them
+   away, and a shop on a list of where to eat costs the whole list its credibility. */
+const SHOP_NAME = /\b(mini ?super|superette|supermarket|hypermarket|spaza|grocer|grocery|groceries|convenience|bottle ?store|liquor|off-?licen[cs]e|pharmacy|chemist|butcher(y|ies)?|hardware|tabac|minimarket|mini ?market|minimart|mini ?mart|express mart|petrol|filling station|carrefour city|franprix|monoprix|tesco express|spar|7-?eleven|seven ?eleven)\b/i;
 const NOT_FOODISH = /garbage|post_office|courier|shipping|delivery|catering|supply|utility|plaza|transit|barber/;
 
 /* The occasion tile's Google type → the Overture category words that mean the same thing.
@@ -320,6 +413,47 @@ export const CITY_NAMES: Record<string, string> = {
   gqeberha: 'Gqeberha', stellenbosch: 'Stellenbosch', london: 'London', 'new-york': 'New York',
   lisbon: 'Lisbon', nairobi: 'Nairobi', melbourne: 'Melbourne', 'mexico-city': 'Mexico City',
   tokyo: 'Tokyo', berlin: 'Berlin', paris: 'Paris',
+  'amsterdam': 'Amsterdam',
+  'barcelona': 'Barcelona',
+  'madrid': 'Madrid',
+  'rome': 'Rome',
+  'milan': 'Milan',
+  'dublin': 'Dublin',
+  'edinburgh': 'Edinburgh',
+  'manchester': 'Manchester',
+  'copenhagen': 'Copenhagen',
+  'stockholm': 'Stockholm',
+  'vienna': 'Vienna',
+  'prague': 'Prague',
+  'istanbul': 'Istanbul',
+  'athens': 'Athens',
+  'dubai': 'Dubai',
+  'cairo': 'Cairo',
+  'lagos': 'Lagos',
+  'accra': 'Accra',
+  'marrakech': 'Marrakech',
+  'mumbai': 'Mumbai',
+  'delhi': 'Delhi',
+  'bangalore': 'Bengaluru',
+  'singapore': 'Singapore',
+  'bangkok': 'Bangkok',
+  'hong-kong': 'Hong Kong',
+  'seoul': 'Seoul',
+  'osaka': 'Osaka',
+  'sydney': 'Sydney',
+  'auckland': 'Auckland',
+  'san-francisco': 'San Francisco',
+  'los-angeles': 'Los Angeles',
+  'chicago': 'Chicago',
+  'toronto': 'Toronto',
+  'montreal': 'Montréal',
+  'miami': 'Miami',
+  'austin': 'Austin',
+  'sao-paulo': 'São Paulo',
+  'rio-de-janeiro': 'Rio de Janeiro',
+  'buenos-aires': 'Buenos Aires',
+  'bogota': 'Bogotá',
+  'lima': 'Lima',
 };
 
 /** A place's short, stable key: its city file and the first 8 characters of its id. */
@@ -382,7 +516,7 @@ export async function fetchCityVenues(
   const all = await load(slug);
   const { uses, specFor, toVenue } = cityCtx(slug, all);
   const pool = all
-    .filter((v) => FOODISH.test(v.category) && !NOT_FOODISH.test(v.category))
+    .filter((v) => FOODISH.test(v.category) && !NOT_FOODISH.test(v.category) && !SHOP_NAME.test(v.name))
     .filter((v) => (kind === 'bar') === isBar(v.category))
     /* A chain's own photo (`pf: 's'`) is shared on purpose and labelled as the brand's; the list
        already shows one branch per brand, so it can never repeat down the screen. */

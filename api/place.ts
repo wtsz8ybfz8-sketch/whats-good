@@ -33,8 +33,51 @@ const CITIES: Record<string, string> = {
   gqeberha: 'Gqeberha', stellenbosch: 'Stellenbosch', london: 'London', 'new-york': 'New York',
   lisbon: 'Lisbon', nairobi: 'Nairobi', melbourne: 'Melbourne', 'mexico-city': 'Mexico City',
   tokyo: 'Tokyo', berlin: 'Berlin', paris: 'Paris',
+  'amsterdam': 'Amsterdam',
+  'barcelona': 'Barcelona',
+  'madrid': 'Madrid',
+  'rome': 'Rome',
+  'milan': 'Milan',
+  'dublin': 'Dublin',
+  'edinburgh': 'Edinburgh',
+  'manchester': 'Manchester',
+  'copenhagen': 'Copenhagen',
+  'stockholm': 'Stockholm',
+  'vienna': 'Vienna',
+  'prague': 'Prague',
+  'istanbul': 'Istanbul',
+  'athens': 'Athens',
+  'dubai': 'Dubai',
+  'cairo': 'Cairo',
+  'lagos': 'Lagos',
+  'accra': 'Accra',
+  'marrakech': 'Marrakech',
+  'mumbai': 'Mumbai',
+  'delhi': 'Delhi',
+  'bangalore': 'Bengaluru',
+  'singapore': 'Singapore',
+  'bangkok': 'Bangkok',
+  'hong-kong': 'Hong Kong',
+  'seoul': 'Seoul',
+  'osaka': 'Osaka',
+  'sydney': 'Sydney',
+  'auckland': 'Auckland',
+  'san-francisco': 'San Francisco',
+  'los-angeles': 'Los Angeles',
+  'chicago': 'Chicago',
+  'toronto': 'Toronto',
+  'montreal': 'Montréal',
+  'miami': 'Miami',
+  'austin': 'Austin',
+  'sao-paulo': 'São Paulo',
+  'rio-de-janeiro': 'Rio de Janeiro',
+  'buenos-aires': 'Buenos Aires',
+  'bogota': 'Bogotá',
+  'lima': 'Lima',
 };
 const STORE = /\/cdn\/shop\/|cdn\.shopify\.com|\/products?\//i;
+/* Mirrors FLYER_PHOTO in src/photoTrust.ts: a promotion is not a photo of the place. */
+const FLYER = /(^|[-_ .])(\d+-?for-?\d+|two-?for-?one|bogo|specials?|promos?|promotion|deals?|offers?|flyer|poster|voucher|discount|combo|menus?|price-?list|pricelist|banner|sale|special-?offer|competition|giveaway|hiring|vacancy|closed|notice|qr)([-_ .]|$)/i;
 
 const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? v[0] : v) ?? '';
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -60,7 +103,7 @@ async function rows(city: string): Promise<Row[]> {
 }
 
 function photoOf(v: Row, all: Row[]): string | undefined {
-  if (!v.photo || STORE.test(v.photo)) return undefined;
+  if (!v.photo || STORE.test(v.photo) || FLYER.test(v.photo.split('/').pop() || '')) return undefined;
   /* A chain's one share image on every branch is brand art, not this place. */
   if (v.pf !== 's' && all.filter((x) => x.photo === v.photo).length > 1) return undefined;
   return v.photo;
@@ -116,9 +159,10 @@ export async function renderPlace(city: string, slug: string): Promise<{ status:
   };
 }
 
-export async function renderList(t: string, p: string): Promise<{ status: number; html: string }> {
+export async function renderList(t: string, p: string, b = ''): Promise<{ status: number; html: string }> {
   const refs = p.split(',').map((r) => r.trim().toLowerCase()).filter((r) => /^[a-z-]+:[0-9a-f]{8}$/.test(r)).slice(0, 60);
   const title = (t || '').trim().slice(0, 80) || 'A list of places';
+  const by = (b || '').trim().slice(0, 40);
   const found: { v: Row; all: Row[]; city: string }[] = [];
   for (const r of refs) {
     const [city, id] = r.split(':');
@@ -127,7 +171,7 @@ export async function renderList(t: string, p: string): Promise<{ status: number
     const v = all.find((x) => x.id.startsWith(id));
     if (v) found.push({ v, all, city });
   }
-  const url = SITE + '/l?t=' + encodeURIComponent(title) + '&p=' + refs.join(',');
+  const url = SITE + '/l?t=' + encodeURIComponent(title) + (by ? '&by=' + encodeURIComponent(by) : '') + '&p=' + refs.join(',');
   const cities = [...new Set(found.map((f) => CITIES[f.city]))].join(', ');
   const names = found.slice(0, 4).map((f) => f.v.name).join(', ') + (found.length > 4 ? ' and more' : '');
   const desc = found.length
@@ -137,7 +181,7 @@ export async function renderList(t: string, p: string): Promise<{ status: number
   return {
     status: 200,
     html: page({
-      title: title + ' · What\'s Good', desc, url,
+      title: title + (by ? ', a list by ' + by : '') + ' · What\'s Good', desc, url,
       image: lead ? photoOf(lead.v, lead.all) : undefined,
       body: '<h1>' + esc(title) + '</h1><ul>' + found.map((f) => '<li>' + esc(f.v.name) + '</li>').join('') + '</ul>',
     }),
@@ -146,7 +190,7 @@ export async function renderList(t: string, p: string): Promise<{ status: number
 
 export default async function handler(req: Req, res: Res): Promise<void> {
   const q = req.query || {};
-  const out = one(q.list) ? await renderList(one(q.t), one(q.p)) : await renderPlace(one(q.city), one(q.slug));
+  const out = one(q.list) ? await renderList(one(q.t), one(q.p), one(q.by)) : await renderPlace(one(q.city), one(q.slug));
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   /* Previews are cached by the apps that read them; an hour at the edge keeps a burst of
      shares in a group chat from rebuilding the same page. */

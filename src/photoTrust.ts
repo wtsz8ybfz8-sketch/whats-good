@@ -9,3 +9,20 @@
 export const STORE_PHOTO = /\/cdn\/shop\/|cdn\.shopify\.com|\/products?\//i;
 
 export const isStorePhoto = (url?: string | null): boolean => !!url && STORE_PHOTO.test(url);
+
+/**
+ * Promotions and printed matter: "2-for-1-Falafel-Sandwich.png", a specials board, a menu
+ * scan. A venue puts these on its homepage, so they come back as its share photo, and on a
+ * card they read as an advert, not a place. Read from the file's own name only, so a domain
+ * or a folder can never trip it.
+ */
+export const FLYER_PHOTO = /(^|[-_ .])(\d+-?for-?\d+|two-?for-?one|bogo|specials?|promos?|promotion|deals?|offers?|flyer|poster|voucher|discount|combo|menus?|price-?list|pricelist|banner|sale|special-?offer|competition|giveaway|hiring|vacancy|closed|notice|qr)([-_ .]|$)/i;
+
+const fileName = (url: string): string => {
+  try { return decodeURIComponent(new URL(url).pathname.split('/').pop() || ''); } catch { return url.split('/').pop() || ''; }
+};
+
+export const isFlyerPhoto = (url?: string | null): boolean => !!url && FLYER_PHOTO.test(fileName(url));
+
+/** True for any photo that should not stand for the place on a card or a page. */
+export const isUntrustedPhoto = (url?: string | null): boolean => isStorePhoto(url) || isFlyerPhoto(url);

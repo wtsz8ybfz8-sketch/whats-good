@@ -282,7 +282,7 @@ input[type=range]:disabled{opacity:.4}
 .st{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--open)}
 .st i{width:6px;height:6px;border-radius:50%;background:currentColor}
 .st.w,.st.u{color:var(--ink3)}
-.mt{font-size:12.5px;color:var(--ink3)}
+.cmt{font-size:12.5px;color:var(--ink3)}
 .said{color:var(--accent)!important;font-weight:600}
 .savebtn{position:relative;margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px 0 12px;
   background:var(--surf);border:1px solid var(--line2);border-radius:999px;font:600 13px/1 var(--sans);color:var(--ink);
@@ -640,3 +640,136 @@ body[data-view="detail"] .rgal .mos:not(.sk),body[data-view="detail"] .menu{anim
   .rhead b{font-size:24px}
   .srcnote{margin:0 0 12px;padding:0;background:none;font-size:12.5px;color:var(--ink3)}
 }
+
+/* ─── THE LIST PAGE ──────────────────────────────────────────────────────────
+   What a friend sees after tapping a link in WhatsApp. One job: show them the places,
+   beautifully, and make keeping them one tap. The hero is the list's own lead photo
+   under a navy scrim, the name set large in the serif, numbered like a printed guide. */
+.listview{display:none}
+body[data-view="list"] .listview{display:block}
+body[data-view="list"] .browse{display:none}
+.lvhero{position:relative;isolation:isolate;background:var(--navy);color:var(--on-navy);overflow:hidden;
+  min-height:min(64svh,560px);display:flex;align-items:flex-end}
+.lvbg{position:absolute;inset:0;z-index:-2}
+.lvbg img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transform:scale(1.04);
+  transition:opacity .9s cubic-bezier(.22,.8,.3,1),transform 1.6s cubic-bezier(.22,.8,.3,1)}
+.lvbg img.in{opacity:1;transform:none}
+.lvhero::after{content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(180deg,rgba(11,18,32,.15) 0%,rgba(11,18,32,.35) 40%,rgba(11,18,32,.92) 100%)}
+.lvin{width:100%;padding-top:96px;padding-bottom:34px}
+.lvkick{margin:0 0 10px;font:600 14px/1.3 var(--sans);color:var(--navy-accent)}
+.lvhero h1{margin:0;font:400 clamp(44px,9vw,92px)/.98 var(--serif);letter-spacing:-.01em;max-width:14ch;
+  overflow-wrap:break-word;min-width:0;animation:rise .7s cubic-bezier(.22,.8,.3,1) both}
+.lvmeta{margin:12px 0 0;font-size:15px;color:var(--on-navy2)}
+.lvacts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.lvbtn{min-height:48px;padding:0 22px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;
+  font:600 15px/1 var(--sans);cursor:pointer;transition:transform .18s ease,background-color .18s ease,opacity .18s ease}
+.lvbtn:active{transform:scale(.97)}
+.lvbtn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.lvbtn.pri[aria-pressed="true"]{background:transparent;color:inherit;border-color:currentColor}
+.lvbtn:disabled{opacity:.5;cursor:default}
+.lvbtn:focus-visible{outline:2px solid var(--navy-accent);outline-offset:3px}
+.lvlist{list-style:none;margin:0 auto;padding-top:34px;padding-bottom:8px;display:grid;gap:34px;
+  grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));max-width:1180px}
+.lvi{min-width:0;animation:rise .6s cubic-bezier(.22,.8,.3,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+.lvcard{display:block;color:inherit;text-decoration:none}
+.lvcard:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:var(--r)}
+.lvph{display:block;aspect-ratio:4/3;border-radius:var(--r);box-shadow:var(--shadow)}
+.lvph.has-photo{transition:transform .5s cubic-bezier(.22,.8,.3,1)}
+.lvcard:hover .lvph.has-photo{transform:translateY(-3px)}
+.lvtx{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;margin-top:14px}
+.lvn{grid-row:span 3;font:400 30px/1 var(--serif);color:var(--accent);font-variant-numeric:tabular-nums}
+.lvnm{font:400 26px/1.08 var(--serif);overflow-wrap:break-word}
+.lvcard:hover .lvnm{color:var(--accent)}
+.lvds{margin-top:4px;font-size:14px;color:var(--ink2)}
+.lvab{margin-top:8px;font-size:14.5px;line-height:1.5;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lvrow{display:flex;align-items:center;gap:14px;margin-top:12px;padding-left:42px}
+.lvrow .savebtn{margin-left:0}
+.lvlink{display:inline-flex;align-items:center;min-height:44px;font:600 14px/1 var(--sans);color:var(--ink);text-underline-offset:4px}
+.lvlink:hover{color:var(--accent)}
+.lvlink:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lvi.sk .lvph{animation:shimmer 1.4s ease-in-out infinite}
+.skl{display:block;height:22px;width:70%;border-radius:6px;background:var(--surf2);animation:shimmer 1.4s ease-in-out infinite}
+.skl.s{height:14px;width:45%;margin-top:8px}
+@keyframes shimmer{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.lvgone{grid-column:1/-1;max-width:56ch;font-size:16px;line-height:1.6;color:var(--ink2)}
+.lvcta{margin:46px auto 0;padding-top:34px;padding-bottom:56px;border-top:1px solid var(--line);max-width:1180px}
+.lvcta h2{margin:0;font:400 clamp(32px,5.4vw,56px)/1.02 var(--serif);max-width:16ch;overflow-wrap:break-word}
+.lvcta h2 em,.start h2 em{font-style:italic;color:var(--accent)}
+.lvcta > p:not(.lvkick){margin:14px 0 0;max-width:52ch;font-size:16px;line-height:1.55;color:var(--ink2)}
+.lvcta .lvkick{color:var(--accent)}
+.lvcta .lvbtn:not(.pri){color:var(--ink)}
+@media(max-width:759px){
+  .lvhero{min-height:min(48svh,440px)}
+  .lvin{padding-top:72px;padding-bottom:26px}
+  .lvlist{gap:28px;padding-top:26px}
+  .lvacts .lvbtn{flex:1 1 auto}
+}
+
+/* The list tray: the list is one tap from sending, wherever you are. */
+.tray{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));z-index:55;display:flex;align-items:center;gap:14px;
+  padding:8px 8px 8px 20px;border-radius:999px;background:var(--navy);color:var(--on-navy);box-shadow:var(--shadow-hi);
+  transform:translate(-50%,140%);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.22,.8,.3,1),opacity .3s ease;
+  max-width:calc(100vw - 24px)}
+.tray.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.trtx{display:flex;flex-direction:column;font-size:13px;line-height:1.25;color:var(--on-navy2);white-space:nowrap}
+.trtx b{font:400 19px/1.1 var(--serif);color:var(--on-navy)}
+.tray .lvbtn{min-height:44px;padding:0 18px;font-size:14px;white-space:nowrap}
+@media(max-width:1099px){.tray{bottom:calc(72px + env(safe-area-inset-bottom))}}
+
+/* One quiet message at a time. */
+.toast{position:fixed;left:50%;top:calc(var(--topH) + 14px);z-index:70;transform:translate(-50%,-12px);opacity:0;pointer-events:none;
+  max-width:min(92vw,440px);padding:12px 18px;border-radius:var(--r2);background:var(--navy);color:var(--on-navy);
+  font-size:14px;line-height:1.45;box-shadow:var(--shadow-hi);transition:transform .35s cubic-bezier(.22,.8,.3,1),opacity .25s ease}
+.toast.on{transform:translate(-50%,0);opacity:1}
+
+/* Saved: the list first, the account last. */
+.savedh{margin:0 0 14px;font:400 clamp(36px,6vw,56px)/1 var(--serif)}
+.start{margin-top:22px;padding:28px 24px;background:var(--surf);border-radius:var(--r);box-shadow:var(--shadow);max-width:620px}
+.start h2{margin:0 0 14px;font:400 clamp(30px,5vw,42px)/1.05 var(--serif)}
+.start p{margin:0 0 18px;color:var(--ink2);line-height:1.55}
+.lsteps{margin:0 0 22px;padding:0;list-style:none;counter-reset:ls;display:grid;gap:12px}
+.lsteps li{counter-increment:ls;display:grid;grid-template-columns:34px minmax(0,1fr);align-items:baseline;font-size:16px;line-height:1.45}
+.lsteps li::before{content:counter(ls);font:400 26px/1 var(--serif);color:var(--accent)}
+.start .lvbtn:not(.pri){color:var(--ink)}
+.slh{margin:0 0 12px;font:400 22px/1.15 var(--serif)}
+.slgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin-bottom:14px}
+.slgrid label{display:flex;flex-direction:column;gap:6px;font:600 13px/1.2 var(--sans);color:var(--ink2);margin:0}
+.slgrid label i{font-style:normal;font-weight:400;color:var(--ink3)}
+.slgrid input{font-size:16px;background:var(--bg);border:1px solid var(--line2);border-radius:var(--r3);padding:0 14px;height:46px;color:var(--ink);min-width:0}
+.slgrid input:focus{border-color:var(--accent);outline:0}
+.slgrid input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sharelist .lvbtn{width:100%;max-width:320px}
+.who.acct{margin-top:34px;background:transparent;box-shadow:none;border:1px solid var(--line);padding:22px}
+.who.acct b{font-size:22px}
+
+@media(prefers-reduced-motion:reduce){
+  .lvhero h1,.lvi{animation:none}
+  .lvbg img{transition:opacity .2s linear;transform:none}
+  .lvi.sk .lvph,.skl{animation:none}
+  .tray,.toast,.lvbtn,.lvph.has-photo{transition:none}
+}
+
+/* Phone-width overflow: let flex and grid children shrink instead of pushing past the screen */
+.hero-in{grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){.hero-in{grid-template-columns:minmax(0,1fr) minmax(420px,560px)}}
+#h1{overflow-wrap:break-word;min-width:0}
+@media(max-width:520px){.hctrl{min-width:0}.hctrl .fld{min-width:0}#city,#hour{min-width:0;max-width:100%}.hctrl .icb{flex:none}}
+/* A list with no lead photo: a short, warm hero instead of an empty navy block */
+.lvhero.gone{min-height:0}
+.lvhero.bare::before{content:"";position:absolute;inset:-40% -20% auto auto;width:70vw;max-width:620px;aspect-ratio:1;z-index:-1;
+  border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 34%,transparent),transparent);opacity:.55}
+.lvhero.gone .lvin{padding-top:56px}
+/* Loading skeleton for results: holds the space the cards will take so nothing jumps */
+.lsk{display:grid;gap:18px;min-height:110svh;align-content:start}
+.lsk i{display:block;height:116px;border-radius:var(--r);background:linear-gradient(100deg,var(--surf2) 30%,var(--surf) 50%,var(--surf2) 70%) 0 0/300% 100%;
+  animation:lskmove 1.4s linear infinite}
+.lsk .lsk-pick{height:auto;aspect-ratio:16/11}
+@media(min-width:760px){.lsk{grid-template-columns:repeat(2,minmax(0,1fr))}.lsk .lsk-pick{grid-column:1/-1;aspect-ratio:16/7}}
+@keyframes lskmove{to{background-position:-300% 0}}
+@media(prefers-reduced-motion:reduce){.lsk i{animation:none}}
+/* Hold the hero's shape before the script fills it, so the page doesn't jump on load */
+.time{min-height:54px}
+@media(max-width:1099px){.time{min-height:50px}}
+@media(max-width:1099px){.tabs:empty{min-height:46px}}

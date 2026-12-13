@@ -11,6 +11,7 @@
  * Paid place APIs (Google Places, Foursquare's photo and tip fields) were ruled out: both
  * charge, and Google needs a card on file before it answers at all.
  */
+import { isUntrustedPhoto } from './photoTrust';
 import type { Venue } from './venue';
 
 export interface RichPhoto { url: string; full: string }
@@ -38,7 +39,7 @@ export async function richFor(v: Venue): Promise<Rich | undefined> {
   if (!v.citySlug || !v.id.startsWith('eat-ov-')) return undefined;
   const entry = (await load(v.citySlug))[v.id.slice('eat-ov-'.length)];
   if (!entry) return undefined;
-  const photos = (entry.g || []).map((u, i) => ({ url: thumb(u, i ? 520 : 1100), full: large(u) }));
+  const photos = (entry.g || []).filter((u) => !isUntrustedPhoto(u) && !/logo|partner|sponsor|award|badge|certif|accredit/i.test(u.split('/').pop() || '')).map((u, i) => ({ url: thumb(u, i ? 520 : 1100), full: large(u) }));
   const dishes = (entry.d || []).map((d) => ({ name: d.n, price: d.p }));
   if (photos.length < 2 && !dishes.length) return undefined;
   let site: string | undefined;
