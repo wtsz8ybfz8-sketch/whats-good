@@ -2679,19 +2679,22 @@ function fillListView(title: string, list: Venue[], by = '') {
   });
   const all = $('lvsave') as HTMLButtonElement;
   const unsaved = () => list.filter((v) => !saved.places.includes(v.name));
+  /* Kept means the LIST is under Lists, not merely that its places happen to be saved
+     already. Someone who saved two of these places last week has still not kept the list. */
+  const kept = () => readLists().some((l) => l.title === title && (l.from || '') === (by || ''));
   const syncSaveAll = () => {
-    const done = unsaved().length === 0;
-    all.textContent = done ? 'Saved to this phone' : 'Save this list';
+    const done = kept() && unsaved().length === 0;
+    all.textContent = done ? 'Kept in your lists' : 'Save this list';
     all.setAttribute('aria-pressed', String(done));
   };
   all.disabled = false;
   syncSaveAll();
   all.onclick = () => {
-    if (!unsaved().length) { savedSeg = 'lists'; leaveListTo('saved'); return; }
+    if (kept() && !unsaved().length) { savedSeg = 'lists'; leaveListTo('saved'); return; }
     unsaved().forEach((v) => toggleSave('places', v.name, undefined, detailOf(v)));
     /* Keeping a friend's list keeps it AS a list, with their name on it, as well as saving
        its places. So it can be sent on whole, and it never melts into your own saves. */
-    if (!readLists().some((l) => l.title === title && l.from === (by || undefined))) {
+    if (!kept()) {
       makeList(title, list.map((v) => ({ name: v.name, ref: placeRef(v), image: v.photoUrl, sub: v.cuisine || shortAddr(v.address) })), by || undefined);
     }
     ol.querySelectorAll<HTMLButtonElement>('[data-lvs]').forEach((b) => { b.setAttribute('aria-pressed', 'true'); b.textContent = 'Saved'; });
