@@ -1,0 +1,52 @@
+// Every-page sweep at phone and desktop width. Screenshots + a pass/fail line per page.
+import { chromium } from 'playwright';
+import fs from 'fs';
+const BASE = process.env.BASE || 'http://localhost:4173';
+const REFS = fs.readFileSync(new URL('./refs.txt', import.meta.url), 'utf8').trim();
+fs.mkdirSync('out', { recursive: true });
+const report = [];
+const sizes = [['phone', 390, 844], ['desktop', 1280, 900]];
+const browser = await chromium.launch();
+for (const [label, w, h] of sizes) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: label === 'phone', hasTouch: label === 'phone',
+    geolocation: { latitude: -33.9249, longitude: 18.4241 }, permissions: ['geolocation'], locale: 'en-ZA', timezoneId: 'Africa/Johannesburg' });
+  const page = await ctx.newPage();
+  let errs = [];
+  page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 160)); });
+  page.on('pageerror', (e) => errs.push('PAGEERROR ' + String(e).slice(0, 160)));
+  const shot = async (name, note = '') => {
+    await page.waitForTimeout(1800);
+    const m = await page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      broken: [...document.images].filter((i) => i.complete && i.naturalWidth === 0 && i.src && !i.src.startsWith('data:') && i.getBoundingClientRect().width > 0).map((i) => i.src.slice(0, 90)),
+      cards: document.querySelectorAll('#list .card').length,
+      text: (document.body.innerText || '').length,
+    }));
+    await page.screenshot({ path: `out/${label}-${name}.png`, fullPage: false });
+    const bad = [];
+    if (m.overflow > 1) bad.push('sideways overflow ' + m.overflow + 'px');
+    if (m.broken.length) bad.push('broken images ' + m.broken.length + ': ' + m.broken.slice(0, 3).join(' | '));
+    const real = errs.filter((e) => !/api\/(street|place)|Failed to load resource|favicon/.test(e));
+    if (real.length) bad.push('console: ' + real.slice(0, 3).join(' || '));
+    report.push(`${bad.length ? 'FAIL' : 'PASS'} ${label} ${name} cards=${m.cards} ${note} ${bad.join('; ')}`);
+    errs = [];
+  };
+  const step = async (name, fn) => { try { await fn(); await shot(name); } catch (e) { report.push(`FAIL ${label} ${name} could not reach: ${String(e).split('\n')[0].slice(0, 160)}`); try { await page.screenshot({ path: `out/${label}-${name}-ERR.png` }); } catch {} errs = []; } };
+  const home = async () => { await page.goto(BASE + '/', { waitUntil: 'networkidle' }); await page.fill('#city', 'Cape Town'); await page.press('#city', 'Enter'); await page.waitForTimeout(1500); };
+
+  await step('01-home', home);
+  await step('02-search', async () => { await page.fill('#q', 'pizza'); await page.click('#go'); await page.waitForSelector('#list .card', { timeout: 8000 }); });
+  await step('03-place', async () => { await page.locator('#list .card').first().click(); await page.waitForTimeout(1500); });
+  await step('04-saved-and-signin', async () => { await home(); await page.getByRole('tab', { name: /Saved/ }).click(); });
+  await step('05-lists', async () => { await page.getByRole('button', { name: /^Lists/ }).first().click(); });
+  await step('06-tip', async () => { await home(); await page.locator('#tipfab').click(); });
+  await step('07-empty-search', async () => { await home(); await page.fill('#q', 'zzqxvplonk'); await page.click('#go'); });
+  await step('08-shared-list', async () => { await page.goto(BASE + '/l?t=' + encodeURIComponent('Friday dinner') + '&by=Lunika&p=' + REFS, { waitUntil: 'networkidle' }); });
+  await step('09-shared-list-dead-link', async () => { await page.goto(BASE + '/l?t=Old%20list&p=cape-town:00000000', { waitUntil: 'networkidle' }); });
+  await step('10-offline', async () => { await home(); await ctx.setOffline(true); await page.evaluate(() => dispatchEvent(new Event('offline'))); await page.fill('#q', 'coffee'); await page.click('#go'); });
+  await ctx.setOffline(false);
+  await ctx.close();
+}
+await browser.close();
+fs.writeFileSync('out/REPORT.txt', report.join('\n') + '\n');
+console.log(report.join('\n'));

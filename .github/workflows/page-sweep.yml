@@ -1,0 +1,37 @@
+name: Page sweep
+on:
+  push:
+    branches: ['ci/page-sweep-run']
+permissions:
+  contents: write
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: app }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build main
+        working-directory: app
+        run: npm ci && npm run build
+      - name: Serve
+        working-directory: app
+        run: (npx vite preview --port 4173 --strictPort > ../preview.log 2>&1 &) && npx --yes wait-on -t 60000 http://localhost:4173/
+      - name: Sweep
+        working-directory: sweep
+        run: |
+          npm init -y >/dev/null && npm i playwright@1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node sweep.mjs
+      - name: Publish
+        if: always()
+        run: |
+          cd sweep/out
+          echo "main $(git -C ../../app rev-parse HEAD) $(date -u)" >> REPORT.txt
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q && git config user.name ci && git config user.email ci@example.invalid
+          git checkout -q --orphan ci/page-shots && git add -A && git commit -q -m "Page sweep shots"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci/page-shots
