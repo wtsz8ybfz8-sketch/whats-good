@@ -1272,6 +1272,10 @@ function pickLabel(v?: Venue): string {
   /* "Tonight's pick" on a brunch place that shut at three is a promise the card cannot keep.
      When the best fit is not open now, it is the pick, not tonight's. */
   if (v && v.openNow !== true) return 'The pick';
+  /* Slow morning at 22:30 said "Tonight's pick": the label described the clock, not the
+     mood. A mood that belongs to another part of the day gets the plain label. */
+  const homes = T().per.filter((p) => picked && p.keys.includes(picked)).map((p) => p.k);
+  if (period !== auto(hour) || (homes.length && !homes.includes(auto(hour)))) return 'The pick';
   const h = hour;
   return h < 11 ? 'This morning’s pick' : h < 17 ? 'This afternoon’s pick' : 'Tonight’s pick';
 }
@@ -1480,8 +1484,15 @@ async function render() {
   const anyFits = venues.some((v) => v.fits);
   /* A photo lifted from the venue's gallery earns nothing here: it is whatever dish came
      first, and it put Lily's chicken strips on the big Breakfast tile at 22:00. */
+  /* A dish mood (Pizza, Sushi) leads with a place that says it is that dish, not a cafe that
+     lists it: at 22:30 an open pottery cafe with its own photo led Pizza over NY Slice.
+     Meals and occasions (Breakfast, Slow morning) keep photos first, since a cafe that
+     serves breakfast is a fair answer and the breakfast chains have no usable photo. */
+  const dish = !typed && /^[a-z]+_restaurant$/.test(occ.type || '') && !/^(breakfast|brunch)_/.test(occ.type || '')
+    ? (occ.type || '').replace('_restaurant', '') : '';
   const evidence = (v: Venue) => (v.openNow === true ? 3 : v.openNow === false ? -2 : 0)
-    + (v.about ? 1 : 0) + (v.photoUrl && !v.photoPicked ? 3 : 0) + (anyFits && v.fits === false ? -10 : 0);
+    + (v.about ? 1 : 0) + (v.photoUrl && !v.photoPicked ? 3 : 0) + (anyFits && v.fits === false ? -10 : 0)
+    + (dish && (v.cuisine || '').toLowerCase().includes(dish) ? 4 : 0);
   const verdicts = readVerdicts();
   /* "Not for me" sinks to the end, and can never be the pick. */
   venues = [...venues.filter((v) => verdicts[v.name] !== 'no'), ...venues.filter((v) => verdicts[v.name] === 'no')];
