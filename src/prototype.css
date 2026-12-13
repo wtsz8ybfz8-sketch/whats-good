@@ -992,3 +992,6 @@ html.locked{overflow:hidden}
   #savedwrap .gcard .tile .nm{margin-top:0;font-size:21px}
   #savedwrap .gcard .gacts{margin:-6px 0 -10px 98px}
 }
+
+/* On a phone the bottom bar already carries Tip: one way in, not two on the same screen. */
+@media(max-width:1099px){.ghead .tssave{display:none}}
