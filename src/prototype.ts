@@ -978,11 +978,13 @@ function renderSaved() {
       + '</div>';
   };
   const lcard = (l: PlaceList) => {
-    const pics = l.items.slice(0, 4);
+    /* Only photographs make the mosaic. A list of places with no pictures gets no grey
+       plate at all, so the card stays the size of what it has to say. */
+    const pics = l.items.filter((i) => i.image).slice(0, 4);
     const names = l.items.map((i) => i.name);
     const named = names.slice(0, 3).join(' · ') + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '');
     return '<article class="lcard" data-lid="' + l.id + '">'
-      + '<div class="lcpics" aria-hidden="true">' + (pics.length ? pics.map((i) => '<span ' + phAttrs(i.image, i.name, 'lcph') + '></span>').join('') : '<span class="lcph lcnone"></span>') + '</div>'
+      + (pics.length ? '<div class="lcpics" aria-hidden="true">' + pics.map((i) => '<span ' + phAttrs(i.image, i.name, 'lcph') + '></span>').join('') + '</div>' : '')
       + '<div class="lcbody"><p class="tsk">' + (l.from ? 'Sent to you by ' + esc(l.from) : l.items.length + (l.items.length === 1 ? ' place' : ' places')) + '</p>'
       + '<h3 class="lctitle">' + esc(l.title) + '</h3>'
       + '<p class="lcnames">' + (named ? esc(named) : 'Nothing in it yet. Choose places from what you’ve saved.') + '</p>'
