@@ -32,7 +32,7 @@ const CITIES: Record<string, string> = {
   'cape-town': 'Cape Town', johannesburg: 'Johannesburg', durban: 'Durban', pretoria: 'Pretoria',
   gqeberha: 'Gqeberha', stellenbosch: 'Stellenbosch', london: 'London', 'new-york': 'New York',
   lisbon: 'Lisbon', nairobi: 'Nairobi', melbourne: 'Melbourne', 'mexico-city': 'Mexico City',
-  tokyo: 'Tokyo', berlin: 'Berlin',
+  tokyo: 'Tokyo', berlin: 'Berlin', paris: 'Paris',
 };
 const STORE = /\/cdn\/shop\/|cdn\.shopify\.com|\/products?\//i;
 

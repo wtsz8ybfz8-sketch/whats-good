@@ -24,6 +24,7 @@ CITIES = {  # name: (xmin, ymin, xmax, ymax)
     "mexico-city": (-99.22, 19.37, -99.12, 19.45),
     "tokyo": (139.68, 35.64, 139.79, 35.72),
     "berlin": (13.28, 52.46, 13.49, 52.56),
+    "paris": (2.25, 48.815, 2.42, 48.905),
 }
 FOOD = ["restaurant", "cafe", "coffee", "bar", "pub", "bakery", "bistro", "brewery",
         "winery", "pizza", "sushi", "steakhouse", "diner", "gastropub", "tapas", "deli",

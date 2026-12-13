@@ -38,6 +38,7 @@ const FILES: Record<string, string> = {
   'mexico city': 'mexico-city', 'ciudad de méxico': 'mexico-city', 'ciudad de mexico': 'mexico-city', cdmx: 'mexico-city',
   tokyo: 'tokyo', '東京': 'tokyo',
   berlin: 'berlin',
+  paris: 'paris',
 };
 const BOXES: [string, number, number, number, number][] = [
   ['cape-town', 18.30, -34.15, 18.75, -33.75],
@@ -54,6 +55,7 @@ const BOXES: [string, number, number, number, number][] = [
   ['mexico-city', -99.22, 19.37, -99.12, 19.45],
   ['tokyo', 139.68, 35.64, 139.79, 35.72],
   ['berlin', 13.28, 52.46, 13.49, 52.56],
+  ['paris', 2.25, 48.815, 2.42, 48.905],
 ];
 const cache: Record<string, Promise<CityVenue[]>> = {};
 
@@ -317,7 +319,7 @@ export const CITY_NAMES: Record<string, string> = {
   'cape-town': 'Cape Town', johannesburg: 'Johannesburg', durban: 'Durban', pretoria: 'Pretoria',
   gqeberha: 'Gqeberha', stellenbosch: 'Stellenbosch', london: 'London', 'new-york': 'New York',
   lisbon: 'Lisbon', nairobi: 'Nairobi', melbourne: 'Melbourne', 'mexico-city': 'Mexico City',
-  tokyo: 'Tokyo', berlin: 'Berlin',
+  tokyo: 'Tokyo', berlin: 'Berlin', paris: 'Paris',
 };
 
 /** A place's short, stable key: its city file and the first 8 characters of its id. */
