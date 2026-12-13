@@ -1888,6 +1888,7 @@ function venue(idx: number, hop = false) {
       + (v.bookable && v.hasOwnWebsite ? '<a class="cta2" style="text-align:center;text-decoration:none" href="' + esc(v.externalLink) + '" target="_blank" rel="noopener noreferrer">Book</a>' : '')
       + (v.externalLink && !v.menuUrl ? '<a class="cta2" style="text-align:center;text-decoration:none" href="' + esc(v.externalLink) + '" target="_blank" rel="noopener noreferrer">' + (v.hasOwnWebsite ? 'Their site' : 'Find online') + '</a>' : '')
       + '<button class="cta2" id="sv" aria-pressed="' + isSaved('places', v.name) + '">' + (isSaved('places', v.name) ? 'Saved' : 'Save') + '</button>'
+      + '<button class="cta2" id="al" type="button" data-n="' + esc(v.name) + '">' + listLabel(listsWith(v.name)) + '</button>'
       + '<div class="verdict" role="group" aria-label="Been here? Worth it?"><p>Been here?</p>'
         + '<button type="button" class="vb" data-v="yes" aria-pressed="' + (readVerdicts()[v.name] === 'yes') + '">Worth it</button>'
         + '<button type="button" class="vb" data-v="no" aria-pressed="' + (readVerdicts()[v.name] === 'no') + '">Not for me</button></div>'
@@ -1926,6 +1927,9 @@ function venue(idx: number, hop = false) {
   const sv = document.getElementById('sv');
   if (sv) sv.onclick = () => toggleSave('places', v.name, sv,
     { subtitle: v.cuisine || v.address, image: v.photoUrl, ref: placeRef(v) });
+  /* A save is for you; a list is for someone. The place page offers both, side by side. */
+  const al = document.getElementById('al');
+  if (al) al.onclick = () => pickListsFor({ name: v.name, ref: placeRef(v), image: v.photoUrl, sub: v.cuisine || shortAddr(v.address) });
   document.querySelectorAll<HTMLButtonElement>('.verdict .vb').forEach((b) => {
     b.onclick = () => {
       const on = b.getAttribute('aria-pressed') !== 'true';
@@ -2581,7 +2585,11 @@ function showLists(): void {
 initPicker({
   esc, phAttrs,
   places: () => saved.places.map(itemFor),
-  changed: () => { if (tab === 'saved') renderSaved(); },
+  changed: () => {
+    if (tab === 'saved') renderSaved();
+    const al = document.getElementById('al');
+    if (al && al.dataset.n) al.textContent = listLabel(listsWith(al.dataset.n));
+  },
 });
 initTips({
   city: () => city,
@@ -2767,30 +2775,26 @@ function fillListView(title: string, list: Venue[], by = '') {
   });
   const detailOf = (v: Venue) => ({ subtitle: v.cuisine || v.address, image: v.photoUrl, ref: placeRef(v) });
   const all = $('lvsave') as HTMLButtonElement;
-  const unsaved = () => list.filter((v) => !saved.places.includes(v.name));
-  /* Kept means the LIST is under Lists, not merely that its places happen to be saved
-     already. Someone who saved two of these places last week has still not kept the list. */
+  /* Keeping a friend's list keeps it as a list, under Lists, with their name on it. It
+     does not copy its places into your saves: saves are yours, a list is theirs. Each
+     place still has its own Save for the ones you want for yourself. Kept means the
+     list is under Lists (yours with your own name counts too). */
   const me = localStorage.getItem('wg_maker') || '';
   const kept = () => readLists().some((l) => l.title === title
     && ((l.from || '') === (by || '') || (!l.from && !!by && by === me)));
   const syncSaveAll = () => {
-    const done = kept() && unsaved().length === 0;
+    const done = kept();
     all.textContent = done ? 'Kept in your lists' : 'Keep this list';
     all.setAttribute('aria-pressed', String(done));
   };
   all.disabled = false;
   syncSaveAll();
   all.onclick = () => {
-    if (kept() && !unsaved().length) { savedSeg = 'lists'; leaveListTo('saved'); return; }
+    if (kept()) { savedSeg = 'lists'; leaveListTo('saved'); return; }
     if (listLanding) count('list_save', { lid: listId(listLanding.refs) });
-    unsaved().forEach((v) => toggleSave('places', v.name, undefined, detailOf(v)));
-    /* Keeping a friend's list keeps it AS a list, with their name on it, as well as saving
-       its places. So it can be sent on whole, and it never melts into your own saves. */
-    if (!kept()) {
-      makeList(title, list.map((v) => ({ name: v.name, ref: placeRef(v), image: v.photoUrl, sub: v.cuisine || shortAddr(v.address) })), by || undefined);
-    }
+    makeList(title, list.map((v) => ({ name: v.name, ref: placeRef(v), image: v.photoUrl, sub: v.cuisine || shortAddr(v.address) })), by || undefined);
     syncSaveAll();
-    toast('Kept. The list is under Lists, and its places are in your saves.');
+    toast('Kept under Lists' + (by ? ', with ' + by + '’s name on it' : '') + '. Your own saves are unchanged.');
   };
 }
 function leaveListTo(t: string) {

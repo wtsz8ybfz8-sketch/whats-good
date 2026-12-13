@@ -124,7 +124,7 @@ export function pickListsFor(item: ListItem) {
     const lists = readLists();
     $('lpbody').innerHTML = '<div class="tshead"><div><p class="tsk">Add to a list</p><h2 id="lph">' + e(item.name) + '</h2></div>'
       + '<button type="button" class="tsx" data-done>Done</button></div>'
-      + '<p class="tssub">It stays in your saves either way. Lists are what you send.</p>'
+      + '<p class="tssub">Lists are what you send. Your saves stay just for you.</p>'
       + (lists.length ? '<div class="lprows">' + lists.map((l) => '<label class="lprow"><input type="checkbox" data-l="' + l.id + '"' + (inList(l, item.name) ? ' checked' : '') + '>'
         + '<span><b>' + e(l.title) + '</b><i>' + l.items.length + (l.items.length === 1 ? ' place' : ' places') + (l.from ? ' · from ' + e(l.from) : '') + '</i></span></label>').join('') + '</div>' : '')
       + '<form class="lpnew" data-new><label class="tslbl" for="lpnl">' + (lists.length ? 'Or start a new list' : 'Name your first list') + '</label>'
