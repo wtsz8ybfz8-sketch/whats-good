@@ -743,7 +743,7 @@ function tabs() {
     b.className = 'tab'; b.setAttribute('role', 'tab');
     b.setAttribute('aria-selected', String(t.k === tab));
     b.textContent = t.n;
-    b.onclick = () => { tab = t.k; manual = false; period = auto(hour); build(); };
+    b.onclick = () => { tab = t.k; manual = false; period = auto(hour); document.getElementById('sharedlist')?.remove(); build(); };
     $('tabs').appendChild(b);
   });
 }
