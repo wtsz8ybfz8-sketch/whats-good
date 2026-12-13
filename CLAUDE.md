@@ -8,12 +8,14 @@ the full 72 KB file was being loaded into every session, including ones that nev
 this repo. Nothing in it was repealed: the reference file is still binding.
 
 The latest request in the live conversation beats this file and every handover.
-`.claude/rules/` (product-principles, coding-principles, lovable-operating-mode) still
-auto-load and still bind.
+`.claude/rules/` (release-flow, product-principles, coding-principles, lovable-operating-mode)
+still auto-load and still bind. `release-flow.md` beats every other rule here on when to push.
 
 ## First action every session
 The stranger pass (`.claude/rules/lovable-operating-mode.md` §7): open the app at 390×844
-like a stranger, fix the worst visible thing, ship it, before any other work.
+like a stranger and fix the worst visible thing before any other work. The fix goes
+live only through the release flow (`.claude/rules/release-flow.md`): tests, helper
+reviews, one message to Lunika, and their yes before any push to `main`.
 
 ## What the codebase is (§0, §9)
 No React. The app is `src/prototype.ts` (vanilla TS) rendering into `index.html`, styled
@@ -28,7 +30,7 @@ a number, date or distance. React/Tailwind deps in `package.json` are unused dea
 - **§2B Reality law:** every control, badge, count and claim is backed by a real field and changes the result. Otherwise relabel or remove it.
 - **§2C Honesty:** never claim a push, test, build or edit you didn't run this session; show the evidence. Committed ≠ pushed ≠ deployed ≠ working.
 - **§3 Hard stop:** renderer hangs, a tool fails twice, or a usage warning appears → save code, write `HANDOVER.md` (§10 contract), stop.
-- **§4 Git:** work on `main`, push to `origin main`, no feature branches left behind. Never delete `.git/*.lock`.
+- **§4 Git:** work on `main`, no feature branches left behind. Every push to `origin main` is a release that goes live at once and needs Lunika's yes first (`release-flow.md`). Never delete `.git/*.lock`.
 - **§5 Journey:** judge changes on orient → intent → choose → trust → explore → act → recover. Name the stage you moved.
 - **§6 Validation ladder:** esbuild parse → `npm run lint` → `npm run build` → 390×844 browser → `delivery-check`. Only the last rung permits "live". Use `node verify/serve.mjs up/down`, `NO_PROXY='*'`, never `playwright install`. A red CI step hides everything after it.
 - **§7 Design:** editorial, quiet, one accent; tokens only, no hardcoded hex; cream and decorative gradients are retired; dark mode is declared three times and all three must agree.

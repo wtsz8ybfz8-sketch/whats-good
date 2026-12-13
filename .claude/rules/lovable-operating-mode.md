@@ -38,7 +38,8 @@ AND full, every time.
    amended §14.3 are the Knowledge layer. Read them, build to them, evolve them on purpose —
    never re-litigate them back to the user as questions.
 
-5. **Self-correct after shipping, in the same turn.** After deploy, verify live (honesty
+5. **Self-correct after shipping, in the same turn.** Shipping means the release flow in
+   `release-flow.md`, with Lunika's yes before any push. After deploy, verify live (honesty
    contract / verify-guard still bind) and fix what is thin or broken rather than reporting
    it as a known gap for "next time". Reporting a gap you could have closed this pass is the
    exact Claude-Code-vs-Lovable gap this file exists to kill.
@@ -62,7 +63,9 @@ visible to anyone who opened the app, all there for weeks, none caught by any ch
    real city data (set the timezone, e.g. `Africa/Johannesburg`) — screenshot it, READ the
    screenshot, tap the lead occasion, and write down the worst three things a person would
    notice, worst first.
-2. **Fix the worst one in this session, ship it to `main`, confirm the Vercel deploy READY.**
+2. **Fix the worst one in this session and take it through the release flow**
+   (`release-flow.md`): tests, helper reviews, one message to Lunika, push to `main` only
+   after their yes, then confirm the Vercel deploy READY.
    Then the next. Process, docs, checks and handovers come AFTER the visible product.
 3. **Never end a reply with a list of known first-impression problems you could have fixed.**
    If time runs out, the list is the FIRST line of the reply, with what stopped you — never a
