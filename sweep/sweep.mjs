@@ -45,6 +45,9 @@ for (const [label, w, h] of sizes) {
   await step('09-shared-list-dead-link', async () => { await page.goto(BASE + '/l?t=Old%20list&p=cape-town:00000000', { waitUntil: 'networkidle' }); });
   await step('10-offline', async () => { await home(); await ctx.setOffline(true); await page.evaluate(() => dispatchEvent(new Event('offline'))); await page.fill('#q', 'coffee'); await page.click('#go'); });
   await ctx.setOffline(false);
+  await step('11-vida-and-liguria-list', async () => { await page.goto(BASE + '/l?t=Check&p=cape-town:26a65505,cape-town:585072a3', { waitUntil: 'networkidle' }); await page.waitForTimeout(1500); });
+  await step('12-liguria-page', async () => { await page.locator('.lvcard').filter({ hasText: 'Liguria' }).first().click(); await page.waitForTimeout(2500); await page.mouse.wheel(0, 700); await page.waitForTimeout(1200); });
+  await step('13-coffee-search', async () => { await home(); await page.fill('#q', 'coffee'); await page.click('#go'); await page.waitForTimeout(1200); });
   await ctx.close();
 }
 await browser.close();
