@@ -26,6 +26,17 @@ jobs:
           npm init -y >/dev/null && npm i playwright@1 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
           node sweep.mjs
+      - name: Lighthouse
+        if: always()
+        working-directory: sweep
+        run: |
+          export CHROME_PATH=$(node -e "import('playwright').then(p=>console.log(p.chromium.executablePath()))")
+          for f in "" "--preset=desktop"; do
+            n=$([ -z "$f" ] && echo phone || echo desktop)
+            npx --yes lighthouse@12 "http://localhost:4173/" $f --only-categories=performance,accessibility,best-practices --chrome-flags="--headless=new --no-sandbox" --output=json --output-path=out/lh-$n.json --quiet || true
+            node -e "const r=require('./out/lh-$n.json');const c=r.categories;console.log('$n',Object.values(c).map(x=>x.id+'='+Math.round(x.score*100)).join(' '));for(const a of Object.values(r.audits))if(a.score!==null&&a.score<1&&a.scoreDisplayMode==='binary')console.log('  fail',a.id,'-',(a.details&&a.details.items||[]).slice(0,4).map(i=>(i.node&&i.node.selector)||i.url||'').join(' | '))" >> out/LIGHTHOUSE.txt || true
+          done
+          cat out/LIGHTHOUSE.txt || true
       - name: Publish
         if: always()
         run: |
