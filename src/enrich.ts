@@ -11,7 +11,7 @@
  * Paid place APIs (Google Places, Foursquare's photo and tip fields) were ruled out: both
  * charge, and Google needs a card on file before it answers at all.
  */
-import { isUntrustedPhoto } from './photoTrust';
+import { isUntrustedPhoto, isGraphicFile } from './photoTrust';
 import type { Venue } from './venue';
 
 export interface RichPhoto { url: string; full: string }
@@ -80,7 +80,14 @@ export async function richFor(v: Venue): Promise<Rich | undefined> {
     const rest = parts.slice(1).every((p) => /^(\d+|x?\d+x\d+|long|round|white|black|dark|light|copy|scaled|horizontal|vertical|main|primary|alt|new|final|web|hd|small|large)$/.test(p));
     return rest && ((lead.length >= 4 && lead === words[0]) || (initials.length >= 2 && lead === initials));
   };
-  const photos = (entry.g || []).filter((u) => !isUntrustedPhoto(u) && !named(u) && !/logo|partner|sponsor|award|badge|certif|accredit/i.test(u.split('/').pop() || '')).map((u, i) => ({ url: thumb(u, i ? 520 : 1100), full: large(u) }));
+  /* A PNG, SVG or GIF in a gallery is often a graphic (The Brasserie's led with a sister
+     brand's wordmark), so photos lead and graphics go last. Dropping them outright would
+     empty 3,819 galleries on a guess, so they stay, behind the photos. Promo tiles
+     ("A la carte", "Collect", "Order online") are adverts, not the room, and go. */
+  const graphic = (u: string) => isGraphicFile(u) && !/venue|interior|inside|food|dish|photo|img|dsc|pic|room|table|plate|kitchen|terrace|garden|view/i.test(u.split('/').pop() || '');
+  const promo = (u: string) => /(^|[-_ ])(a[-_ ]?la[-_ ]?carte|collect(ion)?|delivery|take-?away|voucher|gift[-_ ]?card|order[-_ ]?online|special(s|-offer)?|promo|banner|flyer|poster)([-_ .]|$)/i.test(u.split('/').pop() || '');
+  const gallery = [...(entry.g || [])].sort((x, y) => Number(graphic(x)) - Number(graphic(y)));
+  const photos = gallery.filter((u) => !isUntrustedPhoto(u) && !named(u) && !promo(u) && !/logo|partner|sponsor|award|badge|certif|accredit/i.test(u.split('/').pop() || '')).map((u, i) => ({ url: thumb(u, i ? 520 : 1100), full: large(u) }));
   const dishes = realDishes(entry.d || []);
   if (photos.length < 2 && !dishes.length) return undefined;
   let site: string | undefined;
