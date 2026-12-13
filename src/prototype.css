@@ -981,3 +981,15 @@ html.locked{overflow:hidden}
 .lpnm i{display:block;font-style:normal;font-size:12px;color:var(--ink3)}
 .lppanel .tssub{margin-bottom:18px}
 @media(prefers-reduced-motion:reduce){.lpph{transition:none}}
+
+/* Phone: saved places read as rows, like the results list, not a column of full-width
+   plates. Most saved places have no photograph, and four grey squares the width of the
+   screen read as an empty page. */
+@media(max-width:619px){
+  #savedwrap .grid{grid-template-columns:minmax(0,1fr);gap:0;margin-top:14px}
+  #savedwrap .gcard{padding:14px 0;border-bottom:1px solid var(--line)}
+  #savedwrap .gcard .tile{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;width:100%}
+  #savedwrap .gcard .tile .ph{width:84px;aspect-ratio:1/1;border-radius:var(--r)}
+  #savedwrap .gcard .tile .nm{margin-top:0;font-size:21px}
+  #savedwrap .gcard .gacts{margin:-6px 0 -10px 98px}
+}
