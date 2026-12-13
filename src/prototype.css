@@ -116,6 +116,7 @@ h1,h2,h3{overflow-wrap:break-word;min-width:0}
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--navy);border-top:1px solid var(--navy-line);
     justify-content:space-around;gap:0;padding:0 8px env(safe-area-inset-bottom);height:auto}
   .tab{flex:1;padding:16px 4px 14px;font-size:13px;border-bottom:0;border-top:2px solid transparent}
+  @media(max-width:400px){.tab{padding-left:1px;padding-right:1px;font-size:12px}.tipfab{min-width:58px;padding:0 12px 0 9px}}
   .tab[aria-selected="true"]{border-top-color:var(--navy-accent)}
   .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   /* The top of the site starts below the status bar, and a band of navy covers it while

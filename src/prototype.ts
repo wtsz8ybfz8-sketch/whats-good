@@ -328,8 +328,16 @@ let savedSeg: 'places' | 'lists' | 'recipes' = 'places';
 const isSaved = (t: 'places' | 'recipes', n: string) => saved[t].includes(n);
 const saveBtn = (t: 'places' | 'recipes', n: string) => {
   const on = isSaved(t, n);
-  return '<button type="button" class="savebtn" aria-pressed="' + on + '">' + (on ? 'Saved' : 'Save') + '</button>';
+  return '<button type="button" class="savebtn" data-t="' + t + '" data-n="' + esc(n) + '" aria-pressed="' + on + '">' + (on ? 'Saved' : 'Save') + '</button>';
 };
+/* A save made on a place's page now shows on its card when you come back to the list. */
+function syncSaveBtns() {
+  document.querySelectorAll<HTMLElement>('.savebtn[data-n]').forEach((b) => {
+    const on = isSaved(b.dataset.t as 'places' | 'recipes', b.dataset.n || '');
+    b.setAttribute('aria-pressed', String(on));
+    b.textContent = on ? 'Saved' : 'Save';
+  });
+}
 /* A card's address as street and area, one line: no unit or shop numbers, no postcode, and
    not the city again (the page already names it). The full address is on the place's page. */
 function shortAddr(a = ''): string {
@@ -2444,6 +2452,7 @@ addEventListener('popstate', () => {
   document.body.dataset.view = returnView;
   document.title = returnView === 'list' ? ($('lvh').textContent || '') + ' · What’s Good' : baseTitle;
   window.scrollTo(0, listScrollY);
+  syncSaveBtns();
   updateTray();
 });
 const baseTitle = document.title;
