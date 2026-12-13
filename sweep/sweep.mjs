@@ -68,7 +68,11 @@ for (const [label, w, h] of sizes) {
   await page.goto(BASE + '/', { waitUntil: 'networkidle' }); await page.fill('#city', 'Cape Town'); await page.press('#city', 'Enter'); await page.waitForTimeout(1500);
   const shown = await page.$eval('#hour', (e) => Number(e.value));
   const real = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Africa/Johannesburg' }).format(new Date()));
-  report.push(`${shown === real ? 'PASS' : 'FAIL'} desktop 20-clock-from-new-york shown=${shown} capeTown=${real}`);
+  /* The moods must belong to the same part of the day the clock shows. */
+  const per = await page.$eval('.per[aria-pressed="true"] b', (e) => e.textContent.trim());
+  const mood = await page.$eval('#rt', (e) => e.textContent.trim()).catch(() => '');
+  const lunchy = /lunch|midday/i.test(mood) && real >= 17;
+  report.push(`${shown === real && !lunchy ? 'PASS' : 'FAIL'} desktop 20-clock-from-new-york shown=${shown} capeTown=${real} period=${per} mood=${mood || '?'}`);
   await page.screenshot({ path: 'out/desktop-20-clock-from-new-york.png' });
   await ctx.close();
 }
