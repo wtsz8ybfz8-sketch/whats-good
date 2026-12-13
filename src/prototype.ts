@@ -698,15 +698,14 @@ function dressTiles(urls: string[]) {
 
 /** Every `.ph` panel in the app: a real photograph, or its monogram plate. */
 /* A venue card with no photo gets the plate for its kind of place (cafe, bar, bakery or any
-   other place to eat) and its kind in words, instead of initials. */
+   other place to eat), drawn in line, instead of initials. */
 const plateKind = (c = '') => /caf|coffee|tea\b|espresso|roast/i.test(c) ? 'cup'
   : /\bbar\b|pub|wine|beer|brew|cocktail|lounge|tavern/i.test(c) ? 'glass'
   : /bak|pastr|patisser|dessert|ice.?cream|donut|cake|confection/i.test(c) ? 'bread' : 'plate';
 const phAttrs = (url?: string, name?: string, extra = '', kind?: string) =>
   'class="' + (extra ? extra + ' ' : '') + 'ph' + phStyle(url) + '"'
   + (url ? '' : ' data-mono="' + esc(monogram(name)) + '"')
-  + (url || kind === undefined ? '' : ' data-kind="' + plateKind(kind) + '"'
-    + (kind && kind.length <= 22 ? ' data-label="' + esc(kind) + '"' : ''));
+  + (url || kind === undefined ? '' : ' data-kind="' + plateKind(kind) + '"');
 
 function tabs() {
   $('tabs').innerHTML = '';

@@ -283,17 +283,16 @@ input[type=range]:disabled{opacity:.4}
 .ph[data-mono]:not(.has-photo)::after{content:attr(data-mono);position:absolute;inset:0;display:grid;place-items:center;
   font:400 clamp(28px,22%,64px)/1 var(--serif);font-style:italic;color:var(--ink3);opacity:.7}
 /* The no-photo plate. Initials on grey read as a photo that failed to load; a warm plate
-   with the kind of place drawn in line, and its name, reads as a deliberate state. The icon
+   with the kind of place drawn in line reads as a deliberate state. The icon
    is a mask, so its colour is the accent token in both themes. */
 .ph[data-kind]:not(.has-photo){background:var(--tint)}
 .ph[data-kind]:not(.has-photo)::before{content:"";position:absolute;left:50%;top:50%;width:clamp(22px,24%,40px);aspect-ratio:1;
-  transform:translate(-50%,-70%);background:var(--accent);opacity:.75;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
-.ph[data-kind]:not(.has-photo)::after{content:attr(data-label);display:block;inset:auto 6px 16% 6px;text-align:center;
-  font:500 12px/1.2 var(--sans);font-style:normal;color:var(--ink2);opacity:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ph[data-kind="cup"]{--ico:url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/%3E%3Cpath d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/%3E%3Cpath d="M8 3.5v2.5M12 3.5v2.5"/%3E%3C/svg%3E")}
-.ph[data-kind="glass"]{--ico:url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M7 3h10l-.8 5.5a4.2 4.2 0 0 1-8.4 0L7 3z"/%3E%3Cpath d="M12 13v7M8.5 20.5h7"/%3E%3C/svg%3E")}
-.ph[data-kind="bread"]{--ico:url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M4.5 12.5C4.5 8.9 7.9 6 12 6s7.5 2.9 7.5 6.5V18a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-5.5z"/%3E%3Cpath d="M9 10.5l1.5 3M12.5 10l1.5 3M16 10.5l1 2.5"/%3E%3C/svg%3E")}
-.ph[data-kind="plate"]{--ico:url("data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M6.5 3v6a1.75 1.75 0 0 0 3.5 0V3M8.25 9v12"/%3E%3Cpath d="M17.5 3c-1.9 0-3 2.2-3 5.5V13h3v8"/%3E%3C/svg%3E")}
+  transform:translate(-50%,-50%);background:var(--accent);opacity:.75;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+.ph[data-kind]:not(.has-photo)::after{content:none}
+.ph[data-kind="cup"]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z'/%3E%3Cpath d='M16 11h1.5a2.5 2.5 0 0 1 0 5H16'/%3E%3Cpath d='M8 3.5v2.5M12 3.5v2.5'/%3E%3C/svg%3E")}
+.ph[data-kind="glass"]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3h10l-.8 5.5a4.2 4.2 0 0 1-8.4 0L7 3z'/%3E%3Cpath d='M12 13v7M8.5 20.5h7'/%3E%3C/svg%3E")}
+.ph[data-kind="bread"]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5C4.5 8.9 7.9 6 12 6s7.5 2.9 7.5 6.5V18a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-5.5z'/%3E%3Cpath d='M9 10.5l1.5 3M12.5 10l1.5 3M16 10.5l1 2.5'/%3E%3C/svg%3E")}
+.ph[data-kind="plate"]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 3v6a1.75 1.75 0 0 0 3.5 0V3M8.25 9v12'/%3E%3Cpath d='M17.5 3c-1.9 0-3 2.2-3 5.5V13h3v8'/%3E%3C/svg%3E")}
 
 /* The pick. On a wide screen it is a feature: the photograph, then the case for it. */
 #list .card.pick{display:grid;grid-template-columns:1fr;background:var(--surf);border-radius:var(--r);overflow:hidden;
