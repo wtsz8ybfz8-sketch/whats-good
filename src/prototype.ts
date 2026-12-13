@@ -2681,7 +2681,9 @@ function fillListView(title: string, list: Venue[], by = '') {
   const unsaved = () => list.filter((v) => !saved.places.includes(v.name));
   /* Kept means the LIST is under Lists, not merely that its places happen to be saved
      already. Someone who saved two of these places last week has still not kept the list. */
-  const kept = () => readLists().some((l) => l.title === title && (l.from || '') === (by || ''));
+  const me = localStorage.getItem('wg_maker') || '';
+  const kept = () => readLists().some((l) => l.title === title
+    && ((l.from || '') === (by || '') || (!l.from && !!by && by === me)));
   const syncSaveAll = () => {
     const done = kept() && unsaved().length === 0;
     all.textContent = done ? 'Kept in your lists' : 'Save this list';
