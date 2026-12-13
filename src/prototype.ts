@@ -1579,9 +1579,9 @@ function lazyOwnPhotos(venues: Venue[]) {
       };
       const street = async (): Promise<boolean> => {
         if (streetOff || typeof v.latitude !== 'number' || typeof v.longitude !== 'number') return false;
-        const key = v.latitude.toFixed(5) + ',' + v.longitude.toFixed(5);
+        const key = String(Math.round(v.latitude * 1e5)) + ',' + String(Math.round(v.longitude * 1e5));
         if (!streetSeen.has(key)) {
-          const d = await fetch('/api/street?lat=' + v.latitude.toFixed(6) + '&lon=' + v.longitude.toFixed(6))
+          const d = await fetch('/api/street?lat=' + String(Math.round(v.latitude * 1e6) / 1e6) + '&lon=' + String(Math.round(v.longitude * 1e6) / 1e6))
             .then((r) => (r.ok ? r.json() : {})).catch(() => ({})) as { photo?: string; credit?: string; off?: boolean };
           if (d.off) { streetOff = true; return false; }
           streetSeen.set(key, d.photo ? d : null);

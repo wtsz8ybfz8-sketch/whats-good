@@ -25,4 +25,8 @@ const fileName = (url: string): string => {
 export const isFlyerPhoto = (url?: string | null): boolean => !!url && FLYER_PHOTO.test(fileName(url));
 
 /** True for any photo that should not stand for the place on a card or a page. */
-export const isUntrustedPhoto = (url?: string | null): boolean => isStorePhoto(url) || isFlyerPhoto(url);
+// Hijacked restaurant domains now serving slot and casino adverts. Mirrors SPAM in scripts/build_venues.py.
+export const SPAM_PHOTO = /gacor|togel|judi|bahis|casino|kasino|1xbet|sbobet|toto-?4d|toto-?macau|slot-?online|situs|maxwin|megabet|bandar/i;
+export const isSpamPhoto = (url?: string | null): boolean => !!url && SPAM_PHOTO.test(url);
+
+export const isUntrustedPhoto = (url?: string | null): boolean => isStorePhoto(url) || isFlyerPhoto(url) || isSpamPhoto(url);
