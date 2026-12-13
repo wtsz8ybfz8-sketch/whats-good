@@ -117,8 +117,13 @@ h1,h2,h3{overflow-wrap:break-word;min-width:0}
     justify-content:space-around;gap:0;padding:0 8px env(safe-area-inset-bottom);height:auto}
   .tab{flex:1;padding:16px 4px 14px;font-size:13px;border-bottom:0;border-top:2px solid transparent}
   .tab[aria-selected="true"]{border-top-color:var(--navy-accent)}
-  .wrap{padding-bottom:88px}
+  .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  /* The top of the site starts below the status bar, and a band of navy covers it while
+     the page scrolls, so nothing reads through the clock. */
+  .top{padding-top:env(safe-area-inset-top)}
 }
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--navy);
+  z-index:65;pointer-events:none}
 @media(max-width:520px){.logo-mark{height:20px}.hctrl{width:100%}#city{flex:1;width:auto}.fld:first-of-type{flex:1}}
 
 /* ─── MASTHEAD ───────────────────────────────────────────────────────────────
@@ -716,10 +721,17 @@ body[data-view="list"] .browse{display:none}
 .trtx{display:flex;flex-direction:column;font-size:13px;line-height:1.25;color:var(--on-navy2);white-space:nowrap}
 .trtx b{font:400 19px/1.1 var(--serif);color:var(--on-navy)}
 .tray .lvbtn{min-height:44px;padding:0 18px;font-size:14px;white-space:nowrap}
-@media(max-width:1099px){.tray{bottom:calc(72px + env(safe-area-inset-bottom))}}
+/* On a phone the Saved tab carries the count instead, so the bottom of the screen has one
+   action, not two stacked bars over the cards. */
+@media(max-width:1099px){.tray{display:none}}
+.tabn{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:999px;
+  background:var(--navy-accent);color:var(--navy);font:600 11px/1 var(--sans);vertical-align:1px}
+.tabn[hidden]{display:none}
+.tabn.bump{animation:tabbump .32s cubic-bezier(.22,.8,.3,1)}
+@keyframes tabbump{40%{transform:scale(1.3)}}
 
 /* One quiet message at a time. */
-.toast{position:fixed;left:50%;top:calc(var(--topH) + 14px);z-index:70;transform:translate(-50%,-12px);opacity:0;pointer-events:none;
+.toast{position:fixed;left:50%;top:calc(var(--topH) + 14px + env(safe-area-inset-top));z-index:70;transform:translate(-50%,-12px);opacity:0;pointer-events:none;
   max-width:min(92vw,440px);padding:12px 18px;border-radius:var(--r2);background:var(--navy);color:var(--on-navy);
   font-size:14px;line-height:1.45;box-shadow:var(--shadow-hi);transition:transform .35s cubic-bezier(.22,.8,.3,1),opacity .25s ease}
 .toast.on{transform:translate(-50%,0);opacity:1}
@@ -783,14 +795,16 @@ body[data-view="list"] .browse{display:none}
   font:600 14px/1 var(--sans);white-space:nowrap}
 .tipbtn:hover{filter:brightness(1.05)}
 @media(min-width:1100px){.tipbtn{display:inline-flex;align-items:center}}
-.tipfab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(74px + env(safe-area-inset-bottom));z-index:45;
-  display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 20px 0 16px;border:0;border-radius:999px;
-  background:var(--accent);color:var(--on-accent);font:600 15px/1 var(--sans);box-shadow:var(--shadow-hi);
-  transition:transform .2s ease,opacity .2s ease}
-.tipfab span{font:400 24px/1 var(--serif);margin-top:-2px}
-.tipfab:active{transform:scale(.97)}
-@media(min-width:1100px){.tipfab{display:none}}
-body[data-view="detail"] .tipfab,body[data-sheet="on"] .tipfab{opacity:0;pointer-events:none;transform:translateY(8px)}
+.tipfab{display:none}
+/* Phone: the one action, in the middle of the bottom bar. Accent so it reads as the thing
+   to do, small enough that the four sections around it stay the same size. */
+@media(max-width:1099px){
+  .tipfab{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;align-self:center;
+    height:44px;min-width:64px;margin:0 4px;padding:0 14px 0 11px;border:0;border-radius:999px;
+    background:var(--navy-accent);color:var(--navy);font:600 14px/1 var(--sans);transition:transform .15s ease}
+  .tipfab span{font:400 22px/1 var(--serif);margin-top:-2px}
+  .tipfab:active{transform:scale(.96)}
+}
 
 .tsheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;visibility:hidden;pointer-events:none}
 .tsheet.on{visibility:visible;pointer-events:auto}
@@ -803,7 +817,7 @@ body[data-view="detail"] .tipfab,body[data-sheet="on"] .tipfab{opacity:0;pointer
 .tsheet.on .tspanel{transform:none;opacity:1}
 .tspanel.drop{outline:2px dashed var(--accent);outline-offset:-10px}
 @media(min-width:760px){.tsheet{align-items:center}.tspanel{border-radius:24px;padding:30px 32px;max-height:88%}}
-@media(prefers-reduced-motion:reduce){.tspanel,.tscrim,.tipfab{transition:none}}
+@media(prefers-reduced-motion:reduce){.tspanel,.tscrim,.tipfab{transition:none}.tabn.bump{animation:none}}
 .tshead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .tshead h2{margin:0;font:400 clamp(34px,7vw,44px)/1.02 var(--serif)}
 .tshead h2 em{font-style:italic;color:var(--accent)}

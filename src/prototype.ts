@@ -755,12 +755,18 @@ const phAttrs = (url?: string, name?: string, extra = '', kind?: string) =>
   + (url || kind === undefined ? '' : ' data-kind="' + plateKind(kind) + '"');
 
 function tabs() {
+  /* On a phone, "Paste a tip" lives in the middle of the bottom bar, so nothing floats over
+     the cards. Keep it across redraws of the tabs. */
+  const add = document.getElementById('tipfab');
   $('tabs').innerHTML = '';
-  TABS.forEach((t) => {
+  TABS.forEach((t, i) => {
+    if (add && i === 2) $('tabs').appendChild(add);
     const b = document.createElement('button');
     b.className = 'tab'; b.setAttribute('role', 'tab');
+    b.dataset.k = t.k;
     b.setAttribute('aria-selected', String(t.k === tab));
     b.textContent = t.n;
+    if (t.k === 'saved') { b.append(Object.assign(document.createElement('span'), { className: 'tabn', id: 'tabn' })); }
     b.onclick = () => {
       tab = t.k; manual = false; period = auto(hour);
       if (listOpen) { listOpen = false; history.replaceState(null, '', '/'); document.title = baseTitle; window.scrollTo(0, 0); }
@@ -2727,9 +2733,22 @@ async function shareLink(title: string, url: string, btn?: HTMLElement): Promise
 
 /* The list tray: once anything is saved, the list is one tap from sending, wherever you
    are in the app. Saving and sharing used to be two screens apart. */
+let lastCount = -1;
 function updateTray() {
   let tr = document.getElementById('tray');
   const n = saved.places.length;
+  /* The Saved tab carries the count, so a save visibly lands somewhere without a second
+     bar over the cards. It gives one small bump when the count goes up. */
+  const badge = document.getElementById('tabn');
+  if (badge) {
+    badge.textContent = n ? String(n) : '';
+    badge.hidden = !n;
+    badge.parentElement?.setAttribute('aria-label', n ? 'Saved, ' + n + (n === 1 ? ' place' : ' places') : 'Saved');
+    if (lastCount >= 0 && n > lastCount) {
+      badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
+    }
+  }
+  lastCount = n;
   const show = n > 0 && tab !== 'saved' && document.body.dataset.view === 'browse';
   if (!tr) {
     if (!show) return;

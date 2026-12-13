@@ -59,15 +59,18 @@ let mode: 'near' | 'occasion' | 'who' = 'occasion';
 
 export function initTips(deps: TipDeps): void {
   D = deps;
-  /* The phone's pill sits above the tab bar; the desktop button sits in the header. Both
-     are direct children of <body> or the header, never of a transformed parent (§12). */
+  /* The phone's button sits in the bottom bar; the desktop button sits in the header.
+     Neither is inside a transformed parent (§12). */
   const fab = document.createElement('button');
   fab.type = 'button';
   fab.className = 'tipfab';
   fab.id = 'tipfab';
-  fab.innerHTML = '<span aria-hidden="true">+</span>Paste a tip';
+  fab.setAttribute('aria-label', 'Paste a tip');
+  fab.innerHTML = '<span aria-hidden="true">+</span>Tip';
   fab.onclick = () => openTipSheet();
-  document.body.appendChild(fab);
+  /* It sits in the middle of the phone's bottom bar, between the sections. */
+  const bar = document.getElementById('tabs');
+  if (bar) bar.insertBefore(fab, bar.children[2] || null); else document.body.appendChild(fab);
   const hb = document.createElement('button');
   hb.type = 'button';
   hb.className = 'tipbtn';
