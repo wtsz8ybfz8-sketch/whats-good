@@ -306,7 +306,8 @@ const RULES: [RegExp, { occ: string; price?: number; note: string }][] = [
   [/late|after midnight|2am/i, { occ: 'late', note: 'open late' }],
   [/kid|child|family|baby/i, { occ: 'family', note: 'family friendly' }],
   [/date|romantic/i, { occ: 'date', note: 'date night' }],
-  [/coffee|work|laptop|wifi/i, { occ: 'coffee', note: 'laptop friendly' }],
+  [/work|laptop|wifi/i, { occ: 'coffee', note: 'laptop friendly' }],
+  [/coffee|espresso|flat white|latte|cappuccino|cortado/i, { occ: 'coffee', note: 'coffee' }],
 ];
 
 const $ = (id: string) => document.getElementById(id)!;

@@ -39,7 +39,15 @@ export async function richFor(v: Venue): Promise<Rich | undefined> {
   if (!v.citySlug || !v.id.startsWith('eat-ov-')) return undefined;
   const entry = (await load(v.citySlug))[v.id.slice('eat-ov-'.length)];
   if (!entry) return undefined;
-  const photos = (entry.g || []).filter((u) => !isUntrustedPhoto(u) && !/logo|partner|sponsor|award|badge|certif|accredit/i.test(u.split('/').pop() || '')).map((u, i) => ({ url: thumb(u, i ? 520 : 1100), full: large(u) }));
+  /* A PNG named for the venue and nothing else ("Liguria.png") is its logo or a badge. */
+  const named = (u: string) => {
+    const f = (u.split('/').pop() || '').toLowerCase();
+    const stem = f.replace(/\.(png|svg|webp|gif)$/, '');
+    if (stem === f) return false;
+    const key = stem.replace(/[^a-z]/g, '');
+    return key.length >= 3 && v.name.toLowerCase().replace(/[^a-z]/g, '').startsWith(key);
+  };
+  const photos = (entry.g || []).filter((u) => !isUntrustedPhoto(u) && !named(u) && !/logo|partner|sponsor|award|badge|certif|accredit/i.test(u.split('/').pop() || '')).map((u, i) => ({ url: thumb(u, i ? 520 : 1100), full: large(u) }));
   const dishes = (entry.d || []).map((d) => ({ name: d.n, price: d.p }));
   if (photos.length < 2 && !dishes.length) return undefined;
   let site: string | undefined;

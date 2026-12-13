@@ -29,4 +29,13 @@ export const isFlyerPhoto = (url?: string | null): boolean => !!url && FLYER_PHO
 export const SPAM_PHOTO = /gacor|togel|judi|bahis|casino|kasino|1xbet|sbobet|toto-?4d|toto-?macau|slot-?online|situs|maxwin|megabet|bandar/i;
 export const isSpamPhoto = (url?: string | null): boolean => !!url && SPAM_PHOTO.test(url);
 
-export const isUntrustedPhoto = (url?: string | null): boolean => isStorePhoto(url) || isFlyerPhoto(url) || isSpamPhoto(url);
+/**
+ * Pictures of the business, not the food or the room: a chain's "our story" staff shot, its
+ * FAQ or customer-care banner, a logo (WordPress names a cropped site logo "cropped-…"), an
+ * award or "recommended" badge. Read from the file's own name only. Mirrors NOT_PLACE in
+ * scripts/build_venues.py.
+ */
+export const NOT_PLACE_PHOTO = /(^cropped-|(^|[-_ .])(our-?story|history|faqs?|customer-?care|contact(-?us)?|careers?|franchis\w*|logos?|favicon|icon|untitled(-?design)?|lux-?life|awards?|badges?|winners?|recommended|team|staff)([-_ .\d]|$))/i;
+export const isNotPlacePhoto = (url?: string | null): boolean => !!url && NOT_PLACE_PHOTO.test(fileName(url));
+
+export const isUntrustedPhoto = (url?: string | null): boolean => isStorePhoto(url) || isFlyerPhoto(url) || isSpamPhoto(url) || isNotPlacePhoto(url);

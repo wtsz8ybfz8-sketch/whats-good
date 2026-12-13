@@ -81,6 +81,16 @@ SHOP_NAME = re.compile(r"\b(mini ?super|superette|supermarket|hypermarket|spaza|
 # Mirrors SPAM_PHOTO in src/photoTrust.ts: a venue's domain lapsed and was taken over by a
 # gambling site, so its share image is a slot-machine advert. Read from the whole address.
 SPAM = re.compile(r"gacor|togel|judi|bahis|casino|kasino|1xbet|sbobet|toto-?4d|toto-?macau|slot-?online|situs|maxwin|megabet|bandar", re.I)
+# Pictures of the business, not the food or room: "our story" staff shots, FAQ banners, logos,
+# award badges. Read from the file name only. Mirrors NOT_PLACE_PHOTO in src/photoTrust.ts.
+NOT_PLACE = re.compile(r"(^cropped-|(^|[-_ .])(our-?story|history|faqs?|customer-?care|contact(-?us)?|careers?|franchis\w*|logos?|favicon|icon|untitled(-?design)?|lux-?life|awards?|badges?|winners?|recommended|team|staff)([-_ .\d]|$))", re.I)
+
+
+def _not_place(u: str) -> bool:
+    from urllib.parse import unquote, urlparse
+    return bool(NOT_PLACE.search(unquote(urlparse(u).path.rsplit("/", 1)[-1])))
+
+
 # Logos, adverts and packaging among chains' shared photos, picked by eye (scripts/brand-art.txt).
 _BA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand-art.txt")
 BRAND_ART = {l.strip() for l in open(_BA) if l.strip() and not l.startswith("#")} if os.path.exists(_BA) else set()
@@ -94,12 +104,12 @@ def strip_untrusted(venues: list, pages: dict) -> int:
         u = v.get("photo")
         if u and SPAM.search(u):
             v.pop("website", None)
-        if u and (u in BRAND_ART or SPAM.search(u)):
+        if u and (u in BRAND_ART or SPAM.search(u) or _not_place(u)):
             v.pop("photo", None), v.pop("pf", None), v.pop("ps", None)
             n += 1
     for e in pages.values():
         if e.get("g"):
-            e["g"] = [g for g in e["g"] if g not in BRAND_ART and not SPAM.search(g)]
+            e["g"] = [g for g in e["g"] if g not in BRAND_ART and not SPAM.search(g) and not _not_place(g)]
             if not e["g"]:
                 e.pop("g")
     return n
