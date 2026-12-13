@@ -40,6 +40,9 @@ on:
         required: false
   push:
     branches: [main]
+    # A venue data refresh changes no screen worth photographing, and each run here
+    # pushes ci/ios-shots, which used to cost a Vercel deploy of its own.
+    paths-ignore: ['public/data/**']
 
 # NOT cancel-in-progress. Copied from ci.yml, where cancelling a superseded run is
 # right because that job answers "did this commit break a rule" and a newer commit
@@ -205,6 +208,9 @@ jobs:
           for f in shots/*.png; do sips -Z 800 "$f" >/dev/null 2>&1 || true; done
           grep PROBE_RESULT server.log > shots/PROBE.txt 2>/dev/null || echo "none" > shots/PROBE.txt
           echo "commit ${{ github.sha }} — $(date -u)" > shots/README.txt
+          # Screenshots only: tell Vercel never to deploy this branch. Each push here was a
+          # failed preview build that counted against the free plan's daily deploy limit.
+          echo '{"git":{"deploymentEnabled":false}}' > shots/vercel.json
           cd shots
           git init -q .
           git config user.email noreply@anthropic.com

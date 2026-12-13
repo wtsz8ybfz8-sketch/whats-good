@@ -21,6 +21,10 @@ on:
     paths: ['scripts/build_venues.py', '.github/workflows/venues.yml']
 permissions:
   contents: write
+# Two refreshes at once would each push a commit, so the second waits for the first.
+concurrency:
+  group: venues-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -40,7 +44,7 @@ jobs:
           print('cities=' + json.dumps([c for c in b.CITIES if not only or c in only]))
           " >> "$GITHUB_OUTPUT"
   # One job per city, so a city on the other side of the world never waits on, or times out,
-  # the rest. Each commits only its own two files.
+  # the rest. Each uploads only its own two files; the publish job commits them together.
   build:
     needs: plan
     if: ${{ !inputs.recipes }}
@@ -59,15 +63,41 @@ jobs:
       - env:
           ONLY: ${{ matrix.city }}
         run: python scripts/build_venues.py ${{ inputs.finish && '--finish' || '' }}
+      # Hand the two files to the publish job instead of pushing from here. One push per
+      # city meant one Vercel deploy per city, which used up the free plan's daily deploy
+      # limit and held back real site fixes.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data-${{ matrix.city }}
+          path: |
+            public/data/${{ matrix.city }}.json
+            public/data/${{ matrix.city }}-pages.json
+          if-no-files-found: error
+          retention-days: 3
+  # Every city that built goes into ONE commit, so a refresh is one deploy, not one per city.
+  # Runs even if some cities failed, so one slow city never holds back the rest.
+  publish:
+    needs: build
+    if: ${{ always() && !cancelled() && needs.build.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: data-*
+          merge-multiple: true
+          path: public/data
       - name: Commit data
         run: |
           git config user.name "venue-data-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add public/data/${{ matrix.city }}.json public/data/${{ matrix.city }}-pages.json
+          git add public/data/*.json
           git diff --cached --quiet && exit 0
-          git commit -m "Refresh ${{ matrix.city }} venue data (Overture Places + venues' own photos)"
+          n=$(git diff --cached --name-only -- 'public/data/*-pages.json' | wc -l | tr -d ' ')
+          git commit -m "Refresh venue data for $n cities (Overture Places + venues' own photos)"
           # Back to the branch it ran on: a run on a preview branch must never write to main.
-          # Other cities push at the same time, so retry the rebase a few times.
           for i in 1 2 3 4 5; do
             git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
             sleep $((i * 7))
