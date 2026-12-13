@@ -5,6 +5,7 @@
  *
  * Returns [] when the city has no file, so `fetchVenues` falls through to Google, then OSM.
  */
+import { isStorePhoto } from './photoTrust';
 import { Venue } from './venue';
 
 interface CityVenue {
@@ -297,11 +298,12 @@ export async function fetchCityVenues(
     return n;
   };
   /* With no position to sort by, the place that tells you more about itself leads. */
+  const okPhoto = (v: CityVenue) => !!v.photo && !isStorePhoto(v.photo);
   const rich = (v: CityVenue) => Number(!!specFor(v)) + Number(!!v.about) + Number(!!v.menu);
   const rank = (list: CityVenue[]) => list
     .map((v) => ({ v, d: coords ? km(coords, v.lat, v.lon) : 0 }))
     /* Photographed venues lead: a decision is easier over a picture. Then nearest, then confidence. */
-    .sort((a, b) => Number(!!b.v.photo) - Number(!!a.v.photo) || a.d - b.d
+    .sort((a, b) => Number(okPhoto(b.v)) - Number(okPhoto(a.v)) || a.d - b.d
       || rich(b.v) - rich(a.v) || (b.v.confidence ?? 0) - (a.v.confidence ?? 0))
     .map((x) => x.v);
   const scored = pool.map((v) => ({ v, s: score(v) }));
@@ -333,8 +335,8 @@ export async function fetchCityVenues(
     latitude: v.lat,
     longitude: v.lon,
     phone: v.phone || '',
-    photoUrl: v.photo ? sized(v.photo, 720) : undefined,
-    photoNote: v.photo && v.pf === 's' && v.ps ? `Photo from ${v.ps}, the brand's own site` : undefined,
+    photoUrl: v.photo && !isStorePhoto(v.photo) ? sized(v.photo, 720) : undefined,
+    photoNote: v.photo && !isStorePhoto(v.photo) && v.pf === 's' && v.ps ? `Photo from ${v.ps}, the brand's own site` : undefined,
     spend: v.spend,
     priceTier: /^[R$€£]{1,4}$/.test(v.price || '') ? (v.price!.length as 1 | 2 | 3 | 4) : undefined,
     about: ownWords(v),

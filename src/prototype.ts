@@ -697,9 +697,16 @@ function dressTiles(urls: string[]) {
 }
 
 /** Every `.ph` panel in the app: a real photograph, or its monogram plate. */
-const phAttrs = (url?: string, name?: string, extra = '') =>
+/* A venue card with no photo gets the plate for its kind of place (cafe, bar, bakery or any
+   other place to eat) and its kind in words, instead of initials. */
+const plateKind = (c = '') => /caf|coffee|tea\b|espresso|roast/i.test(c) ? 'cup'
+  : /\bbar\b|pub|wine|beer|brew|cocktail|lounge|tavern/i.test(c) ? 'glass'
+  : /bak|pastr|patisser|dessert|ice.?cream|donut|cake|confection/i.test(c) ? 'bread' : 'plate';
+const phAttrs = (url?: string, name?: string, extra = '', kind?: string) =>
   'class="' + (extra ? extra + ' ' : '') + 'ph' + phStyle(url) + '"'
-  + (url ? '' : ' data-mono="' + esc(monogram(name)) + '"');
+  + (url ? '' : ' data-mono="' + esc(monogram(name)) + '"')
+  + (url || kind === undefined ? '' : ' data-kind="' + plateKind(kind) + '"'
+    + (kind && kind.length <= 22 ? ' data-label="' + esc(kind) + '"' : ''));
 
 function tabs() {
   $('tabs').innerHTML = '';
@@ -1284,7 +1291,7 @@ async function render() {
     const reason = lead ? pickReason(v) : '';
     const said = verdicts[v.name];
     c.innerHTML = (lead ? '<p class="pk">' + esc(pickLabel()) + '</p>' : '')
-      + '<div ' + phAttrs(v.photoUrl, v.name, 'th') + '>'
+      + '<div ' + phAttrs(v.photoUrl, v.name, 'th', v.cuisine || '') + '>'
       + (lead && v.photoUrl ? '<span class="ov"><h3>' + esc(v.name) + '</h3></span>' : '') + '</div>'
       + '<div style="min-width:0;flex:1">'
       + (lead && v.photoUrl ? '' : '<h3>' + esc(v.name) + '</h3>') + '<p>' + esc(sub) + '</p>'
@@ -2048,7 +2055,7 @@ function nearbyHtml(v: Venue, idx: number): string {
   if (!near.length) return '';
   return '<section class="near" aria-label="More nearby"><h3>More for ' + esc(label(picked || 'local').toLowerCase()) + ' nearby</h3>'
     + '<div class="ngrid">' + near.map(({ o, i, d }) =>
-      '<button type="button" class="ncard" data-i="' + i + '"><span ' + phAttrs(o.photoUrl, o.name, 'nth') + '></span>'
+      '<button type="button" class="ncard" data-i="' + i + '"><span ' + phAttrs(o.photoUrl, o.name, 'nth', o.cuisine || '') + '></span>'
       + '<b>' + esc(o.name) + '</b><span class="nm">' + esc([o.cuisine, formatDistance(d!, distanceLocale()) + ' away'].filter(Boolean).join(' · ')) + '</span></button>').join('')
     + '</div></section>';
 }

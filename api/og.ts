@@ -139,7 +139,10 @@ export default async function handler(req: Req, res: Res): Promise<void> {
       try {
         const u = new URL(raw, got.final);
         u.protocol = 'https:';
-        if (!BAD.test(u.pathname)) photo = u.toString();
+        /* A shop's share image is a product, not the food or the place (see src/photoTrust.ts). */
+        const product = /product/i.test(metaContent(got.page, 'og:type') || '')
+          || /\/cdn\/shop\/|cdn\.shopify\.com|\/products?\//i.test(u.toString());
+        if (!BAD.test(u.pathname) && !product) photo = u.toString();
       } catch { /* not a URL */ }
     }
   }
