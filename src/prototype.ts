@@ -40,7 +40,7 @@ import { fetchVenues, detectCityFromCoords } from './placesService';
 import { formatDistance, formatQuantity } from './locale';
 import {
   isAuthConfigured, sendMagicLink, captureSessionFromUrl, restoreSession, signOut,
-  mountGoogleButton, takeAuthErrorFromUrl,
+  takeAuthErrorFromUrl,
   signInWithGoogle,
   type AuthSession,
 } from './auth';
@@ -324,6 +324,8 @@ const saved: { places: string[]; recipes: string[] } = readLocal();
 const LOOKING = '<div class="lsk" role="status"><span class="visually-hidden">Looking…</span><i class="lsk-pick"></i><i></i><i></i><i></i></div>';
 let session: AuthSession | null = null;
 /* A failed provider sign-in used to land back on the page with nothing said at all. */
+let justSignedIn = false;
+let syncFailed = false;
 let authNote: string | null = null;
 let savedSeg: 'places' | 'lists' | 'recipes' = 'places';
 const isSaved = (t: 'places' | 'recipes', n: string) => saved[t].includes(n);
@@ -970,14 +972,13 @@ function renderSaved() {
      and never between a person and the thing they came to do. */
   const account = session
     ? '<div class="who"><b>' + esc(session.email) + '</b>'
-        + '<span>' + total + ' saved · on every device you sign in on</span>'
+        + (syncFailed
+          ? '<span class="simsg bad" role="status">Your saves didn’t reach your account just now. They’re safe on this phone, and they sync next time you open the app.</span>'
+          : '<span>' + total + ' saved · on every device you sign in on</span>')
         + '<button class="savebtn" id="so">Sign out</button></div>'
     : isAuthConfigured()
       ? '<div class="who acct"><b>' + (total ? 'Keep these on every device' : 'Saved things on another device?') + '</b>'
           + '<span>' + (total ? 'They’re on this phone for now. Sign in and they follow you.' : 'Sign in to bring them here.') + '</span>'
-          /* Google's own button goes in #gsi; the plain one is only the fallback for
-             when Google's script is blocked, and is hidden once the real one renders. */
-          + '<div id="gsi" class="gsi"></div>'
           + '<button id="goog" class="gbtn" type="button">'
           + 'Continue with Google</button>'
           + '<form id="sif" class="siform"><input id="em" type="email" required '
@@ -1131,16 +1132,10 @@ function renderSaved() {
     };
   });
 
+  /* One Google path for every browser: a full-page redirect through Supabase. Google's own
+     popup button is switched off (see auth.ts) because it fails on iPhone. */
   const goog = document.getElementById('goog');
-  if (goog) goog.onclick = () => signInWithGoogle();
-  const gsiSlot = document.getElementById('gsi');
-  if (gsiSlot && goog) {
-    void mountGoogleButton(gsiSlot, async (out) => {
-      if (out.session) { authNote = null; await adoptSession(out.session); return; }
-      const msg = document.getElementById('simsg');
-      if (msg) { msg.textContent = out.error || ''; msg.className = 'simsg bad'; }
-    }).then((ok) => { if (ok) goog.hidden = true; });
-  }
+  if (goog) goog.onclick = () => { (goog as HTMLButtonElement).disabled = true; signInWithGoogle(); };
   const form = document.getElementById('sif') as HTMLFormElement | null;
   if (form) {
     form.onsubmit = async (e) => {
@@ -2903,8 +2898,18 @@ async function savedRefs(): Promise<{ refs: string[]; missing: number }> {
 async function adoptSession(s: AuthSession) {
   session = s;
   const merged = await mergeLocalIntoRemote(s);
-  saved.places = merged.places;
-  saved.recipes = merged.recipes;
+  saved.places = merged.list.places;
+  saved.recipes = merged.list.recipes;
+  syncFailed = !merged.ok;
+  if (justSignedIn) {
+    /* Coming back from Google or the email link: show them where their list now lives,
+       instead of dropping them on the Eat tab with no sign anything happened. */
+    justSignedIn = false;
+    tab = 'saved';
+    if (booted) build();
+    toast(syncFailed ? 'Signed in, but your saves didn’t reach your account. They’re safe on this device.' : 'Signed in. Your saves are on your account now.');
+    return;
+  }
   if (tab === 'saved') renderSaved();
 }
 
@@ -2912,7 +2917,9 @@ async function adoptSession(s: AuthSession) {
   if (!isAuthConfigured()) return;
   authNote = takeAuthErrorFromUrl();
   if (authNote) { tab = 'saved'; if (booted) build(); return; }
-  const s = (await captureSessionFromUrl()) || (await restoreSession());
+  const fresh = await captureSessionFromUrl();
+  if (fresh) justSignedIn = true;
+  const s = fresh || (await restoreSession());
   if (s) await adoptSession(s);
 })();
 

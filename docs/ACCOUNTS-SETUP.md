@@ -1,5 +1,18 @@
 # Accounts — what already exists, and the one thing still missing
 
+> **Current state, 16 Dec 2026.** The live project is `ibdnalmezctixgvjjwtm`, not the
+> Lovable ref named below. Checked that day: email sign-in and saved_items sync work
+> (one account, a save synced on 13 Dec). Google is switched on, but no Google sign-in
+> has ever finished: Supabase's auth log shows Google answering `invalid_client`, "The
+> provided client secret is invalid". Fix: in Google Cloud → Credentials, open OAuth
+> client `750718763855-pcqi…`, add a new client secret, and paste it into Supabase →
+> Authentication → Sign In / Providers → Google → Client Secret. Supabase's built-in
+> mail only delivers to the project's team, so email sign-in works for the owner only
+> until a custom SMTP sender is set up. Preview URLs are not in Redirect URLs, so a
+> preview's sign-in returns to the live site unless a pattern such as
+> `https://*-nizzle-s-projects.vercel.app/**` is added.
+
+
 ## The correction that produced this file
 
 An earlier pass in this session said "there is no Supabase project, create one, here is

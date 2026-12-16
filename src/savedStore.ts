@@ -16,8 +16,11 @@
  */
 import type { AuthSession } from './auth';
 
+/* Same default as auth.ts. This used to name the Lovable build's project, which is not
+   this app's database, so a deployment without VITE_SUPABASE_URL would have signed in
+   against one project and saved to another. */
 const URL_BASE = (import.meta.env.VITE_SUPABASE_URL as string | undefined)
-  || 'https://jpgycbnpfckabkjhyzbk.supabase.co';
+  || 'https://ibdnalmezctixgvjjwtm.supabase.co';
 const ANON_KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)
   || (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined);
 
@@ -154,19 +157,23 @@ export async function removeRemote(session: AuthSession, kind: SavedKind, name: 
  * signing in is pushed to the account; the returned list is the union, so the tab shows
  * one list rather than two competing ones.
  */
-export async function mergeLocalIntoRemote(session: AuthSession): Promise<SavedList> {
+export async function mergeLocalIntoRemote(session: AuthSession): Promise<{ list: SavedList; ok: boolean }> {
   const local = readLocal();
-  const remote = (await fetchRemote(session)) ?? { places: [], recipes: [] };
+  const fetched = await fetchRemote(session);
+  /* A failed read used to be treated as an empty account, and nothing told the person
+     their saves had not reached it. Now the caller hears about it and can say so. */
+  let ok = fetched !== null;
+  const remote = fetched ?? { places: [], recipes: [] };
 
   const pending: Promise<boolean>[] = [];
   (['places', 'recipes'] as SavedKind[]).forEach((kind) => {
     local[kind].filter((n) => !remote[kind].includes(n))
       .forEach((n) => { pending.push(addRemote(session, kind, n, readDetails()[n])); remote[kind].push(n); });
   });
-  if (pending.length) await Promise.all(pending);
+  if (pending.length && (await Promise.all(pending)).some((r) => !r)) ok = false;
 
   /* The local copy stays as a mirror, so a reload renders instantly and an offline
      session still shows the list it had. The account remains the source of truth. */
   writeLocal(remote);
-  return remote;
+  return { list: remote, ok };
 }

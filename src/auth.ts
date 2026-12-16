@@ -84,10 +84,26 @@ export async function sendMagicLink(email: string): Promise<{ ok: boolean; error
     // Supabase returns a JSON body with msg/error_description; anything else is a network
     // or gateway failure and gets a generic line rather than a raw status code.
     const body = await res.json().catch(() => null);
-    return { ok: false, error: body?.msg ?? body?.error_description ?? 'That did not go through. Try again.' };
+    return { ok: false, error: emailError(res.status, body?.error_code || body?.code, body?.msg || body?.error_description) };
   } catch {
     return { ok: false, error: 'No connection. Check your network and try again.' };
   }
+}
+
+/* Supabase's own wording ("Email address not authorized") means nothing to someone on a
+ * phone. The first case matters most: until the project has its own mail service,
+ * Supabase only delivers sign-in emails to the project team's addresses, so a stranger
+ * who types their email gets this, and should be pointed at Google instead. */
+function emailError(status: number, code?: string, raw?: string): string {
+  const c = String(code || raw || '').toLowerCase();
+  if (c.includes('not_authorized') || c.includes('not authorized')) {
+    return 'Email sign-in can’t reach that address yet. Continue with Google instead, and your saves come with you.';
+  }
+  if (status === 429 || c.includes('rate_limit') || c.includes('rate limit')) {
+    return 'Too many sign-in emails went out in the last hour. Continue with Google, or try the email again later.';
+  }
+  if (c.includes('invalid')) return 'That email address doesn’t look right. Check it and try again.';
+  return 'That didn’t go through. Try again in a moment.';
 }
 
 /**
@@ -306,7 +322,17 @@ export function signOut(): void {
   }
 }
 
-/* ─── Google's own button ─────────────────────────────────────────────────────────────
+/* ─── Google's own button (not used at the moment) ─────────────────────────────────────
+ *
+ * Switched off on 16 Dec 2026. It runs Google's popup, which Google says does not work on
+ * iPhone ("redirect mode is required for iOS") and which this site's
+ * Cross-Origin-Opener-Policy: same-origin header breaks wherever the browser has no
+ * FedCM. Its client ID's Authorised JavaScript origins have also never been confirmed.
+ * The Saved tab's button uses signInWithGoogle() above, a full-page redirect that works
+ * on every browser. Bring this back only after the origin is confirmed in Google Cloud
+ * and it has been tried on an iPhone.
+ *
+ * ─── What it was for ─────────────────────────────────────────────────────────────
  *
  * The redirect above sends people through Supabase's OAuth endpoint, so Google's screen
  * reads "Sign in to <project-ref>.supabase.co": a random string that looks like a

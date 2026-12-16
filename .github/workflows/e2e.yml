@@ -19,6 +19,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Build the site
+        # A dummy browser key, so the Saved tab's sign-in block renders. The sign-in tests
+        # answer every Supabase call themselves; a dummy key means nothing in CI can reach
+        # a real account or send a real email.
+        env:
+          VITE_SUPABASE_PUBLISHABLE_KEY: e2e-dummy-key
         run: npm ci && npm run build
       - name: Serve the build
         run: (npx vite preview --port 4173 --strictPort > preview.log 2>&1 &) && npx --yes wait-on -t 60000 http://localhost:4173/
