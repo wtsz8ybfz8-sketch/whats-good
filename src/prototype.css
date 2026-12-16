@@ -1157,3 +1157,6 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 .tcalc-out p{grid-column:1/-1;margin:0;color:var(--ink3);font-size:14px}
 @media(prefers-reduced-motion:reduce){.tvc-bar,.tpick{transition:none}}
 @media(max-width:519px){.tdock-lead{display:none}.tbl-dockin .tbl-go{flex:1}}
+
+/* The table band belongs to going out, not cooking in or the saved list. */
+body[data-tab="cook"] .tband,body[data-tab="saved"] .tband{display:none}
