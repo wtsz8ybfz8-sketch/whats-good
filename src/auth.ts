@@ -443,7 +443,9 @@ export async function mountGoogleButton(
 function friendlyAuthError(raw?: string): string {
   const r = (raw || '').toLowerCase();
   if (r.includes('cancel') || r.includes('access_denied')) return 'Sign-in was cancelled. Your saved places are still here on this device.';
-  return 'Google sign-in didn’t go through, so you’re still signed out. Your saved places are safe on this device. Try again, or use the email link instead.';
+  /* Only point at the email link when the email box is on (VITE_EMAIL_SIGNIN, see renderSaved). */
+  return 'Google sign-in didn’t go through, so you’re still signed out. Your saved places are safe on this device. '
+    + (import.meta.env.VITE_EMAIL_SIGNIN === '1' ? 'Try again, or use the email link instead.' : 'Try again in a moment.');
 }
 
 /**
