@@ -38,6 +38,7 @@ import { fetchVenues, detectCityFromCoords } from './placesService';
  * imported them, which is the only reason the bug survived (CLAUDE.md §6).
  */
 import { formatDistance, formatQuantity } from './locale';
+import { ratingRef, countsFor, cached, rate, cardLine, pageLine } from './ratings';
 import {
   isAuthConfigured, sendMagicLink, captureSessionFromUrl, restoreSession, signOut,
   mountGoogleButton, takeAuthErrorFromUrl,
@@ -1247,11 +1248,13 @@ const sliderState = () => ({
 
 /* "Tonight's pick" at 20:00, "Your pick for lunch" at 13:00: the label follows the clock
    the header already shows, so it never says tonight at breakfast. */
-/* "Worth it?" — the reader's own verdict on a place they have been. Kept on this device
-   (no shared table exists yet), and it changes the result: a "not for me" place is never
-   the pick and sinks to the end of the list; a "worth it" place says so on its row. */
+/* "Worth it?" — the reader's own verdict on a place they have been. Kept on this device,
+   where it changes the result: a "not for me" place is never the pick and sinks to the end
+   of the list; a "worth it" place says so on its row. It is also sent to the shared score
+   (ratings.ts), which every card shows once a place has three ratings. */
 type Verdict = 'yes' | 'no';
 const VERDICT_KEY = 'wg_verdict';
+let rateSeq = 0;
 function readVerdicts(): Record<string, Verdict> {
   try { return JSON.parse(localStorage.getItem(VERDICT_KEY) || '{}') || {}; } catch { return {}; }
 }
@@ -1557,6 +1560,8 @@ async function render() {
     if (lead) c.classList.add('pick');
     const reason = lead ? pickReason(v) : '';
     const said = verdicts[v.name];
+    const rr = ratingRef(placeRef(v), v.id);
+    const rline = rr ? cardLine(cached(rr)) : '';
     c.innerHTML = (lead ? '<p class="pk">' + esc(pickLabel(v)) + '</p>' : '')
       + '<div ' + phAttrs(v.photoUrl, v.name, 'th', v.cuisine || '') + '>'
       + (lead && v.photoUrl ? '<span class="ov"><h3>' + esc(v.name) + '</h3></span>' : '') + '</div>'
@@ -1566,6 +1571,7 @@ async function render() {
       + (reason ? '<p class="why">' + esc(reason) + '</p>' : '')
       + '<div class="exit">'
       + status
+      + (rr ? '<span class="cmt rt" data-rr="' + esc(rr) + '"' + (rline ? '' : ' hidden') + '>' + esc(rline) + '</span>' : '')
       + (meta ? '<span class="cmt">' + esc(meta) + '</span>' : '')
       + saveBtn('places', v.name) + '</div>'
       + '</div>';
@@ -1606,9 +1612,27 @@ async function render() {
     card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
   });
   lazyOwnPhotos(venues);
+  void fillCardRatings();
   const shots = venues.map((v) => v.photoUrl).filter((u): u is string => !!u);
   dressTiles(shots);
   savePhotos(city + '|' + tab, shots);
+}
+
+/* The shared "Worth it?" score on each card, read in one call for the whole list. A card
+   shows nothing until its place has enough ratings to be a score (ratings.ts, MIN). */
+async function fillCardRatings() {
+  const spans = [...document.querySelectorAll<HTMLElement>('#list .card .rt[data-rr]')];
+  if (!spans.length) return;
+  const got = await countsFor(spans.map((s) => s.dataset.rr || ''));
+  spans.forEach((s) => paintCardRating(s.dataset.rr || '', got.get(s.dataset.rr || '')));
+}
+function paintCardRating(rr: string, c?: { yes: number; total: number }) {
+  document.querySelectorAll<HTMLElement>('#list .card .rt[data-rr]').forEach((s) => {
+    if (s.dataset.rr !== rr) return;
+    const line = cardLine(c);
+    s.textContent = line;
+    s.hidden = !line;
+  });
 }
 
 /* Cards with no photo of their own fill in once they are near the screen; the list never
@@ -1835,6 +1859,7 @@ function venue(idx: number, hop = false) {
       : null,
   ].filter(Boolean) as [string, string, string][];
   const unpublished = v.openNow === undefined && typeof v.priceTier !== 'number' && !v.spend;
+  const vrr = ratingRef(placeRef(v), v.id);
 
   $('detail').innerHTML =
     '<button class="back" id="bk">← Back to ' + esc(label(picked || 'local')) + '</button>'
@@ -1892,9 +1917,10 @@ function venue(idx: number, hop = false) {
       + (v.externalLink && !v.menuUrl ? '<a class="cta2" style="text-align:center;text-decoration:none" href="' + esc(v.externalLink) + '" target="_blank" rel="noopener noreferrer">' + (v.hasOwnWebsite ? 'Their site' : 'Find online') + '</a>' : '')
       + '<button class="cta2" id="sv" aria-pressed="' + isSaved('places', v.name) + '">' + (isSaved('places', v.name) ? 'Saved' : 'Save') + '</button>'
       + '<button class="cta2" id="al" type="button" data-n="' + esc(v.name) + '">' + listLabel(listsWith(v.name)) + '</button>'
-      + '<div class="verdict" role="group" aria-label="Been here? Worth it?"><p>Been here?</p>'
+      + '<div class="verdict" role="group" aria-labelledby="vq"><p id="vq">Been here? Was it worth it?</p>'
         + '<button type="button" class="vb" data-v="yes" aria-pressed="' + (readVerdicts()[v.name] === 'yes') + '">Worth it</button>'
-        + '<button type="button" class="vb" data-v="no" aria-pressed="' + (readVerdicts()[v.name] === 'no') + '">Not for me</button></div>'
+        + '<button type="button" class="vb" data-v="no" aria-pressed="' + (readVerdicts()[v.name] === 'no') + '">Not for me</button>'
+        + (vrr ? '<p class="vsum" id="vsum" aria-live="polite">' + esc(pageLine(cached(vrr))) + '</p>' : '') + '</div>'
       + '<div class="elsewhere"><p>Reviews and booking elsewhere</p>'
         + '<a class="cta2" href="' + esc(lookUpOn('dineplan.com/restaurant', v)) + '" target="_blank" rel="noopener noreferrer">Find on Dineplan</a>'
         + '<a class="cta2" href="' + esc(lookUpOn('eatout.co.za', v)) + '" target="_blank" rel="noopener noreferrer">Find on Eat Out</a></div>'
@@ -1939,6 +1965,20 @@ function venue(idx: number, hop = false) {
       setVerdict(v.name, on ? b.dataset.v as Verdict : null);
       document.querySelectorAll('.verdict .vb').forEach((o) =>
         o.setAttribute('aria-pressed', String(on && o === b)));
+      /* Shared too: the newest tap wins if two are in flight. */
+      if (vrr) {
+        const mine = ++rateSeq;
+        void rate(vrr, on ? b.dataset.v === 'yes' : null).then((c) => {
+          if (mine !== rateSeq) return;
+          const sum = document.getElementById('vsum');
+          if (c) {
+            if (sum && $('detail').dataset.vid === v.id) sum.textContent = pageLine(c);
+            paintCardRating(vrr, c);
+          } else if (sum && $('detail').dataset.vid === v.id) {
+            sum.textContent = 'Couldn’t add that to the shared score just now. It’s kept on this device.';
+          }
+        });
+      }
       /* The row in the list says it too, without waiting for the next search. */
       const row = [...document.querySelectorAll<HTMLElement>('#list .card')]
         .find((c) => c.dataset.name === v.name);
@@ -1952,6 +1992,10 @@ function venue(idx: number, hop = false) {
         }
       }
     };
+  });
+  if (vrr) void countsFor([vrr]).then((got) => {
+    const sum = document.getElementById('vsum');
+    if (sum && $('detail').dataset.vid === v.id && got.has(vrr)) sum.textContent = pageLine(got.get(vrr));
   });
   void venueFacts(v);
   void venueMoment(v);
