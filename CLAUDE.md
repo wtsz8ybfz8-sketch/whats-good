@@ -47,3 +47,6 @@ redesign or new look. `.mcp.json` names two MCP servers every session gets from 
 `playwright` (open the page, click, read the console, screenshot at 390 and 1280 wide).
 The app is not React, so shadcn components land in `design/shadcn/` as a reference shelf
 and are rebuilt in `src/` with the site's tokens; `design/shadcn/tokens.css` maps the names.
+`.claude/launch.json` sets up the live preview in the Claude desktop app (Code tab): Claude runs
+`npm run dev` on port 3000 and checks each edit with a screenshot. Iterate there, then push once
+per finished change; the release flow is unchanged.

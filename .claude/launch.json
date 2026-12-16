@@ -1,11 +1,17 @@
+// Live preview for the Claude desktop app (Code tab, Browser pane).
+// Claude starts the dev server, shows the site and checks each edit with a
+// screenshot before replying. Vite reloads changes in place, so there is no
+// build or push per look. Release still follows .claude/rules/release-flow.md.
 {
   "version": "0.0.1",
+  "autoVerify": true,
   "configurations": [
     {
       "name": "whats-good",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
-      "port": 3000
+      "port": 3000,
+      "autoPort": false
     }
   ]
 }
