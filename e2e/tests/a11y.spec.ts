@@ -28,9 +28,11 @@ test('every keyboard stop shows one ring, at 3:1, not cut off', async ({ page })
   await home(page);
   const problems: string[] = [];
   for (const theme of ['light', 'dark']) {
-  await page.evaluate((theme) => { document.documentElement.dataset.theme = theme; window.scrollTo(0, 0); (document.activeElement as HTMLElement | null)?.blur(); }, theme);
+  /* blur() does not move Chrome's Tab starting point, so start each theme from the logo. */
+  await page.evaluate((theme) => { document.documentElement.dataset.theme = theme; window.scrollTo(0, 0); (document.querySelector('.logo') as HTMLElement).focus(); }, theme);
   for (let i = 0; i < 25; i++) {
     await page.keyboard.press('Tab');
+    await page.waitForTimeout(150);
     const p = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
@@ -82,7 +84,7 @@ test('every keyboard stop shows one ring, at 3:1, not cut off', async ({ page })
           const clipY = /hidden|clip|auto|scroll/.test(s.overflowY);
           const clipX = /hidden|clip|auto|scroll/.test(s.overflowX);
           if ((clipY && (ring.t < ar.top - 1 || ring.b > ar.bottom + 1)) || (clipX && (ring.l < ar.left - 1 || ring.rt > ar.right + 1))) {
-            issues.push('ring cut off by ' + a.tagName.toLowerCase() + (a.className ? '.' + String(a.className).split(' ')[0] : ''));
+            issues.push('ring cut off by ' + a.tagName.toLowerCase() + (a.className ? '.' + String(a.className).split(' ')[0] : '') + ` (ring ${[ring.t, ring.rt, ring.b, ring.l].map(Math.round)} box ${[ar.top, ar.right, ar.bottom, ar.left].map(Math.round)})`);
             break;
           }
         }

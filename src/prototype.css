@@ -109,8 +109,8 @@ h1,h2,h3{overflow-wrap:break-word;min-width:0}
 .top :focus-visible,.hero :focus-visible{outline-color:var(--navy-accent)}
 .hero .search :focus-visible{outline-color:var(--accent)}
 .tab:focus-visible{outline-offset:-2px}
-/* The mood row and the desktop filter rail scroll, so a ring drawn outside a control is cut off: draw it inside. */
-.grid :focus-visible,.rail :focus-visible{outline-offset:-2px}
+/* The mood row and filter rail scroll (both sit in .rail), so a ring drawn outside a control is cut off: draw it inside. */
+.rail :focus-visible{outline-offset:-2px}
 .search:focus-within{box-shadow:0 0 0 2px var(--navy-accent),0 10px 30px rgba(0,0,0,.25)}
 .icb{width:40px;height:40px;display:grid;place-items:center;background:var(--navy2);border:1px solid var(--navy-line);
   border-radius:var(--r3)}
