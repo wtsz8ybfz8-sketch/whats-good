@@ -4,7 +4,17 @@ import { expect, test as base, type Page } from '@playwright/test';
    Vercel, the free street-photo proxy is outside our control, and remote images can 404. */
 const IGNORE = /_vercel\/insights|api\/(street|place)|Failed to load resource|favicon|net::ERR_INTERNET_DISCONNECTED|net::ERR_NAME_NOT_RESOLVED/;
 
-type Fixtures = { errors: string[] };
+/* The shared "Worth it?" score talks to the real Supabase project. No test may write to
+   it, so every test answers those two calls from this in-memory stand-in instead. A test
+   can seed totals (`seed`), make the calls fail (`down`) and read what was sent (`sent`). */
+export type RatingsMock = {
+  seed: (place: string, yes: number, total: number) => void;
+  /** Totals for every place nobody seeded. */
+  every: (yes: number, total: number) => void;
+  down: (on: boolean) => void;
+  sent: { place: string; worth: boolean | null }[];
+};
+type Fixtures = { errors: string[]; ratings: RatingsMock };
 export const test = base.extend<Fixtures>({
   errors: async ({ page }, use) => {
     const errors: string[] = [];
@@ -12,6 +22,32 @@ export const test = base.extend<Fixtures>({
     page.on('console', (m) => { if (m.type() === 'error' && !IGNORE.test(m.text())) errors.push('console: ' + m.text().slice(0, 300)); });
     await use(errors);
   },
+  ratings: [async ({ page }, use) => {
+    const base = new Map<string, { yes: number; total: number }>();
+    const votes = new Map<string, Map<string, boolean>>();
+    let isDown = false;
+    let all = { yes: 0, total: 0 };
+    const sent: RatingsMock['sent'] = [];
+    const totals = (place: string) => {
+      const b = base.get(place) || all;
+      const v = [...(votes.get(place)?.values() || [])];
+      return { yes: b.yes + v.filter(Boolean).length, total: b.total + v.length };
+    };
+    await page.route(/\/rest\/v1\/rpc\/(rate_place|place_rating_counts)/, async (route) => {
+      const body = JSON.parse(route.request().postData() || '{}');
+      if (isDown) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"down"}' });
+      if (route.request().url().includes('rate_place')) {
+        sent.push({ place: body.p_place, worth: body.p_worth });
+        const m = votes.get(body.p_place) || new Map<string, boolean>();
+        if (body.p_worth === null) m.delete(body.p_token); else m.set(body.p_token, body.p_worth);
+        votes.set(body.p_place, m);
+        return route.fulfill({ contentType: 'application/json', body: JSON.stringify([totals(body.p_place)]) });
+      }
+      const rows = (body.p_places as string[]).map((place) => ({ place, ...totals(place) })).filter((r) => r.total > 0);
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(rows) });
+    });
+    await use({ seed: (place, yes, total) => base.set(place, { yes, total }), every: (yes, total) => { all = { yes, total }; }, down: (on) => { isDown = on; }, sent });
+  }, { auto: true }],
 });
 export { expect };
 
