@@ -987,7 +987,8 @@ function renderSaved() {
           + 'placeholder="or your email address" autocomplete="email" aria-label="Email address">'
           + '<button id="si" type="submit">Email me a link</button></form>'
           + '<span id="simsg" class="simsg' + (authNote ? ' bad' : '') + '" role="status">'
-          + esc(authNote || '') + '</span></div>'
+          + esc(authNote || '') + '</span>'
+          + '<a class="silegal" href="/privacy.html">What we keep when you sign in</a></div>'
       : '';
   const details = readDetails();
   const lists = readLists();

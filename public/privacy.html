@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy · What's Good</title>
+<meta name="description" content="What What's Good keeps about you, where it goes and how to remove it.">
+<link rel="canonical" href="https://whats-good-nu.vercel.app/privacy.html">
+<style>
+  :root{color-scheme:light;--bg:#F5F4F2;--surf:#FFFFFF;--ink:#141414;--ink2:#55544F;--ink3:#6B6A65;--line:#E2E1DC;--accent:#B8261A;
+    --sans:"Schibsted Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0B1220;--surf:#131C2C;--ink:#F3F1EC;--ink2:#AEB4BF;--ink3:#8A93A1;--line:#212C3E;--accent:#FF6B57}}
+  *{box-sizing:border-box}
+  html{background:var(--bg)}
+  body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:680px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px 72px}
+  .back{display:inline-flex;align-items:center;min-height:44px;color:var(--ink2);text-decoration:none;font-size:14px}
+  .back:hover{color:var(--ink)}
+  h1{font-size:clamp(30px,6vw,44px);line-height:1.05;letter-spacing:-.03em;margin:18px 0 8px;font-weight:650}
+  .date{color:var(--ink3);font-size:14px;margin:0 0 28px}
+  h2{font-size:18px;letter-spacing:-.01em;margin:34px 0 8px;font-weight:620}
+  p,li{color:var(--ink2)}
+  ul{padding-left:20px;margin:8px 0}
+  li{margin:4px 0}
+  b{color:var(--ink);font-weight:600}
+  a{color:var(--accent)}
+  .lead{font-size:17px;color:var(--ink);padding:16px 18px;background:var(--surf);border:1px solid var(--line);border-radius:12px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/">← What's Good</a>
+  <h1>Privacy</h1>
+  <p class="date">Last updated 16 December 2026</p>
+
+  <p class="lead">You can use What's Good without an account. If you sign in, we keep your email address and the places you save, so your saves follow you to other devices. We don't sell your data or show ads.</p>
+
+  <h2>Without an account</h2>
+  <p>Places you save, lists you make, tips you paste and the city you pick are kept in your browser's storage on your device. They stay there until you clear them or your browser removes them. They don't reach us unless you sign in.</p>
+
+  <h2>When you sign in</h2>
+  <p>You can sign in with Google or with a link sent to your email address. Sign-in runs through Supabase, which hosts our accounts and database. We keep:</p>
+  <ul>
+    <li><b>Your email address</b>, so you can sign in again.</li>
+    <li><b>Your name and profile picture</b>, if you sign in with Google and Google shares them. We only ask Google for your email address and basic profile.</li>
+    <li><b>The places you save</b>, linked to your account, so they show on every device you sign in on.</li>
+  </ul>
+  <p>Signing out leaves your saves on that device and stops syncing them.</p>
+
+  <h2>Your location</h2>
+  <p>To open on your city, our server works out a rough location from your IP address when the page loads. We don't save it to your account or our database. If you allow your browser to share your precise location, we use it to find places near you, and we don't save that either.</p>
+
+  <h2>Finding places</h2>
+  <p>To show places and photos, what you search for and the area you're looking at are sent to the map and place services we use. These include OpenStreetMap services (Overpass, Nominatim and Photon), Wikidata and Wikimedia Commons, Mapillary, TheMealDB for recipes, and Google Places. Each handles that request under its own privacy policy.</p>
+
+  <h2>Counting how the app is used</h2>
+  <ul>
+    <li><b>Page views:</b> Vercel Web Analytics counts visits without cookies.</li>
+    <li><b>Our own counts:</b> on the main site we count a few actions, such as opening a shared list or saving a place, against a random id made on your device. It isn't linked to your account, and we skip it when your browser asks not to be tracked.</li>
+    <li><b>Error reports:</b> when something breaks, we log the error without your searches, location or account details.</li>
+  </ul>
+
+  <h2>Removing your data</h2>
+  <p>To delete your account and the saves linked to it, email <a href="mailto:lunikaphillip373@gmail.com">lunikaphillip373@gmail.com</a> from the address you sign in with. We'll delete them and tell you when it's done. To clear what's on your device, clear this site's data in your browser settings.</p>
+
+  <h2>Changes</h2>
+  <p>If this changes, we'll update this page and the date at the top.</p>
+</main>
+</body>
+</html>
