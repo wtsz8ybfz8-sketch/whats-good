@@ -38,6 +38,7 @@ import { fetchVenues, detectCityFromCoords } from './placesService';
  * imported them, which is the only reason the bug survived (CLAUDE.md §6).
  */
 import { formatDistance, formatQuantity } from './locale';
+import { initTable, tableOwnsPop } from './table';
 import { ratingRef, countsFor, cached, rate, cardLine, pageLine } from './ratings';
 import {
   isAuthConfigured, sendMagicLink, captureSessionFromUrl, restoreSession, signOut,
@@ -1917,6 +1918,7 @@ function venue(idx: number, hop = false) {
           : '')).join('') + '</div>'
     + '</div><div><div class="side">'
       + '<a class="cta" style="text-align:center;text-decoration:none" href="' + esc(soc[2][2]!) + '" target="_blank" rel="noopener noreferrer">Directions</a>'
+      + (placeRef(v) ? '<a class="cta2 tplan" style="text-align:center;text-decoration:none" href="#plan/' + placeRef(v) + '">Plan a table here</a>' : '')
       + (v.phone ? '<a class="cta2" style="text-align:center;text-decoration:none" href="tel:' + esc(v.phone) + '">Call</a>' : '')
       + (v.menuUrl ? '<a class="cta2" style="text-align:center;text-decoration:none" href="' + esc(v.menuUrl) + '" target="_blank" rel="noopener noreferrer">Menu</a>' : '')
       + (v.bookable && v.hasOwnWebsite ? '<a class="cta2" style="text-align:center;text-decoration:none" href="' + esc(v.externalLink) + '" target="_blank" rel="noopener noreferrer">Book</a>' : '')
@@ -2586,6 +2588,7 @@ function syncThemeColor() {
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 let listScrollY = 0;
 addEventListener('popstate', () => {
+  if (tableOwnsPop()) return;
   if (document.body.dataset.view !== 'detail') return;
   document.body.dataset.view = returnView;
   document.title = returnView === 'list' ? ($('lvh').textContent || '') + ' · What’s Good' : baseTitle;
@@ -2596,6 +2599,7 @@ addEventListener('popstate', () => {
 const baseTitle = document.title;
 document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
 mountMap($('map'));
+initTable(() => city);
 /* On a phone the map is one tap away rather than always on screen. */
 const refTog = $('reftog') as HTMLButtonElement;
 refTog.onclick = () => {
