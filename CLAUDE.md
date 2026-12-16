@@ -39,3 +39,11 @@ a number, date or distance. React/Tailwind deps in `package.json` are unused dea
 - **§12 Traps:** fixed overlays are direct children of `<body>`; no `100vh`; keep `viewport-fit=cover`; no service worker; `html` background always painted. Read §12 before layout work.
 - **§13 Reporting:** "verified" must name the check that produced it and what would have been red. §13.2 lists the rules no machine enforces.
 - **§14 Skills:** `inspect`, `qa-gate` and `judge` before any done/ship claim; design skills only under the `creative-director` gate.
+
+## Build kit (added 2026-12-16)
+Load the `lovable-build-kit` skill (`.claude/skills/lovable-build-kit/`) before any build,
+redesign or new look. `.mcp.json` names two MCP servers every session gets from this repo:
+`shadcn` (search shadcn/ui and third-party registries, configured in `components.json`) and
+`playwright` (open the page, click, read the console, screenshot at 390 and 1280 wide).
+The app is not React, so shadcn components land in `design/shadcn/` as a reference shelf
+and are rebuilt in `src/` with the site's tokens; `design/shadcn/tokens.css` maps the names.

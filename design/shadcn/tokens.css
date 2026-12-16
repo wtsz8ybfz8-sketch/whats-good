@@ -1,0 +1,28 @@
+/* shadcn/ui semantic names mapped onto What's Good's own tokens (src/prototype.css :root).
+   Not imported by the app. It exists so shadcn blocks and tweakcn themes speak the same
+   token names as the site: port a block by swapping these names for the --bg/--ink/... tokens,
+   never by pasting raw colours. Edit the site's tokens in src/prototype.css, not here.
+   Name clash: shadcn's --accent is a quiet hover fill; ours is the red. Ported hover
+   states use var(--surf2), never var(--accent). */
+:root {
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --card: var(--surf);
+  --card-foreground: var(--ink);
+  --popover: var(--surf);
+  --popover-foreground: var(--ink);
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surf2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surf2);
+  --muted-foreground: var(--ink2);
+  --accent-foreground: var(--ink);
+  --destructive: var(--accent);
+  --border: var(--line);
+  --input: var(--field);
+  --ring: var(--accent);
+  --radius: var(--r2);
+  --font-sans: var(--sans);
+  --font-serif: var(--serif);
+}
