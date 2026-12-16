@@ -38,7 +38,7 @@ import { fetchVenues, detectCityFromCoords } from './placesService';
  * imported them, which is the only reason the bug survived (CLAUDE.md §6).
  */
 import { formatDistance, formatQuantity } from './locale';
-import { ratingRef, countsFor, cached, rate, cardLine, pageLine } from './ratings';
+import { ratingRef, countsFor, cached, rate, canRate, cardLine, pageLine } from './ratings';
 import {
   isAuthConfigured, sendMagicLink, captureSessionFromUrl, restoreSession, signOut,
   mountGoogleButton, takeAuthErrorFromUrl,
@@ -1965,18 +1965,19 @@ function venue(idx: number, hop = false) {
       setVerdict(v.name, on ? b.dataset.v as Verdict : null);
       document.querySelectorAll('.verdict .vb').forEach((o) =>
         o.setAttribute('aria-pressed', String(on && o === b)));
-      /* Shared too: the newest tap wins if two are in flight. */
+      /* Shared too. ratings.ts sends one call at a time per place, so the last tap is what
+         the database keeps; a tap replaced before its turn answers undefined. */
       if (vrr) {
         const mine = ++rateSeq;
         void rate(vrr, on ? b.dataset.v === 'yes' : null).then((c) => {
+          if (c === undefined) return;
+          if (c) paintCardRating(vrr, c);
           if (mine !== rateSeq) return;
           const sum = document.getElementById('vsum');
-          if (c) {
-            if (sum && $('detail').dataset.vid === v.id) sum.textContent = pageLine(c);
-            paintCardRating(vrr, c);
-          } else if (sum && $('detail').dataset.vid === v.id) {
-            sum.textContent = 'Couldn’t add that to the shared score just now. It’s kept on this device.';
-          }
+          if (!sum || $('detail').dataset.vid !== v.id) return;
+          sum.textContent = c ? pageLine(c)
+            : canRate() ? 'Couldn’t add that to the shared score just now. It’s kept on this device.'
+            : 'Kept on this device. Shared scores only count on the live site.';
         });
       }
       /* The row in the list says it too, without waiting for the next search. */
@@ -1993,9 +1994,10 @@ function venue(idx: number, hop = false) {
       }
     };
   });
-  if (vrr) void countsFor([vrr]).then((got) => {
+  if (vrr) void countsFor([vrr]).then(() => {
+    /* Read the cache, not this answer: a tap made meanwhile is newer than the answer. */
     const sum = document.getElementById('vsum');
-    if (sum && $('detail').dataset.vid === v.id && got.has(vrr)) sum.textContent = pageLine(got.get(vrr));
+    if (sum && $('detail').dataset.vid === v.id && cached(vrr)) sum.textContent = pageLine(cached(vrr));
   });
   void venueFacts(v);
   void venueMoment(v);

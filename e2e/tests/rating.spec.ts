@@ -39,7 +39,7 @@ test('every card shows the shared score once a place has three ratings', async (
   await healthy(page, errors, 'Date night with scores', { results: true });
   const lines = await page.locator('#list .card .rt').filter({ visible: true }).allInnerTexts();
   expect(lines.length, 'no card shows a score').toBeGreaterThan(0);
-  expect(lines.every((t) => t === '92% worth it (13)'), 'cards said ' + lines.slice(0, 3).join(' | ')).toBe(true);
+  expect(lines.every((t) => t === '92% worth it · 13 ratings'), 'cards said ' + lines.slice(0, 3).join(' | ')).toBe(true);
   await openFirst(page);
   await expect(page.locator('#vsum')).toHaveText('92% say it’s worth it · 13 ratings');
   await healthy(page, errors, 'place page with a score');
@@ -52,7 +52,7 @@ test('under three ratings there is no score, and the page asks for one', async (
   await healthy(page, errors, 'Date night, two ratings each', { results: true });
   expect(await page.locator('#list .card .rt').filter({ visible: true }).count(), 'a card showed a score from two ratings').toBe(0);
   await openFirst(page);
-  await expect(page.locator('#vsum')).toHaveText('2 ratings so far. The score shows from 3.');
+  await expect(page.locator('#vsum')).toHaveText('2 ratings so far. A score shows from 3 ratings.');
   await healthy(page, errors, 'place page under the threshold');
 });
 
@@ -60,19 +60,19 @@ test('rate a place, change the rating, then take it back', async ({ page, errors
   await home(page);
   await mood(page, 'Date night');
   await openFirst(page);
-  await expect(page.locator('#vsum')).toHaveText('No ratings yet. The score shows once 3 people have said.');
+  await expect(page.locator('#vsum')).toHaveText('No ratings yet. A score shows from 3 ratings.');
   await yes(page).click();
   await expect(yes(page)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#vsum')).toHaveText('1 rating so far. The score shows from 3.');
+  await expect(page.locator('#vsum')).toHaveText('1 rating so far. A score shows from 3 ratings.');
   expect(ratings.sent.at(-1)?.worth).toBe(true);
   await no(page).click();
   await expect(no(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(yes(page)).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#vsum')).toHaveText('1 rating so far. The score shows from 3.');
+  await expect(page.locator('#vsum')).toHaveText('1 rating so far. A score shows from 3 ratings.');
   expect(ratings.sent.at(-1)?.worth).toBe(false);
   await no(page).click();
   await expect(no(page)).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#vsum')).toHaveText('No ratings yet. The score shows once 3 people have said.');
+  await expect(page.locator('#vsum')).toHaveText('No ratings yet. A score shows from 3 ratings.');
   expect(ratings.sent.at(-1)?.worth).toBe(null);
   expect(new Set(ratings.sent.map((s) => s.place)).size, 'votes went to more than one place').toBe(1);
   await healthy(page, errors, 'after voting and taking it back');
@@ -88,7 +88,7 @@ test('the third rating turns the score on, on the page and on its card', async (
   await page.goBack();
   await page.waitForFunction(() => document.body.dataset.view !== 'detail');
   const first = page.locator('#list .card').first();
-  await expect(first.locator('.rt')).toHaveText('67% worth it (3)');
+  await expect(first.locator('.rt')).toHaveText('67% worth it · 3 ratings');
   await expect(first.locator('.said')).toHaveText('You said: worth it');
   await healthy(page, errors, 'back on the list after the third rating', { results: true });
 });
