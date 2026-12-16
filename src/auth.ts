@@ -95,14 +95,14 @@ export async function sendMagicLink(email: string): Promise<{ ok: boolean; error
  * Supabase only delivers sign-in emails to the project team's addresses, so a stranger
  * who types their email gets this, and should be pointed at Google instead. */
 function emailError(status: number, code?: string, raw?: string): string {
-  const c = String(code || raw || '').toLowerCase();
+  const c = (String(code || '') + ' ' + String(raw || '')).toLowerCase();
   if (c.includes('not_authorized') || c.includes('not authorized')) {
     return 'Email sign-in can’t reach that address yet. Continue with Google instead, and your saves come with you.';
   }
   if (status === 429 || c.includes('rate_limit') || c.includes('rate limit')) {
-    return 'Too many sign-in emails went out in the last hour. Continue with Google, or try the email again later.';
+    return 'Too many sign-in emails went out just now. Continue with Google, or try the email again in a little while.';
   }
-  if (c.includes('invalid')) return 'That email address doesn’t look right. Check it and try again.';
+  if (c.includes('invalid') || c.includes('validation')) return 'That email address doesn’t look right. Check it and try again.';
   return 'That didn’t go through. Try again in a moment.';
 }
 

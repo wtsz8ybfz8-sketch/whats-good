@@ -8,6 +8,10 @@ const SUPA = /ibdnalmezctixgvjjwtm\.supabase\.co/;
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const FAKE_JWT = b64({ alg: 'none' }) + '.' + b64({ sub: '00000000-0000-4000-8000-000000000001' }) + '.sig';
 
+/* A build with no Supabase key has no sign-in block at all. CI always builds with one;
+   locally, build with VITE_SUPABASE_PUBLISHABLE_KEY=e2e-dummy-key to run these. */
+test.skip(!process.env.CI && !process.env.SIGNIN_E2E, 'Build with VITE_SUPABASE_PUBLISHABLE_KEY=e2e-dummy-key and set SIGNIN_E2E=1 to run locally');
+
 test('the email link says what to do when it cannot send', async ({ page, errors }) => {
   await home(page);
   await tab(page, /^Saved/);
@@ -90,7 +94,7 @@ test('if the account cannot be reached, the saves stay and it says so', async ({
   await page.goto('about:blank');
   await page.goto('/#access_token=' + FAKE_JWT + '&token_type=bearer', { waitUntil: 'domcontentloaded' });
 
-  await expect(page.locator('#savedwrap')).toContainText(/didn’t reach your account/);
+  await expect(page.locator('#savedwrap')).toContainText(/couldn’t check your account/);
   await expect(page.locator('#savedwrap')).toContainText(/Saved · 1/);
   await healthy(page, errors, 'sync failed');
 });

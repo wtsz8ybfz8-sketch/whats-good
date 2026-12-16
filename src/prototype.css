@@ -526,8 +526,6 @@ body[data-view="detail"] .dgrid>*:nth-child(2){animation-delay:.08s}
   border-radius:var(--r3);font-weight:600;border:1px solid var(--line2);background:var(--surf)}
 .gbtn svg{width:18px;height:18px}
 .gbtn[hidden]{display:none}
-.gsi{display:flex;justify-content:center;margin:12px 0 8px}
-.gsi:empty{display:none}
 .siform{display:flex;gap:8px;flex-wrap:wrap}
 .siform input{flex:1 1 200px;min-width:0;font-size:16px;background:var(--bg);border:1px solid var(--field);border-radius:var(--r3);padding:0 14px;height:44px;outline:0}
 .siform input:focus{border-color:var(--accent)}

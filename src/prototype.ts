@@ -973,7 +973,7 @@ function renderSaved() {
   const account = session
     ? '<div class="who"><b>' + esc(session.email) + '</b>'
         + (syncFailed
-          ? '<span class="simsg bad" role="status">Your saves didn’t reach your account just now. They’re safe on this phone, and they sync next time you open the app.</span>'
+          ? '<span class="simsg bad" role="status">We couldn’t check your account just now. Your saves are safe on this device and sync next time you open the app.</span>'
           : '<span>' + total + ' saved · on every device you sign in on</span>')
         + '<button class="savebtn" id="so">Sign out</button></div>'
     : isAuthConfigured()
@@ -1135,7 +1135,7 @@ function renderSaved() {
   /* One Google path for every browser: a full-page redirect through Supabase. Google's own
      popup button is switched off (see auth.ts) because it fails on iPhone. */
   const goog = document.getElementById('goog');
-  if (goog) goog.onclick = () => { (goog as HTMLButtonElement).disabled = true; signInWithGoogle(); };
+  if (goog) goog.onclick = () => signInWithGoogle();
   const form = document.getElementById('sif') as HTMLFormElement | null;
   if (form) {
     form.onsubmit = async (e) => {
@@ -2907,7 +2907,7 @@ async function adoptSession(s: AuthSession) {
     justSignedIn = false;
     tab = 'saved';
     if (booted) build();
-    toast(syncFailed ? 'Signed in, but your saves didn’t reach your account. They’re safe on this device.' : 'Signed in. Your saves are on your account now.');
+    toast(syncFailed ? 'Signed in, but we couldn’t check your account just now. Your saves are safe on this device.' : 'Signed in. Your saves are on your account now.');
     return;
   }
   if (tab === 'saved') renderSaved();

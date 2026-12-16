@@ -174,6 +174,12 @@ export async function mergeLocalIntoRemote(session: AuthSession): Promise<{ list
 
   /* The local copy stays as a mirror, so a reload renders instantly and an offline
      session still shows the list it had. The account remains the source of truth. */
+  /* Read the device again: a save tapped while the network calls were out would
+     otherwise be written over by the older copy read at the start. */
+  const now = readLocal();
+  (['places', 'recipes'] as SavedKind[]).forEach((kind) => {
+    now[kind].filter((n) => !remote[kind].includes(n)).forEach((n) => remote[kind].push(n));
+  });
   writeLocal(remote);
   return { list: remote, ok };
 }
