@@ -38,13 +38,24 @@ small files. Add packages with `npm install`, never by hand-editing package.json
 
 ## 4. Run, look, fix, then show
 Loop in one pass until the screen is full and working; a thin screen is mid-loop, not done.
-1. `npm run build` with no type errors.
-2. Open the page with the Playwright MCP at 390x844 and 1280x800. Click every control,
-   read the console, screenshot. Fix and repeat.
-3. Put the screenshots beside a live reference product named in the brief (for What's
+Look at every edit before the next one. Never push to see an edit: push once per finished change.
+1. Start the dev server once; it reloads edits in place, so a look needs no build or push.
+   What's Good: `node verify/serve.mjs up`. On a Mac in the Claude desktop app, the
+   Browser pane starts it from `.claude/launch.json` and checks each edit by itself.
+2. After each edit, screenshot at 390x844 and 1280x800 and read the console and failed
+   requests. What's Good: `node verify/preview.mjs / [/other-path]` (about 2 seconds).
+   Elsewhere: the Playwright MCP. Click every control you changed. Fix and repeat.
+3. No browser in this session (launch fails or browser downloads are blocked)? Use a
+   Vercel Sandbox through the Vercel connector instead of pushing: create it from the
+   pushed branch with port 3000, run `bash verify/sandbox-up.sh` (elsewhere: npm install,
+   `npx playwright install chromium`, `sudo npx playwright install-deps chromium`, start
+   the dev server). Edit in your own clone, copy the changed files in with
+   write_session_files, run the preview there, read the screenshots back. Stop the
+   sandbox when done; Hobby caps one at 45 minutes.
+4. Put the screenshots beside a live reference product named in the brief (for What's
    Good: Beli, Mapstr, Corner, Google Maps lists) and fix what falls short.
-4. Run the repo's own suite and the build-review-gate skill before calling anything ready.
-5. Push the branch and share the preview link with before-and-after screenshots.
+5. Run the repo's own suite and the build-review-gate skill before calling anything ready.
+6. Push the branch once and share the preview link with before-and-after screenshots.
 
 ## 5. Copy and images
 - Real content only: no lorem ipsum, invented reviews or made-up facts.
