@@ -24,6 +24,9 @@ jobs:
         # a real account or send a real email.
         env:
           VITE_SUPABASE_PUBLISHABLE_KEY: e2e-dummy-key
+          # The email box is off on the live site until it has its own sending address;
+          # the tests keep it on so the email path stays covered for when it returns.
+          VITE_EMAIL_SIGNIN: '1'
         run: npm ci && npm run build
       - name: Serve the build
         run: (npx vite preview --port 4173 --strictPort > preview.log 2>&1 &) && npx --yes wait-on -t 60000 http://localhost:4173/
