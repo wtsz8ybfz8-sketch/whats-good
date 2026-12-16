@@ -38,7 +38,7 @@
    Four blocks, same values, in the order §7 requires. */
 :root{color-scheme:light;
   --bg:#F5F4F2;--surf:#FFFFFF;--surf2:#ECEBE7;--plate:#E4E6EB;
-  --ink:#141414;--ink2:#55544F;--ink3:#6B6A65;--line:#E2E1DC;--line2:#C9C8C2;--field:#8C8B85;
+  --ink:#141414;--ink2:#55544F;--ink3:#6B6A65;--line:#E2E1DC;--line2:#C9C8C2;--field:#85847E;
   --accent:#B8261A;--on-accent:#FFFFFF;--open:#1B5E3A;--tint:#F4E5E1;
   --navy:#0B1220;--navy2:#16213A;--navy-line:#26324C;--on-navy:#F3F1EC;--on-navy2:#B4BBC7;--navy-accent:#FF6B57;
   --on-photo:#FFFFFF;
@@ -60,7 +60,7 @@
   --navy:#060A14;--navy2:#0F1729;--navy-line:#1E2940;--on-navy:#F3F1EC;--on-navy2:#AEB4BF;--navy-accent:#FF6B57}
 :root[data-theme="light"]{color-scheme:light;
   --bg:#F5F4F2;--surf:#FFFFFF;--surf2:#ECEBE7;--plate:#E4E6EB;
-  --ink:#141414;--ink2:#55544F;--ink3:#6B6A65;--line:#E2E1DC;--line2:#C9C8C2;--field:#8C8B85;
+  --ink:#141414;--ink2:#55544F;--ink3:#6B6A65;--line:#E2E1DC;--line2:#C9C8C2;--field:#85847E;
   --accent:#B8261A;--on-accent:#FFFFFF;--open:#1B5E3A;--tint:#F4E5E1;
   --navy:#0B1220;--navy2:#16213A;--navy-line:#26324C;--on-navy:#F3F1EC;--on-navy2:#B4BBC7;--navy-accent:#FF6B57}
 

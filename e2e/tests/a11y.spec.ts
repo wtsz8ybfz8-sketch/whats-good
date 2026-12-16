@@ -26,9 +26,9 @@ test('field borders reach 3:1 on every surface, light and dark', async ({ page }
 
 test('every keyboard stop shows one ring, at 3:1, not cut off', async ({ page }) => {
   await home(page);
-  await page.locator('body').click({ position: { x: 1, y: 300 } }).catch(() => {});
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   const problems: string[] = [];
+  for (const theme of ['light', 'dark']) {
+  await page.evaluate((theme) => { document.documentElement.dataset.theme = theme; window.scrollTo(0, 0); (document.activeElement as HTMLElement | null)?.blur(); }, theme);
   for (let i = 0; i < 25; i++) {
     await page.keyboard.press('Tab');
     const p = await page.evaluate(() => {
@@ -72,7 +72,8 @@ test('every keyboard stop shows one ring, at 3:1, not cut off', async ({ page })
         if (cs.borderTopColor !== rest) issues.push('double ring: border changes colour as well as the outline');
       }
       /* Not cut off: the ring must fit inside every clipping ancestor, and inside the screen when it sits in a fixed or sticky bar. */
-      const grow = Math.max(0, off) + w;
+      /* An outline is drawn from offset to offset + width outside the border box. */
+      const grow = Math.max(0, off + w);
       const ring = { t: r.top - grow, b: r.bottom + grow, l: r.left - grow, rt: r.right + grow };
       for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
         const s = getComputedStyle(a);
@@ -89,7 +90,8 @@ test('every keyboard stop shows one ring, at 3:1, not cut off', async ({ page })
       }
       return issues.length ? name + ': ' + issues.join('; ') : null;
     });
-    if (p) problems.push(`stop ${i + 1}: ${p}`);
+    if (p) problems.push(`${theme} stop ${i + 1}: ${p}`);
+  }
   }
   expect(problems, problems.join('\n')).toEqual([]);
 });
