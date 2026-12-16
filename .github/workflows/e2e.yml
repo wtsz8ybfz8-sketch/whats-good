@@ -35,6 +35,8 @@ jobs:
         run: npm ci && npx playwright install --with-deps chromium
       - name: Run the journeys at phone and desktop width
         working-directory: e2e
+        env:
+          BASE: https://whats-good-nu.vercel.app
         run: npx playwright test
       - name: Keep the report
         if: always()
