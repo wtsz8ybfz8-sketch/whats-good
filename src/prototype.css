@@ -22,13 +22,15 @@
   font-weight:100 900;font-style:italic;font-display:swap;
   unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
+@font-face{font-family:"Instrument Sans";src:url("/fonts/instrument-sans-latin-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url("/fonts/instrument-sans-latin-600-normal.woff2") format("woff2");font-weight:500 700;font-style:normal;font-display:swap}
 @font-face{font-family:"Instrument Serif";src:url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
   font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Instrument Serif";src:url("/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
   font-weight:400;font-style:italic;font-display:swap}
 
 /* ─── TOKENS ─────────────────────────────────────────────────────────────────
-   "Luxury, but make it food." Lunika's own palette, used structurally for the first
+   "The table": ink frame, paper ground, one cobalt accent. Was "Luxury, but make it food."; Lunika's own palette, used structurally for the first
    time instead of as a single red speck on grey:
    - Riviera navy carries the frame of the site: the top bar, the masthead, the phone
      tab bar, the map pins. It is what makes this read as a place, not a form.
@@ -37,32 +39,32 @@
    - Emerald says "open". Nothing else is green.
    Four blocks, same values, in the order §7 requires. */
 :root{color-scheme:light;
-  --bg:#F5F4F2;--surf:#FFFFFF;--surf2:#ECEBE7;--plate:#E4E6EB;
-  --ink:#141414;--ink2:#55544F;--ink3:#6B6A65;--line:#E2E1DC;--line2:#C9C8C2;--field:#85847E;
-  --accent:#B8261A;--on-accent:#FFFFFF;--open:#1B5E3A;--tint:#F4E5E1;
-  --navy:#0B1220;--navy2:#16213A;--navy-line:#26324C;--on-navy:#F3F1EC;--on-navy2:#B4BBC7;--navy-accent:#FF6B57;
+  --bg:#F4F6FB;--surf:#FFFFFF;--surf2:#E9ECF5;--plate:#E1E5F0;
+  --ink:#141A2E;--ink2:#4E5675;--ink3:#5A6280;--line:#DCE1EE;--line2:#C3CADB;--field:#7A84A3;
+  --accent:#2546D6;--on-accent:#FFFFFF;--open:#1A6B45;--tint:#E7ECFC;
+  --navy:#141A2E;--navy2:#222A44;--navy-line:#2F3854;--on-navy:#F4F6FB;--on-navy2:#B7BED6;--navy-accent:#AFC0FF;
   --on-photo:#FFFFFF;
   --serif:"Instrument Serif","Times New Roman",Georgia,serif;
-  --sans:"Schibsted Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --sans:"Instrument Sans","Helvetica Neue",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   --r:16px;--r2:12px;--r3:10px;
   --topH:64px;
-  --shadow:0 1px 2px rgba(11,18,32,.06),0 8px 24px rgba(11,18,32,.06);
-  --shadow-hi:0 2px 4px rgba(11,18,32,.08),0 18px 40px rgba(11,18,32,.14)}
+  --shadow:0 1px 2px rgba(20,26,46,.06),0 8px 24px rgba(20,26,46,.06);
+  --shadow-hi:0 2px 4px rgba(20,26,46,.08),0 18px 40px rgba(20,26,46,.14)}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;
-  --bg:#0B1220;--surf:#131C2C;--surf2:#1B2638;--plate:#1B2638;
-  --ink:#F3F1EC;--ink2:#AEB4BF;--ink3:#8A93A1;--line:#212C3E;--line2:#33405A;--field:#6B7994;
-  --accent:#FF6B57;--on-accent:#1A0603;--open:#5BC48A;--tint:#1A2436;
-  --navy:#060A14;--navy2:#0F1729;--navy-line:#1E2940;--on-navy:#F3F1EC;--on-navy2:#AEB4BF;--navy-accent:#FF6B57}}
+  --bg:#0E1324;--surf:#161C31;--surf2:#1F2640;--plate:#1F2640;
+  --ink:#EEF1FA;--ink2:#B3BAD2;--ink3:#959DB9;--line:#242B45;--line2:#343D5C;--field:#7480A8;
+  --accent:#8FA6FF;--on-accent:#0E1324;--open:#5BC48A;--tint:#1A2240;
+  --navy:#080C18;--navy2:#10162A;--navy-line:#1E2540;--on-navy:#EEF1FA;--on-navy2:#B3BAD2;--navy-accent:#8FA6FF}}
 :root[data-theme="dark"]{color-scheme:dark;
-  --bg:#0B1220;--surf:#131C2C;--surf2:#1B2638;--plate:#1B2638;
-  --ink:#F3F1EC;--ink2:#AEB4BF;--ink3:#8A93A1;--line:#212C3E;--line2:#33405A;--field:#6B7994;
-  --accent:#FF6B57;--on-accent:#1A0603;--open:#5BC48A;--tint:#1A2436;
-  --navy:#060A14;--navy2:#0F1729;--navy-line:#1E2940;--on-navy:#F3F1EC;--on-navy2:#AEB4BF;--navy-accent:#FF6B57}
+  --bg:#0E1324;--surf:#161C31;--surf2:#1F2640;--plate:#1F2640;
+  --ink:#EEF1FA;--ink2:#B3BAD2;--ink3:#959DB9;--line:#242B45;--line2:#343D5C;--field:#7480A8;
+  --accent:#8FA6FF;--on-accent:#0E1324;--open:#5BC48A;--tint:#1A2240;
+  --navy:#080C18;--navy2:#10162A;--navy-line:#1E2540;--on-navy:#EEF1FA;--on-navy2:#B3BAD2;--navy-accent:#8FA6FF}
 :root[data-theme="light"]{color-scheme:light;
-  --bg:#F5F4F2;--surf:#FFFFFF;--surf2:#ECEBE7;--plate:#E4E6EB;
-  --ink:#141414;--ink2:#55544F;--ink3:#6B6A65;--line:#E2E1DC;--line2:#C9C8C2;--field:#85847E;
-  --accent:#B8261A;--on-accent:#FFFFFF;--open:#1B5E3A;--tint:#F4E5E1;
-  --navy:#0B1220;--navy2:#16213A;--navy-line:#26324C;--on-navy:#F3F1EC;--on-navy2:#B4BBC7;--navy-accent:#FF6B57}
+  --bg:#F4F6FB;--surf:#FFFFFF;--surf2:#E9ECF5;--plate:#E1E5F0;
+  --ink:#141A2E;--ink2:#4E5675;--ink3:#5A6280;--line:#DCE1EE;--line2:#C3CADB;--field:#7A84A3;
+  --accent:#2546D6;--on-accent:#FFFFFF;--open:#1A6B45;--tint:#E7ECFC;
+  --navy:#141A2E;--navy2:#222A44;--navy-line:#2F3854;--on-navy:#F4F6FB;--on-navy2:#B7BED6;--navy-accent:#AFC0FF}
 
 /* ─── BASE ───────────────────────────────────────────────────────────────── */
 *{box-sizing:border-box}

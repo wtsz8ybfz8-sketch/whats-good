@@ -95,8 +95,8 @@
       Two tags with media queries, matching the two canvases exactly, so the browser
       chrome and the app become one continuous surface in either mode.
     -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0B1220" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#060A14" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#141A2E" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080C18" />
 
     <!--
       Without color-scheme the UA renders its own furniture — scrollbars, form controls,
@@ -111,7 +111,7 @@
       request from a phone on a street. Three consequences, all of them shipped:
 
       1. `display=swap` guarantees a FLASH OF FALLBACK TEXT on every cold load — the
-         page paints in the system sans, then reflows into Schibsted Grotesk when the
+         page paints in the system sans, then reflows into Instrument Sans when the
          font lands. Different metrics, so lines re-wrap and blocks jump. That visible
          jolt on first paint is a large part of why this reads as unfinished.
       2. Two extra DNS+TLS round trips to another origin before any text is right.
@@ -132,20 +132,8 @@
       cover this UI's text, and the latin-ext pair is fetched on demand only when
       the page actually contains a character in that range.
     -->
-    <link
-      rel="preload"
-      as="font"
-      type="font/woff2"
-      href="/fonts/schibsted-grotesk-latin-wght-normal.woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      as="font"
-      type="font/woff2"
-      href="/fonts/schibsted-grotesk-latin-wght-italic.woff2"
-      crossorigin
-    />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/instrument-sans-latin-400-normal.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/instrument-sans-latin-600-normal.woff2" crossorigin />
     <!-- The serif sets every headline, so it is preloaded too: without it the
          headline swaps face after first paint and pushes the page down. -->
     <link rel="preload" as="font" type="font/woff2" href="/fonts/instrument-serif-latin-400-normal.woff2" crossorigin />
