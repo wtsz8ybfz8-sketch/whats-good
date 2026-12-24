@@ -1465,17 +1465,6 @@ async function render() {
     const at = venues.slice(0, 8).findIndex((v) => v.photoUrl && !v.photoPicked && fits(v) >= fits(venues[0]) && openRank(v) > 0);
     if (at > 0) venues.unshift(...venues.splice(at, 1));
   }
-  /* The mood line promises a pick you can walk to (approved 24 Dec). Where the reader's
-     position is known, the lead is the first fitting place within a 40-minute walk that is
-     not known to be shut, open-and-photographed first. The rest keep their order. */
-  if (located && MOOD_TABS.has(tab)) {
-    const walkable = (v: Venue) => { const w = walkMin(venueKm(v)); return w !== undefined && w <= 40 && fits(v) === 1 && openRank(v) > 0; };
-    const top = venues.slice(0, 20);
-    let at = top.findIndex((v) => walkable(v) && openRank(v) === 2 && !!v.photoUrl);
-    if (at < 0) at = top.findIndex((v) => walkable(v) && openRank(v) === 2);
-    if (at < 0) at = top.findIndex(walkable);
-    if (at > 0) venues.unshift(...venues.splice(at, 1));
-  }
   const kmOf = new Map(inRange.map((x) => [x.v.id, x.km]));
   if (!venues.length) {
     /* An empty list clears the map too. It kept the last search's pins, so "No place in Cape
@@ -1571,6 +1560,18 @@ async function render() {
   const top = venues.slice(0, 20);
   const best = top.reduce((b, v, i) => (score(v) > score(top[b]) ? i : b), 0);
   if (best) venues = [venues[best], ...venues.slice(0, best), ...venues.slice(best + 1)];
+  /* The mood line promises a pick you can walk to (approved 24 Dec). Where the reader's
+     position is known, the lead is the best-scored fitting place within a 40-minute walk
+     that is not known to be shut, open ones first. The rest keep their order, so a place
+     further out with better evidence is still second. */
+  if (located && MOOD_TABS.has(tab)) {
+    const walkable = (v: Venue) => { const w = walkMin(venueKm(v)); return w !== undefined && w <= 40 && fits(v) === 1 && openRank(v) > 0 && verdicts[v.name] !== 'no'; };
+    const near = venues.slice(0, 20).map((v, i) => ({ v, i })).filter(({ v }) => walkable(v));
+    const open = near.filter(({ v }) => v.openNow === true);
+    const pool = open.length ? open : near;
+    const lead = pool.reduce<{ v: Venue; i: number } | null>((b, x) => (!b || score(x.v) > score(b.v) ? x : b), null);
+    if (lead && lead.i > 0) venues = [lead.v, ...venues.slice(0, lead.i), ...venues.slice(lead.i + 1)];
+  }
   heroPhoto(venues.find((v) => v.photoUrl)?.photoUrl);
   $('list').innerHTML = '';
   /* A new list rises in, card by card. Moving a slider over the same list does not replay it. */
