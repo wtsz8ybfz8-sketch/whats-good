@@ -1284,7 +1284,10 @@ function moodHead(k: string, animate: boolean) {
   w.textContent = moodWord(k);
   document.querySelectorAll<HTMLElement>('#moods .mood').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
   if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  w.classList.remove('flip'); void w.offsetWidth; w.classList.add('flip');
+  /* On a phone the tap scrolls down to the list, so the list's own heading flips too:
+     that is where the eye lands. */
+  const rt = document.getElementById('rt');
+  for (const el of rt ? [w, rt] : [w]) { el.classList.add('flap'); el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip'); }
 }
 /** Settles when the list the last tile asked for has painted. */
 let renderDone: Promise<void> = Promise.resolve();
@@ -1460,6 +1463,17 @@ async function render() {
      Breakfast. Only among the next few, and only a place that fits and is not known closed. */
   if (venues[0]?.photoPicked) {
     const at = venues.slice(0, 8).findIndex((v) => v.photoUrl && !v.photoPicked && fits(v) >= fits(venues[0]) && openRank(v) > 0);
+    if (at > 0) venues.unshift(...venues.splice(at, 1));
+  }
+  /* The mood line promises a pick you can walk to (approved 24 Dec). Where the reader's
+     position is known, the lead is the first fitting place within a 40-minute walk that is
+     not known to be shut, open-and-photographed first. The rest keep their order. */
+  if (located && MOOD_TABS.has(tab)) {
+    const walkable = (v: Venue) => { const w = walkMin(venueKm(v)); return w !== undefined && w <= 40 && fits(v) === 1 && openRank(v) > 0; };
+    const top = venues.slice(0, 20);
+    let at = top.findIndex((v) => walkable(v) && openRank(v) === 2 && !!v.photoUrl);
+    if (at < 0) at = top.findIndex((v) => walkable(v) && openRank(v) === 2);
+    if (at < 0) at = top.findIndex(walkable);
     if (at > 0) venues.unshift(...venues.splice(at, 1));
   }
   const kmOf = new Map(inRange.map((x) => [x.v.id, x.km]));

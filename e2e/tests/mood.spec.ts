@@ -45,6 +45,9 @@ test('tap a mood: the word flips once and nearby places show under it', async ({
   const name = (await second.innerText()).trim();
   await meter.reset();
   await second.click();
+  /* The places do not wait for the 300 ms flip: the list heading and cards are there first. */
+  await expect(page.locator('#rt')).toContainText(new RegExp(name, 'i'), { timeout: 280 });
+  await expect(page.locator('#list .card').first()).toBeVisible({ timeout: 280 });
   await expect(page.locator('#flap')).toHaveText(name);
   await expect(page.locator('#flap')).toHaveClass(/flip/);
   await expect(second).toHaveAttribute('aria-pressed', 'true');
@@ -62,14 +65,21 @@ test('tap a mood: the word flips once and nearby places show under it', async ({
   await healthy(page, errors, 'tapped ' + name, { results: true });
   /* The tile for the same mood is marked too: the two are one choice. */
   await expect(page.locator('.tile[aria-pressed="true"] .nm')).toHaveText(new RegExp('^' + name + '$', 'i'));
-  /* The top pick comes first, with how far it is: a walk when it is within 40 minutes on
-     foot, the distance when it is further (real data puts this one across town). */
+  /* The top pick comes first, and it is one you can walk to: the test browser stands in
+     central Cape Town at 19:00, with open places a few minutes away. */
   const pick = page.locator('#list .card.pick');
   await expect(pick).toHaveCount(1);
   await expect(pick.locator('.pk')).toBeVisible();
-  await expect(pick).toContainText(/\d+ min walk|\d+([,.]\d)? k?m\b/);
+  await expect(pick).toContainText(/\d+ min walk/);
   expect(await page.locator('#list .card').count()).toBeGreaterThanOrEqual(3);
   expect(await meter.count(), 'mood to nearby places took more than one tap').toBeLessThanOrEqual(1);
+  /* Read in the same tick as a tap on another word, so the flip cannot have ended yet:
+     exactly one animation on the word, no more and no fewer. */
+  const once = await words.nth(2).evaluate((el) => {
+    (el as HTMLElement).click();
+    return document.getElementById('flap')!.getAnimations().length;
+  });
+  expect(once, 'the word should play exactly one flip').toBe(1);
 });
 
 test('tapping a tile flips the word too', async ({ page, errors }) => {
