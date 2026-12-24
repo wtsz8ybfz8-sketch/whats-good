@@ -852,7 +852,7 @@ function build() {
   $('h1').innerHTML = MOOD_TABS.has(tab)
     ? esc(moodWhen()) + ' feels <em id="flap" class="flap">&hellip;</em>'
     : t.h;
-  $('moods').innerHTML = '';
+  $('moods').innerHTML = ''; $('moods').hidden = !MOOD_TABS.has(tab);
   $('hsub').textContent = t.s;
   $('why').textContent = manual ? 'you chose this' : 'set by the clock';
   $('geo').textContent = 'detected in ' + city;
