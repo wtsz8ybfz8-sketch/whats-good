@@ -847,7 +847,12 @@ function build() {
     ? city + ' · planning for ' + String(hour).padStart(2, '0') + ':00' + tz
     : city + ' · ' + String(nowT.h).padStart(2, '0') + ':'
       + String(nowT.m).padStart(2, '0') + tz;
-  $('h1').innerHTML = t.h;
+  /* The mood tabs open on a sentence the reader finishes with a tap (approved 24 Dec):
+     "Tonight feels date night". Cook and Saved keep their own headline. */
+  $('h1').innerHTML = MOOD_TABS.has(tab)
+    ? esc(moodWhen()) + ' feels <em id="flap" class="flap">&hellip;</em>'
+    : t.h;
+  $('moods').innerHTML = '';
   $('hsub').textContent = t.s;
   $('why').textContent = manual ? 'you chose this' : 'set by the clock';
   $('geo').textContent = 'detected in ' + city;
@@ -910,14 +915,30 @@ function build() {
   ordered.forEach((k, i) => {
     const b = document.createElement('button');
     b.className = i === 0 ? 'tile lead' : 'tile'; b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+    b.dataset.k = k;
     /* The tile plate carries the occasion's own monogram, so the top half is composed
        rather than void — the same plate the venue cards use, one system. */
     b.innerHTML = '<span ' + phAttrs(undefined, label(k)) + '></span><span class="ring"></span>'
       + '<span class="bd">' + icon(D[k][0]) + '<span><span class="nm">' + esc(label(k)) + '</span><span class="ds">' + esc(D[k][1]) + '</span></span></span>';
-    b.onclick = () => { pick(k, b); revealResults(); };
+    b.onclick = () => { pick(k, b, true); revealResults(); };
     (i < LEAD ? $('grid') : more).appendChild(b);
     setTimeout(() => b.classList.add('in'), 60 + i * 44);
   });
+  /* The period's six moods again, as plain words under the headline: the sentence and the
+     tiles are two ways into the same pick, so either one marks the other. */
+  if (MOOD_TABS.has(tab)) {
+    ordered.slice(0, LEAD).forEach((k) => {
+      const w = document.createElement('button');
+      w.type = 'button'; w.className = 'mood'; w.dataset.k = k;
+      w.setAttribute('aria-pressed', 'false');
+      w.textContent = moodWord(k);
+      w.onclick = () => {
+        const tile = document.querySelector<HTMLElement>('.tile[data-k="' + k + '"]');
+        if (tile) { pick(k, tile, true); revealResults(); }
+      };
+      $('moods').appendChild(w);
+    });
+  }
   /* The grid is rebuilt on every idle render, which throws away the plates heroPreview
      dressed. Re-apply from cache so switching tab or city does not drop back to grey. */
   const pk = city + '|' + tab;
@@ -1232,7 +1253,7 @@ function revealResults() {
 /** True while `parse()` is choosing the tile, so `pick` knows not to clear the query. */
 let parseDriven = false;
 
-function pick(k: string, el: HTMLElement) {
+function pick(k: string, el: HTMLElement, tapped = false) {
   document.querySelectorAll('.tile').forEach((t) => t.setAttribute('aria-pressed', 'false'));
   el.setAttribute('aria-pressed', 'true');
   el.classList.remove('pop'); void (el as HTMLElement).offsetWidth; el.classList.add('pop');
@@ -1242,6 +1263,28 @@ function pick(k: string, el: HTMLElement) {
      from fighting. */
   if (!parseDriven) { ($('q') as HTMLInputElement).value = ''; $('parsed').innerHTML = ''; }
   picked = k; $('refine').classList.add('on'); renderDone = render();
+  /* After render() has started, so the list never waits on the word. */
+  moodHead(k, tapped);
+}
+
+/* THE MOOD LINE. The word changes once, when the reader taps a mood, and never by itself:
+   one flip of about 300 ms on transform and opacity. With reduced motion it simply
+   changes; the stylesheet stops the animation and this stops the class being added. */
+const MOOD_TABS = new Set(['eat', 'out']);
+/* From the period on screen, not the clock: choosing Morning at 20:00 plans a morning. */
+function moodWhen(): string {
+  if (tab === 'out') return period === 'am' ? 'This afternoon' : 'Tonight';
+  return period === 'am' ? 'This morning' : period === 'mid' ? 'This afternoon' : 'Tonight';
+}
+/** "Date night" reads as "date night" mid-sentence; an all-capitals label stays as it is. */
+const moodWord = (k: string) => { const l = label(k); return /^[A-Z][a-z]/.test(l) ? l[0].toLowerCase() + l.slice(1) : l; };
+function moodHead(k: string, animate: boolean) {
+  const w = document.getElementById('flap');
+  if (!w) return;
+  w.textContent = moodWord(k);
+  document.querySelectorAll<HTMLElement>('#moods .mood').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+  if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  w.classList.remove('flip'); void w.offsetWidth; w.classList.add('flip');
 }
 /** Settles when the list the last tile asked for has painted. */
 let renderDone: Promise<void> = Promise.resolve();
@@ -1553,7 +1596,10 @@ async function render() {
     /* The real, measured distance — not `fallbackDistance`, which both data sources set
        to the empty string, so this line has never once carried a distance. */
     const km = kmOf.get(v.id);
-    const meta = [stars, km === undefined ? null : formatDistance(km, distanceLocale()),
+    const lead = i === 0;
+    const walk = walkMin(km);
+    const meta = [stars, km === undefined ? null
+      : lead && walk !== undefined && walk <= 40 ? walk + ' min walk' : formatDistance(km, distanceLocale()),
       v.spend ? v.spend + ' a dish' : typeof v.priceTier === 'number' ? PR[v.priceTier - 1] : null]
       .filter(Boolean).join(' · ');
     /* Type AND neighbourhood, not one or the other. "Italian" alone does not tell you
@@ -1563,7 +1609,6 @@ async function render() {
     /* The first place is the answer, not row one of a directory: a large photograph and
        one sentence of reasons, each clause a real field (kind, area, hours, distance, its
        own words). The rest follow as comparable rows. */
-    const lead = i === 0;
     if (lead) c.classList.add('pick');
     const reason = lead ? pickReason(v) : '';
     const said = verdicts[v.name];
@@ -1610,6 +1655,7 @@ async function render() {
      city change and took the app down with "Quota exceeded ... SearchTextRequest per day"
      on 2026-08-14 — so the tiles cannot be filled before the first search without
      reintroducing exactly that. These photographs are already paid for and in memory. */
+  listNotes(located, measured);
   setPins(venues.slice(0, 60).map((v, i) => ({ i, lat: v.latitude as number, lon: v.longitude as number, name: v.name })), (i) => {
     const card = document.querySelector<HTMLElement>('#list .card[data-i="' + i + '"]');
     if (!card) return;
@@ -1623,6 +1669,58 @@ async function render() {
   const shots = venues.map((v) => v.photoUrl).filter((u): u is string => !!u);
   dressTiles(shots);
   savePhotos(city + '|' + tab, shots);
+}
+
+/* Two things the list cannot show by itself (approved 24 Dec). Without the reader's
+   position there is no walk to give, so one line asks where they are, at the top of the
+   list, and the city's places still show under it rather than a blank. When everything
+   within a short walk says it is shut, one line says so and names the closest place that
+   says it is open. "Says" because a place that publishes no hours may well be open. */
+function listNotes(located: boolean, measured: { v: Venue; km?: number }[]) {
+  if (!MOOD_TABS.has(tab)) return;
+  const L = $('list');
+  const line = document.createElement('p');
+  line.className = 'lnote';
+  if (!located) {
+    line.id = 'askwhere';
+    line.innerHTML = 'Where are you? <button type="button" class="lnk" id="askloc">Use my location</button>'
+      + (cityMeta(city).areas.length ? ' or <button type="button" class="lnk" id="askarea">pick an area</button>' : '')
+      + ' to see walking times.';
+    L.prepend(line);
+    ($('askloc') as HTMLButtonElement).onclick = async () => {
+      const k = picked;
+      ($('askloc') as HTMLButtonElement).textContent = 'Asking your browser…';
+      await locateMe();
+      if (here && hereCity) {
+        /* locateMe() rebuilds the screen on the lead mood; put back the one they chose. */
+        const tile = k ? document.querySelector<HTMLElement>('.tile[data-k="' + k + '"]') : null;
+        if (k && tile && picked !== k) pick(k, tile); else void render();
+      } else {
+        line.textContent = 'Location is off for this site. Pick an area under Refine, or turn location on in your browser settings.';
+      }
+    };
+    const aa = document.getElementById('askarea');
+    if (aa) aa.onclick = () => {
+      const tog = $('reftog') as HTMLElement;
+      if (tog.offsetParent && document.body.dataset.refine !== 'on') tog.click();
+      const chip = document.querySelector<HTMLElement>('#areas .chip');
+      chip?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      chip?.focus({ preventScroll: true });
+    };
+    return;
+  }
+  /* About a 25-minute walk. */
+  const near = measured.filter((x) => x.km !== undefined && x.km <= 2);
+  if (!near.length || near.some((x) => x.v.openNow === true) || !near.some((x) => x.v.openNow === false)) return;
+  const open = measured.filter((x) => x.v.openNow === true && x.km !== undefined)
+    .sort((a, b) => (a.km as number) - (b.km as number))[0];
+  const walk = open ? walkMin(open.km) : undefined;
+  line.id = 'noneopen';
+  line.textContent = 'Nothing within a short walk says it’s open right now.'
+    + (open ? ' The closest that does is ' + open.v.name + ', '
+      + (walk !== undefined && walk <= 40 ? walk + ' min walk' : formatDistance(open.km as number, distanceLocale()) + ' away') + '.'
+      : ' None of the places further out say so either.');
+  L.prepend(line);
 }
 
 /* The shared "Worth it?" score on each card, read in one call for the whole list. A card
@@ -2225,12 +2323,13 @@ async function venueFacts(v: Venue) {
    how long will I get there? Every figure is a real field — Places periods for the close,
    the reader's GPS for the walk, Open-Meteo for the sky — and each part is absent, not
    guessed, when its source has no answer. */
+/** 1.3 × crow-flies for real streets, at 5 km/h. Past 40 minutes nobody walks it. */
+const walkMin = (km?: number) => (km !== undefined ? Math.max(1, Math.round(km * 1.3 / 5 * 60)) : undefined);
 const hm = (m: number) => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min');
 async function venueMoment(v: Venue) {
   const parts: string[] = [];
   const km = venueKm(v);
-  /* 1.3 × crow-flies for real streets, at 5 km/h. Past 40 minutes nobody walks it. */
-  const walk = km !== undefined ? Math.max(1, Math.round(km * 1.3 / 5 * 60)) : undefined;
+  const walk = walkMin(km);
   const walkable = walk !== undefined && walk <= 40;
   if (walkable) parts.push(walk + ' min walk');
   if (v.minutesToClose !== undefined) {
