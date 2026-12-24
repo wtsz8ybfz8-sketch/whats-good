@@ -1,0 +1,60 @@
+name: Mood flip sweep
+on:
+  push:
+    branches: ['ci/mood-flip-sweep']
+permissions:
+  contents: write
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: before }
+      - uses: actions/checkout@v4
+        with: { ref: mood-flip, path: after }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build both
+        run: |
+          (cd before && npm ci && npm run build)
+          (cd after && npm ci && npm run build)
+      - name: Serve both
+        run: |
+          (cd before && npx vite preview --port 4173 --strictPort > ../before.log 2>&1 &)
+          (cd after && npx vite preview --port 4174 --strictPort > ../after.log 2>&1 &)
+          npx --yes wait-on -t 60000 http://localhost:4173/ http://localhost:4174/
+      - name: Sweep
+        working-directory: sweep
+        run: |
+          npm init -y >/dev/null && npm i playwright@1 pixelmatch@6 pngjs@7 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          for s in light dark; do
+            BASE=http://localhost:4173 OUT=out/before-$s SCHEME=$s node sweep.mjs || true
+            BASE=http://localhost:4174 OUT=out/after-$s SCHEME=$s node sweep.mjs || true
+          done
+          node diff.mjs || true
+      - name: Lighthouse, median of three each
+        if: always()
+        working-directory: sweep
+        run: |
+          export CHROME_PATH=$(node -e "import('playwright').then(p=>console.log(p.chromium.executablePath()))")
+          for b in before:4173 after:4174; do n=${b%%:*}; port=${b##*:}
+            for f in phone desktop; do flag=$([ $f = desktop ] && echo --preset=desktop || echo)
+              for i in 1 2 3; do
+                npx --yes lighthouse@12 "http://localhost:$port/" $flag --only-categories=performance,accessibility,best-practices --chrome-flags="--headless=new --no-sandbox" --output=json --output-path=out/lh-$n-$f-$i.json --quiet || true
+              done
+            done
+          done
+          node lh.mjs > out/LIGHTHOUSE.txt || true
+          cat out/LIGHTHOUSE.txt
+      - name: Publish
+        if: always()
+        run: |
+          cd sweep/out
+          echo "before main $(git -C ../../before rev-parse HEAD) / after mood-flip $(git -C ../../after rev-parse HEAD) $(date -u)" > RUN.txt
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q && git config user.name ci && git config user.email ci@example.invalid
+          git checkout -q --orphan ci/mood-flip-shots && git add -A && git commit -q -m "Mood flip sweep"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci/mood-flip-shots
