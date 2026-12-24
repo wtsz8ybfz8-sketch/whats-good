@@ -1,0 +1,8 @@
+before phone runs=3 perf=65 a11y=100 bp=96 LCP=6081ms CLS=0.026 TBT=459ms FCP=1355ms
+   fail errors-in-console
+before desktop runs=3 perf=93 a11y=100 bp=96 LCP=1456ms CLS=0.015 TBT=124ms FCP=330ms
+   fail errors-in-console
+after phone runs=3 perf=67 a11y=100 bp=96 LCP=5340ms CLS=0.020 TBT=449ms FCP=1354ms
+   fail errors-in-console
+after desktop runs=3 perf=92 a11y=100 bp=96 LCP=1557ms CLS=0.011 TBT=144ms FCP=326ms
+   fail errors-in-console
