@@ -62,11 +62,12 @@ test('tap a mood: the word flips once and nearby places show under it', async ({
   await healthy(page, errors, 'tapped ' + name, { results: true });
   /* The tile for the same mood is marked too: the two are one choice. */
   await expect(page.locator('.tile[aria-pressed="true"] .nm')).toHaveText(new RegExp('^' + name + '$', 'i'));
-  /* The top pick comes first, with its walk (the test browser stands in central Cape Town). */
+  /* The top pick comes first, with how far it is: a walk when it is within 40 minutes on
+     foot, the distance when it is further (real data puts this one across town). */
   const pick = page.locator('#list .card.pick');
   await expect(pick).toHaveCount(1);
   await expect(pick.locator('.pk')).toBeVisible();
-  await expect(pick).toContainText(/\d+ min walk/);
+  await expect(pick).toContainText(/\d+ min walk|\d+([,.]\d)? k?m\b/);
   expect(await page.locator('#list .card').count()).toBeGreaterThanOrEqual(3);
   expect(await meter.count(), 'mood to nearby places took more than one tap').toBeLessThanOrEqual(1);
 });
@@ -145,4 +146,26 @@ test('nothing nearby open: one line says so and names the closest open place', a
   await expect(line).toContainText('Night Owl Diner');
   await expect(page.locator('#list .card').first()).toBeVisible();
   await healthy(page, errors, 'nothing open nearby', { results: true });
+});
+
+/* Three places a few minutes away, all open: the top pick says how long the walk is. */
+const OPEN_NEAR = {
+  source: 'test', count: 3,
+  venues: Array.from({ length: 3 }, (_, i) => ({
+    id: 'near-' + i, name: 'Corner Bistro ' + (i + 1), category: 'restaurant', confidence: 1,
+    address: (i + 2) + ' Bree St, Cape Town', lat: -33.9249 + 0.002 + i * 0.0007, lon: 18.4241 + 0.001,
+    osm: { opening_hours: '24/7' },
+  })),
+};
+
+test('a pick round the corner shows the walk in minutes', async ({ page, errors }) => {
+  await page.route(/\/data\/cape-town\.json/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(OPEN_NEAR) }));
+  await page.route(/\/data\/cape-town-pages\.json/, (r) => r.fulfill({ contentType: 'application/json', body: '{}' }));
+  await page.clock.setFixedTime(EVENING);
+  await home(page);
+  await page.locator('#moods .mood').nth(0).click();
+  await settle(page);
+  await expect(page.locator('#list .card').first()).toContainText(/\d+ min walk/);
+  await expect(page.locator('#list #noneopen')).toHaveCount(0);
+  await healthy(page, errors, 'open places nearby', { results: true });
 });
