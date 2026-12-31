@@ -1,0 +1,140 @@
+/* Hallmark · job: find a place now · shape: instrument · genre: atmospheric · theme: custom (bottle green and brass) · posture: restrained · surface: absolute · nav: wordmark, city, use where I am · footer: sources, restaurants, terms, privacy
+   Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: E, venue photos come from each place's own site and some are menus or maps; the dial plots real bearing and walking time, the one signal is brass */
+@font-face{font-family:"Schibsted Grotesk";src:url(/redesign/fonts/schibsted-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Schibsted Grotesk";src:url(/redesign/fonts/schibsted-grotesk-latin-ext-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+/* The Dial. World: a brass instrument on a bottle-green enamel face, read at night.
+   One neutral ramp tinted green, one accent (brass). */
+:root{
+  color-scheme:dark;
+  --g0:#0c1814;--g1:#0f1d18;--g2:#15281f;--g3:#1d3328;--line:#2a4236;
+  --t1:#ece8de;--t2:#b3c1b8;--t3:#8fa298;
+  --brass:#d4b062;--brass-ink:#1a1408;--scrim:rgba(6,12,10,.6);
+  --sans:"Schibsted Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --pad:clamp(16px,4vw,40px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--g1);color:var(--t1);overflow-x:clip}
+body{font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100dvh;display:flex;flex-direction:column}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:8px;background:var(--brass);color:var(--brass-ink);padding:12px 16px;z-index:9}
+.skip:focus{left:8px}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:calc(env(safe-area-inset-top) + 16px) var(--pad) 8px;max-width:1440px;width:100%;margin:0 auto}
+.mark,.me,.city{white-space:nowrap}
+.mark{font-weight:600;font-size:17px;letter-spacing:-.01em;text-decoration:none;min-height:44px;display:flex;align-items:center}
+.where{display:flex;align-items:center;gap:0}
+@media (max-width:420px){.top{gap:8px}.city{padding-left:0}}
+.city{appearance:none;background:transparent;color:var(--t1);border:0;font:inherit;font-size:15px;padding:12px 24px 12px 8px;min-height:44px;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,var(--t2) 50%),linear-gradient(135deg,var(--t2) 50%,transparent 50%);background-position:calc(100% - 10px) 52%,calc(100% - 5px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+.city option{background:var(--g2);color:var(--t1)}
+.me{background:none;border:0;color:var(--brass);font:inherit;font-size:15px;min-height:44px;padding:0 4px 0 12px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.me[disabled]{color:var(--t3);cursor:default}
+
+.stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-width:1440px;width:100%;margin:0 auto;padding:0 var(--pad)}
+@media (min-width:960px){.stage{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;align-items:start;padding-top:16px}}
+
+.instrument{position:relative}
+@media (min-width:960px){.instrument{position:sticky;top:16px}}
+.dialwrap{display:grid;grid-template-areas:"read" "dial";}
+.readout{grid-area:read;padding:8px 0 4px}
+.from,.eyebrowless{margin:0;color:var(--t2);font-size:15px}
+.moodname{margin:2px 0 0;text-wrap:balance;font-weight:600;font-size:clamp(40px,7vw,76px);line-height:1;letter-spacing:-.03em;overflow-wrap:break-word;min-width:0;transition:opacity .16s var(--ease),filter .16s var(--ease)}
+.moodname.swap{opacity:0;filter:blur(6px)}
+.moodline{margin:12px 0 0;color:var(--t2);max-width:34ch}
+.count{margin:8px 0 0;color:var(--t1);line-height:1.5em}
+.odo{display:inline-flex;font-weight:600;color:var(--brass);vertical-align:top}
+.dg{display:inline-block;height:1.5em;overflow:hidden}
+.col{display:block;transition:transform .3s var(--ease)}
+.col span{display:block;height:1.5em;line-height:1.5em}
+
+.dial-area{grid-area:dial}
+.dial{grid-area:dial;width:100%;max-width:min(620px,78vh,92%);aspect-ratio:1;display:block;margin:0 auto;touch-action:none;overflow:visible}
+.moods{grid-area:dial;position:relative;width:100%;max-width:min(620px,78vh,92%);aspect-ratio:1;margin:0 auto;pointer-events:none}
+.mood{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:none;border:0;color:var(--t3);font:inherit;font-size:14px;white-space:nowrap;min-height:44px;min-width:44px;padding:0 8px;cursor:pointer;transition:color .15s var(--ease)}
+.mood:hover{color:var(--t1)}
+.mood[aria-checked="true"]{color:var(--brass);font-weight:600}
+.mood .n{color:var(--t3);font-weight:400;margin-left:4px;font-size:12px}
+.mood[aria-checked="true"] .n{color:var(--brass)}
+@media (min-width:960px){.mood{font-size:15px}}
+@media (max-width:959px){.mood .n{display:none}}
+
+/* rings and dots */
+.ring{fill:none;stroke:var(--line);stroke-width:1}
+.ringlab{fill:var(--t3);font-size:13px;font-family:var(--sans)}
+.bezel{fill:none;stroke:var(--g3)}
+.tick{stroke:var(--line);stroke-width:1}
+.pointer{fill:var(--brass)}
+.o{fill:var(--t1)}
+.dot{cursor:pointer;transition:opacity .2s var(--ease)}
+.dot circle.hit{fill:transparent}
+.dot circle.p{fill:var(--g1);stroke:var(--brass);stroke-width:1.6;transition:r .15s var(--ease)}
+.dot.open circle.p{fill:var(--brass)}
+.dot.on circle.p,.dot:hover circle.p{r:9}
+.dot text{fill:var(--t1);font-size:13px;font-family:var(--sans);opacity:0;transition:opacity .15s}
+.dot.on text,.dot:hover text{opacity:1}
+.dot.enter{animation:land .32s var(--ease) both}
+@keyframes land{from{opacity:0;transform:translate(var(--fx),var(--fy)) scale(.4)}to{opacity:1;transform:none}}
+
+/* list */
+.side{padding-bottom:24px;min-width:0;display:flex;flex-direction:column}
+.side .note{order:-1}
+.list{list-style:none;margin:0;padding:0;outline:none}
+.row{border-top:1px solid var(--line)}
+.row:last-child{border-bottom:1px solid var(--line)}
+.row a{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 0;text-decoration:none;min-height:88px}
+.row a:hover .nm,.row.on .nm{color:var(--brass)}
+.thumb{width:88px;height:66px;background:var(--g2);overflow:hidden;display:grid;place-items:center;color:var(--t3);font-size:26px;font-weight:600}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.nm{font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:break-word;transition:color .15s}
+.meta{color:var(--t2);font-size:14px;margin-top:2px}
+.st{color:var(--t3);font-size:14px}
+.st.open{color:var(--t1)}
+.walk{text-align:right;font-size:14px;color:var(--t2);white-space:nowrap}
+.walk b,.odo{font-variant-numeric:tabular-nums}
+.walk b{display:block;font-size:22px;font-weight:600;color:var(--t1);line-height:1}
+.row.enter{animation:rise .3s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.sk .thumb,.sk .nm,.sk .meta{background:var(--g2);color:transparent}
+.sk .nm{height:18px;width:60%}.sk .meta{height:14px;width:40%;margin-top:8px}
+.note{color:var(--t2);padding:16px 0;font-size:15px}
+.note button{background:none;border:0;color:var(--brass);font:inherit;text-decoration:underline;text-underline-offset:4px;min-height:44px;cursor:pointer;padding:0}
+
+/* sheet: grows out of the dot or row it came from (genie) */
+.sheet{position:fixed;inset:0;z-index:20;display:flex;justify-content:flex-end;background:var(--scrim)}
+.sheet[hidden]{display:none}
+.sheetin{position:relative;background:var(--g2);width:100%;max-width:520px;height:100%;overflow:auto;transform-origin:var(--ox,50%) var(--oy,50%);animation:genie .28s var(--ease) both}
+@keyframes genie{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@media (max-width:959px){.sheet{align-items:flex-end}.sheetin{max-width:none;height:auto;max-height:92dvh}}
+.close{position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border:0;background:var(--g1);color:var(--t1);display:grid;place-items:center;cursor:pointer}
+.vphoto{margin:0;aspect-ratio:4/3;background:var(--g3);display:grid;place-items:center;overflow:hidden;color:var(--t3);font-size:64px;font-weight:600}
+.vphoto img{width:100%;height:100%;object-fit:cover;display:block}
+.vphoto figcaption{font-size:12px}
+.vbody{padding:20px 24px 32px}
+.vkind{margin:0;color:var(--t2);font-size:15px}
+.vname{margin:4px 0 0;text-wrap:balance;font-size:clamp(30px,5vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:600;overflow-wrap:break-word}
+.vstate{margin:12px 0 0;font-size:16px}
+.vstate b{color:var(--brass);font-weight:600}
+.vwords{margin:20px 0 0;padding:0;color:var(--t2);font-size:15px}
+.vwords cite{display:block;font-style:normal;color:var(--t3);font-size:13px;margin-top:8px}
+.vaddr{margin:16px 0 0;color:var(--t2);font-size:15px}
+.vact{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:24px;align-items:center}
+.vact a{min-height:44px;display:inline-flex;align-items:center;font-size:16px;text-underline-offset:4px;text-decoration-thickness:1px}
+.vact a.primary{background:var(--brass);color:var(--brass-ink);text-decoration:none;padding:0 24px;font-weight:600}
+.vfine{margin:20px 0 0;color:var(--t3);font-size:13px}
+
+.foot{max-width:1440px;width:100%;margin:24px auto 0;padding:20px var(--pad) calc(env(safe-area-inset-bottom) + 24px);color:var(--t3);font-size:13px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
+.foot p{margin:0;max-width:70ch}
+.foot nav{display:flex;gap:4px 20px;flex-wrap:wrap}
+.foot nav a{min-height:44px;display:inline-flex;align-items:center}
+.nos{padding:var(--pad)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.tx{display:flex;flex-direction:column;min-width:0}
+.mood:active,.me:active,.close:active,.note button:active{opacity:.7}
+.row a:active{background:var(--g2)}
+.vact a:active{opacity:.8}

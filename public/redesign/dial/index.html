@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Dial · What's Good</title>
+<meta name="description" content="Turn the dial to a mood and see the places within a walk of you, open now, with real photos and hours.">
+<meta name="theme-color" content="#0f1d18">
+<link rel="icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/redesign/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./dial.css">
+</head>
+<body>
+<a class="skip" href="#list">Skip to the places</a>
+<header class="top">
+  <a class="mark" href="/redesign/">What's Good</a>
+  <div class="where">
+    <label class="vh" for="city">City</label>
+    <select id="city" class="city"></select>
+    <button id="me" class="me" type="button">Use where I am</button>
+  </div>
+</header>
+
+<main class="stage">
+  <section class="instrument" aria-labelledby="moodname">
+    <div class="dialwrap">
+      <svg id="dial" class="dial" viewBox="-300 -300 600 600" role="img" aria-labelledby="dialdesc">
+        <desc id="dialdesc">Places for the chosen mood, drawn at their direction and walking time from the centre.</desc>
+        <g id="rings"></g>
+        <g id="dots"></g>
+        <g id="origin"><circle r="5" class="o"/></g>
+      </svg>
+      <div id="moods" class="moods" role="radiogroup" aria-label="Mood"></div>
+      <div class="readout" aria-live="polite">
+        <p class="from" id="fromline">From central London</p>
+        <h1 id="moodname" class="moodname">A proper dinner</h1>
+        <p id="moodline" class="moodline"></p>
+        <p class="count"><span id="count" class="odo"><span class="vh"></span></span> <span id="countword">places within a 20-minute walk</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="side" aria-label="Places">
+    <ol id="list" class="list" tabindex="-1"></ol>
+    <div id="note" class="note" hidden></div>
+  </section>
+</main>
+
+<aside id="sheet" class="sheet" aria-modal="true" role="dialog" aria-labelledby="vname" hidden>
+  <div class="sheetin">
+    <button class="close" id="close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>
+    <figure class="vphoto" id="vphoto"></figure>
+    <div class="vbody">
+      <p class="vkind" id="vkind"></p>
+      <h2 class="vname" id="vname"></h2>
+      <p class="vstate" id="vstate"></p>
+      <blockquote class="vwords" id="vwords" hidden></blockquote>
+      <p class="vaddr" id="vaddr"></p>
+      <div class="vact" id="vact"></div>
+      <p class="vfine" id="vfine"></p>
+    </div>
+  </div>
+</aside>
+
+<footer class="foot">
+  <p>Places from <a href="https://overturemaps.org/">Overture Maps</a>, refreshed 16 December 2026. Photos from each venue's own website. Walking times are estimates from straight-line distance. Chains with three or more branches in a city are left out.</p>
+  <nav aria-label="About"><a href="/redesign/restaurants.html">For restaurants</a><a href="/redesign/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/redesign/">Other designs</a></nav>
+</footer>
+<noscript><p class="nos">The Dial needs JavaScript to read your city's places. The <a href="/">main What's Good app</a> works the same way.</p></noscript>
+<script type="module" src="./dial.js"></script>
+</body>
+</html>
