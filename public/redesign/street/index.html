@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Street · What's Good</title>
+<meta name="description" content="Walk down a street of moods. Each one shows the real places near you that fit it, with their photos, hours and walking time.">
+<meta name="theme-color" content="#efece6">
+<link rel="icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/redesign/fonts/gloock-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./street.css">
+</head>
+<body>
+<a class="skip" href="#street">Skip to the places</a>
+<header class="bar">
+  <label class="where"><span class="vh">City</span><select id="city" class="city"></select></label>
+  <a class="mark" href="/redesign/">What's Good</a>
+  <button type="button" id="me" class="me">Near me</button>
+</header>
+<nav class="moods" aria-label="Moods"><ol id="index"></ol></nav>
+<main id="street" class="street" tabindex="-1">
+  <p id="now" class="now"></p>
+  <div id="bands" aria-live="polite"></div>
+  <p id="note" class="note" hidden></p>
+</main>
+<footer class="foot">
+  <p>Places from Overture Maps open data, hours from OpenStreetMap where listed, photos and words from each place's own website. Walking times are estimates. Chains are left out.</p>
+  <nav aria-label="About"><a href="/redesign/restaurants.html">For restaurants</a><a href="/redesign/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/redesign/">Three designs</a></nav>
+</footer>
+<div id="detail" class="detail" role="dialog" aria-modal="true" aria-labelledby="dname" hidden>
+  <div class="dhead"><button type="button" id="back" class="back">Back to the street</button></div>
+  <figure id="dphoto" class="dphoto"></figure>
+  <div class="dbody">
+    <p id="dkind" class="dkind"></p>
+    <h2 id="dname" class="dname"></h2>
+    <p id="dstate" class="dstate"></p>
+    <blockquote id="dwords" class="dwords"></blockquote>
+    <p id="daddr" class="daddr"></p>
+    <div id="dact" class="dact"></div>
+    <p id="dfine" class="dfine"></p>
+  </div>
+</div>
+<noscript><p class="note">The Street needs JavaScript to find places near you.</p></noscript>
+<script type="module" src="./street.js"></script>
+</body>
+</html>
