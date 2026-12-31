@@ -128,13 +128,21 @@ export async function loadCity(slug) {
     const d = await r.json();
     const vs = d.venues || [];
     const nameCount = new Map(), photoCount = new Map();
+    /* brand key: first two words, so "Pizza Hut Restaurants Strand" and "Pizza Hut St James" count as one chain */
+    /* pubs keep their exact name: many separate pubs share one (Red Lion, Duke of York) */
+    const brand = (v) => {
+      const n = v.name.trim().toLowerCase();
+      if (/pub/.test(v.category || '')) return n;
+      const w = n.replace(/^(the|ye)\s+/, '').split(/[\s,\-]+/);
+      return w.slice(0, /^(of|&|and|a|at|e|de|la|le)$/.test(w[1] || '') ? 3 : 2).join(' ');
+    };
     for (const v of vs) {
-      const n = v.name.trim().toLowerCase(); nameCount.set(n, (nameCount.get(n) || 0) + 1);
+      const n = brand(v); nameCount.set(n, (nameCount.get(n) || 0) + 1);
       if (v.photo) photoCount.set(v.photo, (photoCount.get(v.photo) || 0) + 1);
     }
     const tz = CITIES[slug][3];
     const venues = vs
-      .filter(v => (nameCount.get(v.name.trim().toLowerCase()) || 0) < 3)   /* chains with 3+ branches are left out, and the page says so */
+      .filter(v => (nameCount.get(brand(v)) || 0) < 3)   /* chains with 3+ branches are left out, and the page says so */
       .map(v => {
         const photo = trustedPhoto(v.photo) && (photoCount.get(v.photo) === 1 || v.pf === 's') ? v.photo : null;
         const hoursRaw = (v.osm && v.osm.opening_hours) || v.hours || null;
@@ -208,7 +216,12 @@ export function nearby(city, place, moodId, opts = {}) {
   let list = all.filter(v => v.walk <= limitMin).sort((a, b) => rank(a) - rank(b));
   let wide = false;
   if (list.length < 4) { list = all.filter(v => v.walk <= 30).sort((a, b) => rank(a) - rank(b)); }
-  if (list.length < 4) { list = all.sort((a, b) => a.m - b.m).slice(0, 12); wide = true; }
+  if (list.length < 4) {   /* reach further, but not across the city: an hour's walk at most, else the three nearest */
+    const near = all.sort((a, b) => a.m - b.m);
+    list = near.filter(v => v.walk <= 60).slice(0, 12);
+    if (list.length < 3) list = near.slice(0, 3);
+    wide = true;
+  }
   return { mood, origin, list: list.slice(0, opts.max || 24), total: all.length, wide, now };
 }
 
