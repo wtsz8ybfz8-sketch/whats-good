@@ -5,7 +5,7 @@ const safe = (u) => /^https?:\/\//i.test(u || '') ? u : '';
 const PHRASE = { morning: 'a slow morning', lunch: 'a quick lunch', dinner: 'a proper dinner', comfort: 'comfort food', drink: 'one good drink', pub: 'a pub', sweet: 'something sweet', green: 'green plates' };
 const WITHIN = [[5, 'five minutes'], [10, 'ten minutes'], [15, 'fifteen minutes'], [20, 'twenty minutes']];
 const q = new URLSearchParams(location.search);
-const S = { place: null, city: null, mood: q.get('mood'), within: +q.get('within') || 10, open: q.get('open') !== 'any', token: 0, changed: null };
+const S = { place: null, city: null, mood: q.get('mood'), within: [5, 10, 15, 20].includes(+q.get('within')) ? +q.get('within') : 10, open: q.get('open') !== 'any', token: 0, changed: null };
 
 /* ---------- the sentence ---------- */
 function word(key, text) { return `<button type="button" class="w${S.changed === key ? ' swap' : ''}" data-k="${key}" aria-haspopup="dialog">${esc(text)}</button>`; }
@@ -59,7 +59,7 @@ function render() {
     const offers = [];
     if (S.open && inReach.length) offers.push(`<button type="button" data-set="open">Include places that may be closed</button>`);
     if (wider) offers.push(`<button type="button" data-set="within" data-v="${wider[0]}">Make it ${wider[1]}</button>`);
-    n.innerHTML = `Nothing fits that yet. ${offers.join(' or ') || 'Try another mood.'}`;
+    n.innerHTML = `Nothing fits that. ${offers.join(' or ') || 'Try another mood.'}`;
   } else {
     const more = fits.length - shown.length;
     let line = `${fits.length === 1 ? 'One place fits' : fits.length + ' places fit'}${more > 0 ? `, here are the nearest ${shown.length}` : ''}.`;

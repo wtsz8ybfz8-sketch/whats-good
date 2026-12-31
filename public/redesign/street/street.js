@@ -49,10 +49,11 @@ function band(x, i) {
 }
 function render() {
   const rows = order(S.city);
+  if (!rows.length) { $('bands').innerHTML = ''; $('index').innerHTML = ''; $('now').textContent = ''; const n = $('note'); n.hidden = false; n.textContent = `No places listed for ${S.city.name} yet. Pick another city above.`; return; }
   S.results = Object.fromEntries(rows.map(x => [x.m.id, x.r]));
   const t = cityNow(S.city.tz);
   const hh = String(Math.floor(t.mins / 60)).padStart(2, '0'), mm = String(t.mins % 60).padStart(2, '0');
-  $('now').textContent = `${hh}:${mm} in ${S.city.name}, ${S.place.from === 'you' ? 'from where you are' : 'from the centre'}. ${rows[0].m.name} leads.`;
+  $('now').textContent = `It's ${hh}:${mm} in ${S.city.name}. Walking times are from ${S.place.from === 'you' ? 'where you are' : 'the centre'}.`;
   $('index').innerHTML = rows.map((x, i) => `<li><a href="#m-${x.m.id}" data-mood="${x.m.id}" aria-current="${i === 0}">${esc(x.m.short)}</a></li>`).join('');
   $('bands').innerHTML = rows.map(band).join('');
   fixPhotos($('bands'));
