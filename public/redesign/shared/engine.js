@@ -141,7 +141,7 @@ export async function loadCity(slug) {
         return {
           id: v.id, name: v.name.trim(), category: v.category, kind: kindLabel(v.category || 'restaurant'),
           lat: v.lat, lon: v.lon, address: tidyAddr(v.address), phone: v.phone || '', website: v.website || '',
-          menu: v.menu || '', books: !!v.bookings, price: v.price || v.spend || '',
+          menu: v.menu || '', books: !!v.bookings, price: ((p) => /^[A-Z]{3}$/.test(p) ? '' : p)(String(v.price || v.spend || '').replace(/\\/g, '').trim()),
           about: (v.about || '').replace(/\s+/g, ' ').trim(), photo, photoFrom: photo ? host(photo) : '',
           week: parseHours(hoursRaw), osm: v.osm || {}, tz,
         };
