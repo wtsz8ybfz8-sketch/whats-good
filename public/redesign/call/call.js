@@ -31,6 +31,7 @@ function docket(v, i) {
   if (safe(v.website) && !v.books) extra.push(`<a href="${esc(safe(v.website))}" target="_blank" rel="noopener">Website</a>`);
   return `<li class="dock in" style="animation-delay:${i * 50}ms">
     <p class="dno"><span>No. ${i + 1}</span><span class="t">${v.walk} min walk</span></p>
+    ${safe(v.photo) ? `<img class="dph" src="${esc(safe(v.photo))}" alt="Photo from ${esc(v.name)}'s website" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
     <h2 class="dname">${esc(v.name)}</h2>
     <p class="dkind">${esc(v.kind)}${v.price ? ', ' + esc(v.price) : ''}</p>
     <p class="dstate"><span class="${v.state.open ? 'o' : ''}">${esc(v.state.text)}</span></p>

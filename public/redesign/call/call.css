@@ -32,6 +32,7 @@ a{color:inherit}
 .rail{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 @media (min-width:880px){.rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}}
 .dock{background:var(--slip);border-top:4px solid var(--ink);box-shadow:0 1px 0 var(--rule);padding:20px 20px 16px;display:flex;flex-direction:column;min-width:0}
+.dph{display:block;width:calc(100% + 40px);margin:4px -20px 16px;aspect-ratio:16/10;object-fit:cover;background:var(--rule)}
 .dock.in{animation:drop .32s var(--ease) both}
 @keyframes drop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 .dno{font-family:var(--mono);font-size:13px;color:var(--ink3);margin:0;display:flex;justify-content:space-between;gap:8px}
