@@ -63,7 +63,7 @@ function render() {
   } else {
     const more = fits.length - shown.length;
     let line = `${fits.length === 1 ? 'One place fits' : fits.length + ' places fit'}${more > 0 ? `, here are the nearest ${shown.length}` : ''}.`;
-    $('sum').innerHTML = esc(line) + (unknown ? ` ${unknown} more in reach don't list their hours. <button type="button" class="inl" data-set="open">Show them too</button>` : '');
+    $('sum').innerHTML = esc(line) + (unknown ? (unknown === 1 ? ' One more in reach doesn\'t list its hours. <button type="button" class="inl" data-set="open">Show it too</button>' : ` ${unknown} more in reach don't list their hours. <button type="button" class="inl" data-set="open">Show them too</button>`) : '');
     $('rail').innerHTML = shown.map(docket).join('');
   }
   const u = new URL(location.href);
