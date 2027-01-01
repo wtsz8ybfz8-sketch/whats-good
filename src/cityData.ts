@@ -597,6 +597,18 @@ export function cityHub(city: string): Promise<[number, number] | null> {
   }));
 }
 
+/** Ids of a city's photographed places that are not chains, nearest the busiest block
+ *  first. The Plan a table picker listed RocoMamas and Hungry Lion branches in far suburbs;
+ *  it now draws on the same chain rule and the same centre as the results list. */
+export async function tablePickIds(slug: string): Promise<string[]> {
+  const all = await load(slug);
+  const chains = chainsIn(slug, all);
+  const hub = await cityHub(CITY_NAMES[slug] || slug);
+  const d = (v: CityVenue) => hub ? (v.lat - hub[0]) ** 2 + ((v.lon - hub[1]) * Math.cos(hub[0] * Math.PI / 180)) ** 2 : 0;
+  return all.filter((v) => v.photo && !isChain(v, chains))
+    .sort((a, b) => d(a) - d(b)).map((v) => v.id);
+}
+
 export async function fetchCityVenues(
   query: string,
   city: string,

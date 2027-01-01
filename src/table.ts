@@ -14,7 +14,7 @@
  * with no account and nothing stored on a server. Money shown here is the model the
  * business will charge and is labelled as an example until bookings are switched on.
  */
-import { venuesByRef, placeRef, fileFor, searchPlaceNames, CITY_NAMES } from './cityData';
+import { venuesByRef, placeRef, fileFor, searchPlaceNames, CITY_NAMES, tablePickIds } from './cityData';
 import type { Venue } from './venue';
 import { userLocale, formatQuantity } from './locale';
 
@@ -127,8 +127,11 @@ function cityPicks(slug: string): Promise<Venue[]> {
   return (picks[slug] ??= fetch('/data/' + slug + '.json')
     .then((r) => (r.ok ? r.json() : { venues: [] }))
     .then(async (d: { venues?: { id: string; photo?: string; spend?: string; about?: string }[] }) => {
-      const rows = (d.venues || []).filter((v) => v.photo);
-      rows.sort((a, b) => Number(!!b.spend) + Number(!!b.about) - Number(!!a.spend) - Number(!!a.about));
+      const order = await tablePickIds(slug).catch(() => [] as string[]);
+      const rank = new Map(order.map((id, i) => [id, i]));
+      const rows = (d.venues || []).filter((v) => v.photo && (!order.length || rank.has(v.id)));
+      rows.sort((a, b) => order.length ? (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)
+        : Number(!!b.spend) + Number(!!b.about) - Number(!!a.spend) - Number(!!a.about));
       const seen = new Set<string>();
       const vs = (await venuesByRef(rows.slice(0, 80).map((v) => slug + ':' + v.id.slice(0, 8).toLowerCase())))
         .filter((v) => v.photoUrl && !seen.has(v.photoUrl) && seen.add(v.photoUrl));
