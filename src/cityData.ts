@@ -545,6 +545,7 @@ export async function refByName(citySlug: string, name: string): Promise<string 
    out of every list. The brand is the first two words of the name (three when the second is a
    joining word), the redesign engine's rule. Pubs keep their exact name, because "The Red
    Lion" is many different pubs, not one chain. */
+const CHAIN_SRC = "\\b(hungry lion|nando'?s|kfc|mc ?donald'?s|steers|wimpy|debonairs|roman'?s pizza|chicken licken|burger king|fishaways|pizza hut|domino'?s|galito'?s|spur|mugg ?(&|and) ?bean|starbucks|vida e caff[eè]|seattle coffee|bootlegger|ocean basket|panarottis|john dory'?s|rocomamas|simply asia|pedros|king pie|subway|krispy kreme|dunkin|tim hortons|costa coffee|pret a manger|greggs|five guys|taco bell|wendy'?s|popeyes|chipotle|papa john'?s|little caesars|jollibee|nordsee|quick)\\b";
 const JOIN = new Set(['of', '&', 'and', 'a', 'at', 'e', 'de', 'la', 'le']);
 const isPub = (v: CityVenue) => /(^|_)(pub|gastropub|tavern)($|_)/.test(v.category);
 function chainKey(v: CityVenue): string {
@@ -554,26 +555,45 @@ function chainKey(v: CityVenue): string {
   return w.slice(0, JOIN.has(w[1]) ? 3 : 2).join(' ');
 }
 const chainCache: Record<string, Set<string>> = {};
+function siteOf(v: CityVenue): string {
+  try {
+    const h = new URL(v.website || '').hostname.replace(/^www\./, '');
+    return h && !SOCIAL.test(h) ? 'site:' + h : '';
+  } catch { return ''; }
+}
 function chainsIn(slug: string, all: CityVenue[]): Set<string> {
   if (chainCache[slug]) return chainCache[slug];
   const n = new Map<string, number>();
-  all.forEach((v) => { if (!isPub(v)) n.set(chainKey(v), (n.get(chainKey(v)) ?? 0) + 1); });
+  const add = (k: string) => { if (k) n.set(k, (n.get(k) ?? 0) + 1); };
+  all.forEach((v) => { if (!isPub(v)) { add(chainKey(v)); add(siteOf(v)); } });
   return (chainCache[slug] = new Set([...n].filter(([, c]) => c >= 3).map(([k]) => k)));
 }
+/* Branches named "Brand Suburb" ("Wimpy Kenilworth", "Steers Tokai") share no two-word key
+   and often no website in the data, so the known chains are also dropped by name. "Quick" is
+   left out of this list: it is a Belgian chain, and a common word in independent names. */
+const KNOWN_CHAIN = new RegExp(CHAIN_SRC.replace('|quick', '') + '|\\b(tashas|food lover\'?s|vida e caff)', 'i');
+const isChain = (v: CityVenue, chains: Set<string>) => !isPub(v)
+  && (chains.has(chainKey(v)) || chains.has(siteOf(v)) || KNOWN_CHAIN.test(v.name));
 
-/** Where a city's restaurants are, as [lat, lon]: the median of every venue in its file.
- *  Walking times are measured from here when the reader hasn't shared their position. A
- *  metro box's midpoint sat in the suburbs (Cape Town's fell in Pinelands), so every place
- *  read as an hour away; the median lands where the places actually are, in any city. */
+/** Where a city's restaurants are, as [lat, lon]: the middle of the busiest square kilometre
+ *  in its file. Walking times are measured from here when the reader hasn't shared their
+ *  position. A metro box's midpoint, and even the median venue, sat in the suburbs (Cape
+ *  Town's fell near Observatory, so the CBD read as 80 minutes away); the busiest block is
+ *  where people go out, in any city. */
 const hubCache: Record<string, Promise<[number, number] | null>> = {};
 export function cityHub(city: string): Promise<[number, number] | null> {
   const slug = fileFor(city);
   if (!slug) return Promise.resolve(null);
   return (hubCache[slug] ??= load(slug).then((all) => {
-    const pts = all.filter((v) => typeof v.lat === 'number' && typeof v.lon === 'number');
-    if (!pts.length) return null;
-    const mid = (xs: number[]) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)];
-    return [mid(pts.map((v) => v.lat)), mid(pts.map((v) => v.lon))] as [number, number];
+    const cells = new Map<string, { n: number; lat: number; lon: number }>();
+    all.forEach((v) => {
+      if (typeof v.lat !== 'number' || typeof v.lon !== 'number') return;
+      const k = Math.round(v.lat / 0.009) + ':' + Math.round(v.lon / 0.011);
+      const c = cells.get(k) ?? { n: 0, lat: 0, lon: 0 };
+      c.n++; c.lat += v.lat; c.lon += v.lon; cells.set(k, c);
+    });
+    const top = [...cells.values()].sort((a, b) => b.n - a.n)[0];
+    return top ? [top.lat / top.n, top.lon / top.n] as [number, number] : null;
   }));
 }
 
@@ -633,12 +653,18 @@ export async function fetchCityVenues(
     const h = hoursFields(specFor(v), slug);
     return h.openNow === undefined ? 1 : h.openNow ? 2 : 0;
   };
+  const walkRank = (x: { v: CityVenue; d: number; o: number }) => (x.d * 1000 * 1.3) / 80
+    + (x.o === 2 ? 0 : x.o === 0 ? 12 : 4) - (okPhoto(x.v) ? 3 : 0);
   const rank = (list: CityVenue[]) => list
     .map((v) => ({ v, d: coords ? km(coords, v.lat, v.lon) : 0, o: openRank(v) }))
     .filter((x) => !(occasion === 'late' && x.o === 0))
     /* Photographed venues first: a decision is easier over a picture, and a blank tile reads
        as a gap in the app (Lunika's call, 13 Dec). Then open, nearest, confidence. */
-    .sort((a, b) => Number(okPhoto(b.v)) - Number(okPhoto(a.v)) || b.o - a.o || a.d - b.d
+    /* With a starting point, nearest first, the redesign engine's rule (1 Jan): walking
+       minutes, plus 12 if known shut, 4 if hours unknown, minus 3 for a photo. Without one,
+       photographed venues first (Lunika's call, 13 Dec), then open, nearest, confidence. */
+    .sort((a, b) => (coords ? walkRank(a) - walkRank(b) : 0)
+      || Number(okPhoto(b.v)) - Number(okPhoto(a.v)) || b.o - a.o || a.d - b.d
       || rich(b.v) - rich(a.v) || (b.v.confidence ?? 0) - (a.v.confidence ?? 0))
     .map((x) => x.v);
   const scored = pool.map((v) => ({ v, s: score(v) }));
@@ -655,7 +681,7 @@ export async function fetchCityVenues(
   const seen = new Set<string>();
   const chains = chainsIn(slug, all);
   const one = [...lead, ...rest].filter((v) => {
-    if (chains.has(chainKey(v))) return false;
+    if (isChain(v, chains)) return false;
     const k = brandKey(v);
     if (seen.has(k)) return false;
     seen.add(k);

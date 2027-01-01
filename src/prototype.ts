@@ -1359,7 +1359,9 @@ async function render() {
   const out = await fetchVenues(terms, city, sliderState().tier, undefined, kind, {
     /* Your position only means something in the city you are standing in. Searching another
        city with it attached sent New York searches to Cape Town venues (and distances). */
-    coords: hereCity && hereCity.toLowerCase() === city.toLowerCase() ? here : null,
+    /* The walk's starting point goes with the search, so the city file returns the nearest
+       places rather than 40 from across the whole metro. */
+    coords: origin,
     includedType: occ.type,
     openNow: occ.openNow,
     strictWords: !!typed,
