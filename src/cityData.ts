@@ -561,12 +561,20 @@ function chainsIn(slug: string, all: CityVenue[]): Set<string> {
   return (chainCache[slug] = new Set([...n].filter(([, c]) => c >= 3).map(([k]) => k)));
 }
 
-/** The middle of a city we hold a file for, as [lat, lon]: where walking times are measured
- *  from when the reader hasn't shared their position. */
-export function cityCentre(city: string): [number, number] | null {
-  const slug = FILES[plainCity(city)];
-  const b = slug ? BOXES.find(([s]) => s === slug) : undefined;
-  return b ? [(Number(b[2]) + Number(b[4])) / 2, (Number(b[1]) + Number(b[3])) / 2] : null;
+/** Where a city's restaurants are, as [lat, lon]: the median of every venue in its file.
+ *  Walking times are measured from here when the reader hasn't shared their position. A
+ *  metro box's midpoint sat in the suburbs (Cape Town's fell in Pinelands), so every place
+ *  read as an hour away; the median lands where the places actually are, in any city. */
+const hubCache: Record<string, Promise<[number, number] | null>> = {};
+export function cityHub(city: string): Promise<[number, number] | null> {
+  const slug = fileFor(city);
+  if (!slug) return Promise.resolve(null);
+  return (hubCache[slug] ??= load(slug).then((all) => {
+    const pts = all.filter((v) => typeof v.lat === 'number' && typeof v.lon === 'number');
+    if (!pts.length) return null;
+    const mid = (xs: number[]) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+    return [mid(pts.map((v) => v.lat)), mid(pts.map((v) => v.lon))] as [number, number];
+  }));
 }
 
 export async function fetchCityVenues(

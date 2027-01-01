@@ -53,7 +53,7 @@ import {
 import type { Venue } from './venue';
 import {
   placePath, parsePlacePath, placeRef, venuesByRef, refByName, fileFor, CITY_NAMES,
-  cityAt, fetchCityVenues, cityCentre,
+  cityAt, fetchCityVenues, cityHub,
 } from './cityData';
 
 /* ── verbatim: brand glyph paths ─────────────────────────────────────────────── */
@@ -1322,7 +1322,7 @@ async function render() {
   const located = !!here && !!hereCity && hereCity.toLowerCase() === city.toLowerCase();
   /* Walking time is measured from the reader where we have them, and from the middle of the
      city where we don't, so "near" always means something (1 Jan). */
-  const origin: [number, number] | null = located ? here : cityCentre(city);
+  const origin: [number, number] | null = located ? here : await cityHub(city);
   ($('dist') as HTMLInputElement).disabled = !origin;
   ($('locbtn') as HTMLButtonElement).hidden = located;
   $('o-dist').textContent = !origin || d === 'any' ? 'any distance'
@@ -1396,6 +1396,9 @@ async function render() {
   let widened = false;
   if (origin && d !== 'any' && (d as number) < 60 && inRange.filter((x) => x.km !== undefined).length < 4) {
     inRange = within(60); widened = true;
+    /* Still too few within an hour: show the nearest ones, nearest first, rather than an
+       empty screen over a city that has places. */
+    if (inRange.filter((x) => x.km !== undefined).length < 4) inRange = measured;
   }
   /* Open first, then nearest. Sorting on distance alone undid the open-first ranking, and a
      place shut until Tuesday became Sunday's "Tonight's pick" because it was 650 m away. */
@@ -1474,7 +1477,7 @@ async function render() {
      The reason now travels with the result, so the next diagnosis is a readout. */
   const fromOsm = out.source === 'osm';
   $('rc').textContent = venues.length + (kind === 'bar' ? (venues.length === 1 ? ' bar' : ' bars') : (venues.length === 1 ? ' place' : ' places'))
-    + (origin ? (widened ? ' · few within a ' + formatWalk(d as number) + ', showing up to an hour' : '')
+    + (origin ? (widened ? ' · few within a ' + formatWalk(d as number) + ', showing the nearest' : '')
       + (located ? '' : ' · walking times from the city centre') : '')
     + (fromOsm ? ' · from OpenStreetMap' : '');
   const note = $('srcnote');
