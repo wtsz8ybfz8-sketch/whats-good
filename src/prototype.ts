@@ -37,7 +37,7 @@ import { fetchVenues, detectCityFromCoords } from './placesService';
  * miles. Both of these helpers already existed in locale.ts, fully tested — nothing
  * imported them, which is the only reason the bug survived (CLAUDE.md §6).
  */
-import { formatDistance, formatQuantity } from './locale';
+import { formatDistance, formatQuantity, formatWalk, walkMinutes } from './locale';
 import { initTable, tableOwnsPop } from './table';
 import { ratingRef, countsFor, cached, rate, cardLine, pageLine } from './ratings';
 import {
@@ -53,7 +53,7 @@ import {
 import type { Venue } from './venue';
 import {
   placePath, parsePlacePath, placeRef, venuesByRef, refByName, fileFor, CITY_NAMES,
-  cityAt, fetchCityVenues,
+  cityAt, fetchCityVenues, cityCentre,
 } from './cityData';
 
 /* ── verbatim: brand glyph paths ─────────────────────────────────────────────── */
@@ -114,6 +114,10 @@ const CITY: Record<string, { tz: string; areas: string[]; v: Record<string, stri
 
 /* ── verbatim: occasion glyph + one-line description ─────────────────────────── */
 const D: Record<string, [string, string]> = {
+  mmorning: ['cup', 'Coffee, a pastry, no rush'], mlunch: ['plate', 'In and out, still good'],
+  mdinner: ['candle', 'Sit down, take your time'], mcomfort: ['bowl', 'Warm, filling, no fuss'],
+  mdrink: ['glass', 'A good glass, nothing loud'], mpub: ['glass', 'A pint and a proper meal'],
+  msweet: ['spark', 'Cake, ice cream, a treat'], mgreen: ['leaf', 'Plants first, still filling'],
   coffee: ['laptop', 'Wifi, a plug, no rush'], brunch: ['cup', 'Eggs, sun, nowhere to be'],
   cheap: ['wallet', 'Cheap, and still good'], drinks: ['sundown', 'Eat later, maybe'],
   local: ['shop', 'Close, easy, reliable'], lunchdeal: ['plate', 'On the board today'],
@@ -245,6 +249,16 @@ const OCC: Record<string, Occasion> = {
   comfort: { type: 'restaurant' },
   date: { type: 'restaurant' },
   nu: { type: 'restaurant' },
+  /* The eight moods (1 Jan). Each maps to a real Google type so the fallback search still
+     works; the city file reads its own category words from cityData's TYPE_WORDS. */
+  mmorning: { type: 'cafe' },
+  mlunch: { type: 'meal_takeaway' },
+  mdinner: { type: 'fine_dining_restaurant' },
+  mcomfort: { type: 'asian_restaurant' },
+  mdrink: { type: 'cocktail_bar', bar: true },
+  mpub: { type: 'pub', bar: true },
+  msweet: { type: 'dessert_shop' },
+  mgreen: { type: 'vegetarian_restaurant' },
 };
 
 /** Which occasions are bars rather than restaurants — drives `fetchVenues`' phrasing. */
@@ -253,19 +267,13 @@ const BAR_KEYS = new Set(Object.keys(OCC).filter((k) => OCC[k].bar));
 /* ── verbatim: tabs, their heroes, their periods and their occasions ─────────── */
 const TABS = [
   {
-    k: 'eat', n: 'Out', h: "What's <em>good</em> right now?", s: 'Pick the occasion, or just tell us what you\'re after.',
-    /* THE WHOLE SET, always reachable. Six tiles per time-of-day period meant that at
-       14:00 there was NO route to Brunch — the tile existed only in the 05–11 period and
-       nothing on the screen could reach it. The user wanted brunch and the app had no
-       way to be asked. The period now decides the ORDER; it never decides the menu. */
-    all: ['brunch', 'breakfast', 'coffee', 'bakery', 'lunchdeal', 'deli', 'diner',
-      'bistro', 'local', 'cheap', 'pizza', 'burger', 'sushi', 'ramen', 'seafood',
-      'steak', 'fire', 'tapas', 'veg', 'vegan', 'halal', 'buffet', 'foodcourt',
-      'dessert', 'icecream', 'juice', 'tea', 'family', 'celebrate', 'date', 'comfort',
-      'nu', 'late'],
-    per: [{ k: 'am', n: 'Morning', t: '05–11', keys: ['brunch', 'breakfast', 'coffee', 'bakery', 'juice', 'local'] },
-      { k: 'mid', n: 'Midday', t: '11–17', keys: ['lunchdeal', 'local', 'fire', 'cheap', 'family', 'coffee'] },
-      { k: 'pm', n: 'Evening', t: '17–late', keys: ['date', 'comfort', 'drinks', 'celebrate', 'local', 'late'] }],
+    k: 'eat', n: 'Out', h: "What's <em>good</em> right now?", s: 'Pick a mood. The closest places show straight away.',
+    /* Eight food-and-drink moods (1 Jan, "33 occasions cut to 8"). All eight always show;
+       the time of day only changes their order. */
+    all: ['mmorning', 'mlunch', 'mdinner', 'mcomfort', 'mdrink', 'mpub', 'msweet', 'mgreen'],
+    per: [{ k: 'am', n: 'Morning', t: '05–11', keys: ['mmorning', 'msweet', 'mlunch', 'mgreen', 'mcomfort', 'mdinner', 'mdrink', 'mpub'] },
+      { k: 'mid', n: 'Midday', t: '11–17', keys: ['mlunch', 'mcomfort', 'mgreen', 'msweet', 'mmorning', 'mdinner', 'mdrink', 'mpub'] },
+      { k: 'pm', n: 'Evening', t: '17–late', keys: ['mdinner', 'mdrink', 'mcomfort', 'mpub', 'msweet', 'mgreen', 'mlunch', 'mmorning'] }],
   },
   {
     k: 'cook', n: 'Stay in', h: "What's <em>good</em> to cook?", s: "By how much time and effort you've actually got.",
@@ -422,7 +430,10 @@ function venueKm(v: Venue): number | undefined {
 }
 
 const PR = ['Low', 'Mid', 'High', 'Top'];
-const DIST: (number | 'any')[] = [0.5, 1, 2, 3, 5, 8, 'any'];
+/* Walking minutes, not kilometres (1 Jan, "near means near"). The slider opens on 20. */
+const DIST: (number | 'any')[] = [5, 10, 20, 30, 45, 60, 'any'];
+/** The straight-line kilometres a walk of `min` minutes covers (inverse of walkMinutes). */
+const walkKm = (min: number) => (min * 80) / 1.3 / 1000;
 
 /* The prototype hardcoded `hour=19` so it could be demoed at any time of day. The select
    stays exactly as it was — it is one of the parts — but it now OPENS on the real local
@@ -627,6 +638,9 @@ const T = () => TABS.find((t) => t.k === tab)!;
 const icon = (k: string) => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + I[k] + '</svg>';
 const FALL: Record<string, string> = {
   any: 'All recipes',
+  mmorning: 'Slow morning', mlunch: 'Lunch, quickly', mdinner: 'A proper dinner',
+  mcomfort: 'Comfort food', mdrink: 'One good drink', mpub: 'The pub',
+  msweet: 'Something sweet', mgreen: 'Green plates',
   /* Generic English for every occasion key, and each label names the Google category
      behind it. "With the kids" was a MOOD over a search for the words "family friendly
      restaurant" — a phrase Google does not record, so it matched names and reviews and
@@ -844,7 +858,7 @@ function build() {
   const lab = z.known ? zoneLabel(z.zone, C.tz) : '';
   const tz = lab ? ' ' + lab : '';
   $('ctx').textContent = manual
-    ? city + ' · planning for ' + String(hour).padStart(2, '0') + ':00' + tz
+    ? city + ' · planning for ' + P2.n.toLowerCase()
     : city + ' · ' + String(nowT.h).padStart(2, '0') + ':'
       + String(nowT.m).padStart(2, '0') + tz;
   $('h1').innerHTML = t.h;
@@ -890,7 +904,7 @@ function build() {
      weight gave the eye nowhere to land and read as a taxonomy, not a recommendation.
      The period's picks lead, the first of them is the featured tile, and everything else
      lives behind one disclosure so nothing is unreachable at any hour. */
-  const LEAD = 6;
+  const LEAD = tab === 'eat' ? 8 : 6;
   const more = $('gridmore');
   const tog = $('moretog') as HTMLButtonElement;
   more.innerHTML = '';
@@ -1306,10 +1320,13 @@ async function render() {
   /* Distance needs the reader's real position in this city. Without it the slider used to
      move and filter nothing, which is worse than no slider: now it says what it needs. */
   const located = !!here && !!hereCity && hereCity.toLowerCase() === city.toLowerCase();
-  ($('dist') as HTMLInputElement).disabled = !located;
+  /* Walking time is measured from the reader where we have them, and from the middle of the
+     city where we don't, so "near" always means something (1 Jan). */
+  const origin: [number, number] | null = located ? here : cityCentre(city);
+  ($('dist') as HTMLInputElement).disabled = !origin;
   ($('locbtn') as HTMLButtonElement).hidden = located;
-  $('o-dist').textContent = !located ? 'anywhere'
-    : d === 'any' ? 'anywhere' : formatDistance(d as number, distanceLocale());
+  $('o-dist').textContent = !origin || d === 'any' ? 'any distance'
+    : formatWalk(d as number) + (located ? '' : ' from the centre');
   $('o-price').textContent = p;
   const typedNow = ($('q') as HTMLInputElement).value.trim();
   $('rt').textContent = (typedNow || label(picked))
@@ -1370,10 +1387,16 @@ async function render() {
      places to make a filter look tidy is the same lie the fake slider was. They sort
      last. When we have no position at all the filter cannot run, and it says so rather
      than pretending to have filtered. */
-  const measured = out.venues.map((v) => ({ v, km: venueKm(v) }));
-  const inRange = here && d !== 'any'
-    ? measured.filter(({ km }) => km === undefined || km <= (d as number))
-    : measured;
+  const kmO = (v: Venue) => (origin && typeof v.latitude === 'number' && typeof v.longitude === 'number'
+    ? kmBetween(origin, [v.latitude, v.longitude]) : undefined);
+  const measured = out.venues.map((v) => ({ v, km: kmO(v) }));
+  const within = (lim: number) => measured.filter(({ km }) => km === undefined || km <= walkKm(lim));
+  let inRange = origin && d !== 'any' ? within(d as number) : measured;
+  /* Too few inside the walk: widen once to an hour, and say so on the count line. */
+  let widened = false;
+  if (origin && d !== 'any' && (d as number) < 60 && inRange.filter((x) => x.km !== undefined).length < 4) {
+    inRange = within(60); widened = true;
+  }
   /* Open first, then nearest. Sorting on distance alone undid the open-first ranking, and a
      place shut until Tuesday became Sunday's "Tonight's pick" because it was 650 m away. */
   /* "Open" only earns the lead nearby: an open brewery 20 km away is not tonight's answer
@@ -1403,8 +1426,16 @@ async function render() {
      Then how well it fits, then open, then distance. */
   const fits = (v: Venue) => (fitRank(v) > 0 ? 1 : 0);
   const hasPhoto = (v: Venue) => (v.photoUrl ? 1 : 0);
-  inRange.sort((a, b) => fits(b.v) - fits(a.v) || named(b.v) - named(a.v) || hasPhoto(b.v) - hasPhoto(a.v) || fitRank(b.v) - fitRank(a.v)
-    || openRank(b.v) - openRank(a.v) || (a.km ?? Infinity) - (b.km ?? Infinity));
+  /* Nearest first, the redesign engine's rule (1 Jan): walking minutes, plus 12 for a place
+     we know is shut and 4 for one whose hours we don't know, minus 3 for a photo. Places that
+     fit the mood still come before ones that don't, and a card with something to show
+     (photo, hours or price) before an empty one. */
+  const complete = (v: Venue) => (v.photoUrl || v.openNow !== undefined || v.spend || typeof v.priceTier === 'number' ? 1 : 0);
+  const rank = (x: { v: Venue; km?: number }) => (x.km === undefined ? 999 : walkMinutes(x.km))
+    + (x.v.openNow === true ? 0 : x.v.openNow === false ? 12 : 4) - (x.v.photoUrl ? 3 : 0);
+  inRange.sort((a, b) => fits(b.v) - fits(a.v) || complete(b.v) - complete(a.v)
+    || (origin ? rank(a) - rank(b) : named(b.v) - named(a.v) || hasPhoto(b.v) - hasPhoto(a.v) || fitRank(b.v) - fitRank(a.v)
+      || openRank(b.v) - openRank(a.v)));
   venues = inRange.map((x) => x.v);
   /* The first card is the featured one, drawn large. It leads with a photo where any
      place in the list has one, so the biggest tile on the screen is not a grey box. */
@@ -1428,7 +1459,7 @@ async function render() {
        tell which control to move. */
     $('list').innerHTML = out.venues.length
       ? '<p class="empty">' + out.venues.length + ' came back in ' + esc(city)
-        + ', but none within ' + esc(formatDistance(d as number, distanceLocale())) + ' of you. Widen the distance.</p>'
+        + ', but none within a ' + esc(formatWalk(d as number)) + '. Widen the distance.</p>'
       : '<p class="empty">' + (typed
         ? 'No place in ' + esc(city) + ' matches "' + esc(typed) + '" in our data. Try a cuisine, a name or a neighbourhood, or pick an occasion above.'
         : 'Nothing came back for that in ' + esc(city) + '. Try another occasion, or widen the spend.') + '</p>';
@@ -1443,6 +1474,8 @@ async function render() {
      The reason now travels with the result, so the next diagnosis is a readout. */
   const fromOsm = out.source === 'osm';
   $('rc').textContent = venues.length + (kind === 'bar' ? (venues.length === 1 ? ' bar' : ' bars') : (venues.length === 1 ? ' place' : ' places'))
+    + (origin ? (widened ? ' · few within a ' + formatWalk(d as number) + ', showing up to an hour' : '')
+      + (located ? '' : ' · walking times from the city centre') : '')
     + (fromOsm ? ' · from OpenStreetMap' : '');
   const note = $('srcnote');
   /* The footer used to say "powered by Google" on every list, including the ones Google
@@ -1511,7 +1544,8 @@ async function render() {
   /* "Not for me" sinks to the end, and can never be the pick. */
   venues = [...venues.filter((v) => verdicts[v.name] !== 'no'), ...venues.filter((v) => verdicts[v.name] === 'no')];
   const score = (v: Venue) => evidence(v) + (verdicts[v.name] === 'yes' ? 2 : verdicts[v.name] === 'no' ? -99 : 0);
-  const top = venues.slice(0, 20);
+  /* The pick comes from the nearest few only, so it never jumps a closer place by far. */
+  const top = venues.slice(0, 6);
   const best = top.reduce((b, v, i) => (score(v) > score(top[b]) ? i : b), 0);
   if (best) venues = [venues[best], ...venues.slice(0, best), ...venues.slice(best + 1)];
   heroPhoto(venues.find((v) => v.photoUrl)?.photoUrl);
@@ -1553,7 +1587,7 @@ async function render() {
     /* The real, measured distance — not `fallbackDistance`, which both data sources set
        to the empty string, so this line has never once carried a distance. */
     const km = kmOf.get(v.id);
-    const meta = [stars, km === undefined ? null : formatDistance(km, distanceLocale()),
+    const meta = [stars, km === undefined ? null : formatWalk(walkMinutes(km)),
       v.spend ? v.spend + ' a dish' : typeof v.priceTier === 'number' ? PR[v.priceTier - 1] : null]
       .filter(Boolean).join(' · ');
     /* Type AND neighbourhood, not one or the other. "Italian" alone does not tell you
@@ -1571,9 +1605,9 @@ async function render() {
     const rline = rr ? cardLine(cached(rr)) : '';
     c.innerHTML = (lead ? '<p class="pk">' + esc(pickLabel(v)) + '</p>' : '')
       + '<div ' + phAttrs(v.photoUrl, v.name, 'th', v.cuisine || '') + '>'
-      + (lead && v.photoUrl ? '<span class="ov"><h3>' + esc(v.name) + '</h3></span>' : '') + '</div>'
+      + '</div>'
       + '<div style="min-width:0;flex:1">'
-      + (lead && v.photoUrl ? '' : '<h3>' + esc(v.name) + '</h3>') + '<p class="sub">' + esc(sub) + '</p>'
+      + '<h3>' + esc(v.name) + '</h3><p class="sub">' + esc(sub) + '</p>'
       + (said ? '<p class="said">' + (said === 'yes' ? 'You said: worth it' : 'You said: not for me') + '</p>' : '')
       + (reason ? '<p class="why">' + esc(reason) + '</p>' : '')
       + '<div class="exit">'
@@ -1598,9 +1632,24 @@ async function render() {
        desktop. */
     if (i === 0) {
       $('list').appendChild(c);
+    } else if (!complete(v) && tab === 'eat') {
+      /* Cards with no photo, hours or price fold away under one button (1 Jan). */
+      let fold = $('list').querySelector('.morefold') as HTMLDivElement | null;
+      if (!fold) {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'moretog morebtn';
+        btn.setAttribute('aria-expanded', 'false');
+        fold = document.createElement('div'); fold.className = 'rgrid morefold'; fold.hidden = true;
+        const f = fold;
+        btn.onclick = () => { f.hidden = !f.hidden; btn.setAttribute('aria-expanded', String(!f.hidden)); btn.textContent = f.hidden ? 'More places (' + f.children.length + ')' : 'Fewer places'; };
+        $('list').append(btn, fold);
+      }
+      fold.appendChild(c);
+      const btn = $('list').querySelector('.morebtn') as HTMLButtonElement;
+      if (fold.hidden) btn.textContent = 'More places (' + fold.children.length + ')';
     } else {
-      let al = $('list').querySelector('.rgrid') as HTMLDivElement | null;
-      if (!al) { al = document.createElement('div'); al.className = 'rgrid'; $('list').appendChild(al); }
+      let al = $('list').querySelector('.rgrid:not(.morefold)') as HTMLDivElement | null;
+      if (!al) { al = document.createElement('div'); al.className = 'rgrid'; $('list').insertBefore(al, $('list').querySelector('.morebtn')); }
       al.appendChild(c);
     }
     setTimeout(() => c.classList.add('in'), 35 + i * 58);

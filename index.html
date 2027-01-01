@@ -175,7 +175,7 @@
         <div class="hctrl">
           <label class="fld"><span>City</span><input class="sel" id="city" list="citylist" aria-label="City" autocomplete="off" spellcheck="false" placeholder="Any city" /></label>
           <datalist id="citylist"></datalist>
-          <label class="fld"><span>Time</span><select class="sel" id="hour" aria-label="Hour"></select></label>
+          <label class="fld" hidden><span>Time</span><select class="sel" id="hour" aria-label="Hour"></select></label>
           <button class="icb" id="t" title="Theme" aria-label="Switch colour theme"><svg id="tico" viewBox="0 0 24 24"></svg></button>
         </div>
       </div>
@@ -187,7 +187,7 @@
           <div class="hero-in cx">
             <div class="in">
               <p class="kick"><i></i><span id="ctx">&nbsp;</span></p>
-              <h1 id="h1">What&rsquo;s <em>good</em> right now?</h1><p id="hsub">Pick the occasion, or just tell us what you&rsquo;re after.</p>
+              <h1 id="h1">What&rsquo;s <em>good</em> right now?</h1><p id="hsub">Pick a mood. The closest places show straight away.</p>
             </div>
             <div class="hero-tools">
               <div class="search">
@@ -202,20 +202,6 @@
           </div>
         </section>
 
-        <section class="tband" aria-labelledby="tbandh">
-          <div class="cx tband-in">
-            <div>
-              <p class="tband-k">The table</p>
-              <h2 id="tbandh">Get everyone round <em>one table.</em></h2>
-              <p class="tband-s">Shortlist a few places, send one link, let the group vote, book the winner.</p>
-            </div>
-            <div class="tband-go">
-              <a class="tband-btn" href="#plan">Plan a table</a>
-              <a class="tband-link" href="#restaurants">For restaurants</a>
-            </div>
-          </div>
-        </section>
-
         <div class="stage cx" data-v="d" id="stage">
           <aside class="rail" aria-label="Filters">
             <h2 class="lbl"><b id="lbl">The occasion</b><span id="why"></span></h2>
@@ -225,7 +211,7 @@
             <div class="refine" id="refine">
               <div class="sliders">
                 <div class="sl"><label for="dist"><b>How far</b><span id="o-dist">2.0 km</span></label>
-                  <input type="range" id="dist" min="0" max="6" step="1" value="6">
+                  <input type="range" id="dist" min="0" max="6" step="1" value="2">
                   <button class="locbtn" id="locbtn" type="button" hidden>Use my location to set a distance</button></div>
                 <div class="sl"><label for="price"><b>Spend</b><span id="o-price">Mid</span></label>
                   <input type="range" id="price" min="0" max="3" step="1" value="1"></div>
@@ -243,6 +229,20 @@
           </section>
           <div class="mapcol" id="mapcol"><div class="map" id="map" aria-label="Map of these places"></div></div>
         </div>
+
+        <section class="tband" aria-labelledby="tbandh">
+          <div class="cx tband-in">
+            <div>
+              <p class="tband-k">The table</p>
+              <h2 id="tbandh">Get everyone round <em>one table.</em></h2>
+              <p class="tband-s">Shortlist a few places, send one link, let the group vote, book the winner.</p>
+            </div>
+            <div class="tband-go">
+              <a class="tband-btn" href="#plan">Plan a table</a>
+              <a class="tband-link" href="#restaurants">For restaurants</a>
+            </div>
+          </div>
+        </section>
       </div>
 
       <div class="detail cx" id="detail"></div>

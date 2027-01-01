@@ -88,6 +88,20 @@ export function formatDistance(km: number, locale = userLocale()): string {
   }
 }
 
+/** Walking time from a straight-line distance: 80 m a minute, with 30% added because streets
+ *  are not straight (the redesign engine's rule). Never under one minute. */
+export function walkMinutes(km: number): number {
+  return Math.max(1, Math.round((km * 1000 * 1.3) / 80));
+}
+
+/** "6 min walk", or "1 hr 10 min walk" past the hour, in the reader's own digits. */
+export function formatWalk(min: number, locale = userLocale()): string {
+  const n = (x: number) => new Intl.NumberFormat(locale).format(x);
+  if (min < 60) return n(min) + ' min walk';
+  const h = Math.floor(min / 60), m = min % 60;
+  return n(h) + ' hr' + (m ? ' ' + n(m) + ' min' : '') + ' walk';
+}
+
 /**
  * A plain number for a human to read: ingredient quantities, scale multipliers.
  *

@@ -1160,3 +1160,22 @@ html.tbl-open,html.tbl-open body{overflow:hidden}
 
 /* The table band belongs to going out, not cooking in or the saved list. */
 body[data-tab="cook"] .tband,body[data-tab="saved"] .tband{display:none}
+
+/* ── 1 Jan look fixes (Lunika: "Do all on preview") ─────────────────────────────
+   Square corners everywhere: no pill, capsule, circle or rounded box. Lunika's rule
+   (19 Dec, 21 Dec): boxed tags and chips count as pills. Only the open/closed dot stays round. */
+:root{--r:0;--r2:0;--r3:0}
+*,*::before,*::after{border-radius:0 !important}
+.st i{border-radius:50% !important}
+/* Italics once at most: the headline's "good" keeps it, every other em reads as plain text. */
+em{font-style:normal;color:inherit}
+h1 em{font-style:italic;color:var(--navy-accent)}
+.per em{font:inherit;margin-left:4px}
+/* The Hour drop-down is gone: Morning, Midday and Evening are the one time control. */
+.fld[hidden]{display:none !important}
+/* Hidden mood tiles never leak their monogram letters onto the phone layout. */
+#gridmore[hidden],#gridmore[hidden] *{display:none !important}
+body[data-tab="eat"] #moretog{display:none}
+/* Cards with nothing to show fold under one button. */
+.morefold[hidden]{display:none !important}
+.morebtn{display:block;margin:18px 0 0;min-height:44px}

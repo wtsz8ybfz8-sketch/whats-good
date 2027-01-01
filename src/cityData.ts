@@ -207,6 +207,18 @@ const TYPE_WORDS: Record<string, string[]> = {
   bar: [],
   restaurant: [],
 };
+/* The eight moods (1 Jan): their category words, word for word from the redesign engine.
+   Keyed by mood, not by Google type, so no older tile's list changes. */
+const MOOD_WORDS: Record<string, string[]> = {
+  mmorning: ['coffee', 'cafe', 'bakery', 'breakfast', 'brunch', 'tea_room', 'tea_house'],
+  mlunch: ['sandwich', 'deli', 'delicatessen', 'noodle', 'ramen', 'pizza', 'burger', 'taco', 'poke', 'bagel', 'food_court', 'falafel', 'kebab', 'salad'],
+  mdinner: ['french', 'italian', 'japanese', 'sushi', 'seafood', 'steak', 'fine_dining', 'bistro', 'mediterranean', 'spanish', 'portuguese', 'greek', 'korean', 'peruvian', 'lebanese', 'european', 'argentine', 'brazilian', 'winery'],
+  mcomfort: ['indian', 'thai', 'chinese', 'vietnamese', 'turkish', 'malaysian', 'indonesian', 'ethiopian', 'african', 'mexican', 'caribbean', 'persian', 'moroccan', 'pakistani', 'nepalese', 'sri_lankan', 'filipino', 'cantonese', 'szechuan', 'dim_sum'],
+  mdrink: ['cocktail', 'wine_bar', 'lounge', 'whisky', 'champagne', 'speakeasy'],
+  mpub: ['pub', 'gastropub', 'beer', 'brewery', 'tavern'],
+  msweet: ['dessert', 'ice_cream', 'gelato', 'patisserie', 'chocolate', 'cake', 'donut', 'creperie', 'frozen_yogurt'],
+  mgreen: ['vegetarian', 'vegan', 'juice', 'smoothie'],
+};
 function typeWords(type?: string): string[] {
   if (!type) return [];
   if (type in TYPE_WORDS) return TYPE_WORDS[type];
@@ -529,6 +541,34 @@ export async function refByName(citySlug: string, name: string): Promise<string 
   return row ? citySlug + ':' + row.id.slice(0, 8).toLowerCase() : undefined;
 }
 
+/* Chains (1 Jan, "drop chains"): a brand with three or more branches in the city file is left
+   out of every list. The brand is the first two words of the name (three when the second is a
+   joining word), the redesign engine's rule. Pubs keep their exact name, because "The Red
+   Lion" is many different pubs, not one chain. */
+const JOIN = new Set(['of', '&', 'and', 'a', 'at', 'e', 'de', 'la', 'le']);
+const isPub = (v: CityVenue) => /(^|_)(pub|gastropub|tavern)($|_)/.test(v.category);
+function chainKey(v: CityVenue): string {
+  const w = v.name.toLowerCase().replace(/[^\p{L}\p{N}&\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  if (isPub(v)) return 'pub:' + w.join(' ');
+  if (w[0] === 'the' || w[0] === 'ye') w.shift();
+  return w.slice(0, JOIN.has(w[1]) ? 3 : 2).join(' ');
+}
+const chainCache: Record<string, Set<string>> = {};
+function chainsIn(slug: string, all: CityVenue[]): Set<string> {
+  if (chainCache[slug]) return chainCache[slug];
+  const n = new Map<string, number>();
+  all.forEach((v) => { if (!isPub(v)) n.set(chainKey(v), (n.get(chainKey(v)) ?? 0) + 1); });
+  return (chainCache[slug] = new Set([...n].filter(([, c]) => c >= 3).map(([k]) => k)));
+}
+
+/** The middle of a city we hold a file for, as [lat, lon]: where walking times are measured
+ *  from when the reader hasn't shared their position. */
+export function cityCentre(city: string): [number, number] | null {
+  const slug = FILES[plainCity(city)];
+  const b = slug ? BOXES.find(([s]) => s === slug) : undefined;
+  return b ? [(Number(b[2]) + Number(b[4])) / 2, (Number(b[1]) + Number(b[3])) / 2] : null;
+}
+
 export async function fetchCityVenues(
   query: string,
   city: string,
@@ -558,7 +598,7 @@ export async function fetchCityVenues(
      only a venue NAMED Lunchworks and the screen showed one card. */
   const words = query.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2 && !STOP.has(w));
   const stem = (w: string) => w.replace(/(es|s)$/, '');
-  const cats = typeWords(type);
+  const cats = MOOD_WORDS[occasion] ?? typeWords(type);
   /* The kind can be in the venue's category, in its OpenStreetMap cuisine ("breakfast;coffee")
      or in its own words ("all-day breakfast"). Only the category counted before, so Slow
      morning found 9 brunch places and padded the screen with curry houses while 20 cafés that
@@ -605,7 +645,9 @@ export async function fetchCityVenues(
   const lead = bands.flat();
   const rest = wordsOnly || matched >= FULL ? [] : rank(scored.filter((x) => x.s === 0).map((x) => x.v));
   const seen = new Set<string>();
+  const chains = chainsIn(slug, all);
   const one = [...lead, ...rest].filter((v) => {
+    if (chains.has(chainKey(v))) return false;
     const k = brandKey(v);
     if (seen.has(k)) return false;
     seen.add(k);
@@ -619,8 +661,8 @@ export async function fetchCityVenues(
 const COUNTER = /fast_food|coffee|(^|_)cafe|bakery|juice|smoothie|ice_cream|dessert|food_court|sandwich|snack|donut|bagel|food_truck|delicatessen|deli$|tea_room|chicken_restaurant|fish_and_chips|pancake|creperie|food_stand|kiosk/;
 const DAYTIME = /coffee|(^|_)cafe|bakery|juice|smoothie|ice_cream|dessert|tea_room|breakfast|brunch|donut|bagel|pancake|sandwich|delicatessen/;
 const CHAIN = /\b(hungry lion|nando'?s|kfc|mc ?donald'?s|steers|wimpy|debonairs|roman'?s pizza|chicken licken|burger king|fishaways|pizza hut|domino'?s|galito'?s|spur|mugg ?(&|and) ?bean|starbucks|vida e caff[eè]|seattle coffee|bootlegger|ocean basket|panarottis|john dory'?s|rocomamas|simply asia|pedros|king pie|subway|krispy kreme|dunkin|tim hortons|costa coffee|pret a manger|greggs|five guys|taco bell|wendy'?s|popeyes|chipotle|papa john'?s|little caesars|jollibee|nordsee|quick)\b/i;
-const SIT_DOWN = new Set(['date', 'celebrate']);
-const EVENING = new Set(['date', 'celebrate', 'late', 'nu', 'steak', 'seafood', 'fire', 'tapas', 'comfort']);
+const SIT_DOWN = new Set(['date', 'celebrate', 'mdinner']);
+const EVENING = new Set(['date', 'celebrate', 'late', 'nu', 'steak', 'seafood', 'fire', 'tapas', 'comfort', 'mdinner', 'mcomfort']);
 function fitsOccasion(v: CityVenue, occasion: string): boolean {
   if (SIT_DOWN.has(occasion) && (COUNTER.test(v.category) || CHAIN.test(v.name))) return false;
   if (EVENING.has(occasion) && DAYTIME.test(v.category)) return false;
