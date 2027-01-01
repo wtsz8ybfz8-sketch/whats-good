@@ -926,7 +926,8 @@ function build() {
     b.className = i === 0 ? 'tile lead' : 'tile'; b.type = 'button'; b.setAttribute('aria-pressed', 'false');
     /* The tile plate carries the occasion's own monogram, so the top half is composed
        rather than void — the same plate the venue cards use, one system. */
-    b.innerHTML = '<span ' + phAttrs(undefined, label(k)) + '></span><span class="ring"></span>'
+    const oc = OCC[k] as { type?: string; bar?: boolean } | undefined;
+    b.innerHTML = '<span ' + phAttrs(undefined, label(k), '', oc ? (oc.type || '') + (oc.bar ? ' bar' : '') : '') + '></span><span class="ring"></span>'
       + '<span class="bd">' + icon(D[k][0]) + '<span><span class="nm">' + esc(label(k)) + '</span><span class="ds">' + esc(D[k][1]) + '</span></span></span>';
     b.onclick = () => { pick(k, b); revealResults(); };
     (i < LEAD ? $('grid') : more).appendChild(b);

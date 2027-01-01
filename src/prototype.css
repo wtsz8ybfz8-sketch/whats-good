@@ -1180,3 +1180,5 @@ body[data-tab="eat"] #moretog{display:none}
 /* Cards with nothing to show fold under one button. */
 .morefold[hidden]{display:none !important}
 .morebtn{display:block;margin:18px 0 0;min-height:44px}
+input[type=range]::-webkit-slider-thumb{border-radius:0 !important}
+input[type=range]::-moz-range-thumb{border-radius:0 !important}
