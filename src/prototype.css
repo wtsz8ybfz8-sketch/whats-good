@@ -1168,8 +1168,9 @@ body[data-tab="cook"] .tband,body[data-tab="saved"] .tband{display:none}
 *,*::before,*::after{border-radius:0 !important}
 .st i{border-radius:50% !important}
 /* Italics once at most: the headline's "good" keeps it, every other em reads as plain text. */
-em{font-style:normal;color:inherit}
-h1 em{font-style:italic;color:var(--navy-accent)}
+body *{font-style:normal !important}
+em{color:inherit}
+#h1 em{font-style:italic !important;color:var(--navy-accent)}
 .per em{font:inherit;margin-left:4px}
 /* The Hour drop-down is gone: Morning, Midday and Evening are the one time control. */
 .fld[hidden]{display:none !important}
